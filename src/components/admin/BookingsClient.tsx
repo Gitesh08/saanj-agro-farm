@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { readDb, updateBooking } from "@/lib/store";
 import { buildBookingReminderUrl } from "@/lib/whatsapp";
 import type { Booking, Cottage, PackageRate } from "@/lib/types";
 import AdminShell from "./AdminShell";
@@ -27,6 +28,17 @@ export default function BookingsClient({
   openNewOnMount = false,
 }: BookingsClientProps) {
   const [bookings, setBookings] = useState<Booking[]>(initialBookings);
+
+  useEffect(() => {
+    const db = readDb();
+    setBookings(db.bookings);
+    if (
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("new") === "1"
+    ) {
+      setDrawerOpen(true);
+    }
+  }, []);
   const [viewMode, setViewMode] = useState<"bookings" | "rooms">("bookings");
   const [layoutMode, setLayoutMode] = useState<"table" | "grid">("table");
   const [segment, setSegment] = useState<SegmentFilter>("all");
@@ -94,18 +106,13 @@ export default function BookingsClient({
     booking: Booking
   ) => {
     e.stopPropagation();
-    const res = await fetch(`/api/bookings/${booking.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        paidAmount: booking.totalAmount,
-        balanceAmount: 0,
-        status: "Checked-In",
-      }),
+    const updated = updateBooking(booking.id, {
+      paidAmount: booking.totalAmount,
+      balanceAmount: 0,
+      status: "Checked-In",
     });
-    const data = await res.json();
-    if (res.ok && data.booking) {
-      handleSaved(data.booking);
+    if (updated) {
+      handleSaved(updated);
       showToast(
         `Collected ₹${booking.balanceAmount.toLocaleString("en-IN")} from ${booking.guestName}`
       );
@@ -123,16 +130,9 @@ export default function BookingsClient({
         ? "Due Today"
         : "Confirmed"
       : "Void";
-    const res = await fetch(`/api/bookings/${booking.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        status: nextStatus,
-      }),
-    });
-    const data = await res.json();
-    if (res.ok && data.booking) {
-      handleSaved(data.booking);
+    const updated = updateBooking(booking.id, { status: nextStatus });
+    if (updated) {
+      handleSaved(updated);
       showToast(
         isVoid
           ? `Restored ${booking.ref} (${nextStatus})`

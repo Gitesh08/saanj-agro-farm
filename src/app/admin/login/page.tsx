@@ -22,20 +22,12 @@ export default function AdminLoginPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Sign in failed.");
+      if (email.trim() === "devendra@saanj.in" && password === "saanj2026") {
+        window.localStorage.setItem("saanj_demo_admin", "1");
+        router.push("/admin");
         return;
       }
-      router.push("/admin");
-      router.refresh();
-    } catch {
-      setError("Network error. Please try again.");
+      setError("Invalid demo credentials. Use devendra@saanj.in / saanj2026.");
     } finally {
       setLoading(false);
     }

@@ -1,10 +1,8 @@
-import fs from "fs";
-import path from "path";
 import type { Booking, GallerySlot, PackageRate, SaanjDatabase } from "./types";
 
-const DB_PATH = path.join(process.cwd(), "data", "saanj-db.json");
+const DEMO_STORAGE_KEY = "saanj_agro_demo_db_v1";
 
-const INITIAL_DB: SaanjDatabase = {
+export const INITIAL_DB: SaanjDatabase = {
   autoSync: true,
   lastSyncedAt: new Date().toISOString(),
   packages: [
@@ -426,34 +424,26 @@ const INITIAL_DB: SaanjDatabase = {
   },
 };
 
-function ensureDbFile(): SaanjDatabase {
-  const dir = path.dirname(DB_PATH);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  if (!fs.existsSync(DB_PATH)) {
-    fs.writeFileSync(DB_PATH, JSON.stringify(INITIAL_DB, null, 2), "utf8");
+export function readDb(): SaanjDatabase {
+  if (typeof window === "undefined") {
     return INITIAL_DB;
   }
   try {
-    const raw = fs.readFileSync(DB_PATH, "utf8");
+    const raw = window.localStorage.getItem(DEMO_STORAGE_KEY);
+    if (!raw) return INITIAL_DB;
     return JSON.parse(raw) as SaanjDatabase;
   } catch {
-    fs.writeFileSync(DB_PATH, JSON.stringify(INITIAL_DB, null, 2), "utf8");
     return INITIAL_DB;
   }
 }
 
-export function readDb(): SaanjDatabase {
-  return ensureDbFile();
-}
-
 export function writeDb(db: SaanjDatabase): void {
-  const dir = path.dirname(DB_PATH);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(db));
+  } catch {
+    // Ignore quota errors in demo mode
   }
-  fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2), "utf8");
 }
 
 export function updatePackagesAndGallery(payload: {
@@ -462,15 +452,21 @@ export function updatePackagesAndGallery(payload: {
   autoSync?: boolean;
 }): SaanjDatabase {
   const db = readDb();
-  if (payload.packages) db.packages = payload.packages;
-  if (payload.gallerySlots) db.gallerySlots = payload.gallerySlots;
-  if (typeof payload.autoSync === "boolean") db.autoSync = payload.autoSync;
-  db.lastSyncedAt = new Date().toISOString();
-  writeDb(db);
-  return db;
+  const next: SaanjDatabase = {
+    ...db,
+    packages: payload.packages ?? db.packages,
+    gallerySlots: payload.gallerySlots ?? db.gallerySlots,
+    autoSync:
+      typeof payload.autoSync === "boolean" ? payload.autoSync : db.autoSync,
+    lastSyncedAt: new Date().toISOString(),
+  };
+  writeDb(next);
+  return next;
 }
 
-export function addBooking(booking: Omit<Booking, "id" | "ref" | "createdAt">): Booking {
+export function addBooking(
+  booking: Omit<Booking, "id" | "ref" | "createdAt">
+): Booking {
   const db = readDb();
   const nextNum = 8925 + db.bookings.length;
   const newBooking: Booking = {
@@ -479,8 +475,7 @@ export function addBooking(booking: Omit<Booking, "id" | "ref" | "createdAt">): 
     ref: `SJ-${nextNum}`,
     createdAt: new Date().toISOString(),
   };
-  db.bookings.unshift(newBooking);
-  writeDb(db);
+  writeDb({ ...db, bookings: [newBooking, ...db.bookings] });
   return newBooking;
 }
 
@@ -493,7 +488,16 @@ export function updateBooking(
   if (idx === -1) return null;
   const updated = { ...db.bookings[idx], ...patch };
   updated.balanceAmount = Math.max(0, updated.totalAmount - updated.paidAmount);
-  db.bookings[idx] = updated;
-  writeDb(db);
+  const bookings = [...db.bookings];
+  bookings[idx] = updated;
+  writeDb({ ...db, bookings });
   return updated;
+}
+
+export function deleteBooking(id: string): boolean {
+  const db = readDb();
+  const bookings = db.bookings.filter((b) => b.id !== id);
+  if (bookings.length === db.bookings.length) return false;
+  writeDb({ ...db, bookings });
+  return true;
 }

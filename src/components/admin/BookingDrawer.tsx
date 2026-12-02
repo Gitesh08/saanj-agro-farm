@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { addBooking, updateBooking, deleteBooking } from "@/lib/store";
 import { buildBookingReminderUrl } from "@/lib/whatsapp";
 import type {
   Booking,
@@ -176,7 +177,7 @@ export default function BookingDrawer({
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = {
+      const payload: Omit<Booking, "id" | "ref" | "createdAt"> = {
         source: booking?.source || "Walk-in Direct",
         guestName: guestName.trim() || "Walk-in Guest",
         phone: phone.trim(),
@@ -193,7 +194,7 @@ export default function BookingDrawer({
         nights,
         adults,
         children,
-        mealPlan,
+        mealPlan: mealPlan as Booking["mealPlan"],
         vegCount,
         nonVegCount,
         mealLabel,
@@ -201,23 +202,18 @@ export default function BookingDrawer({
         paidAmount,
         balanceAmount,
         paymentMethod,
+        paymentRef: booking?.paymentRef || "",
         status,
         idVerified,
         idType,
         idNumber: idNumber.trim(),
       };
 
-      const url = booking ? `/api/bookings/${booking.id}` : "/api/bookings";
-      const method = booking ? "PATCH" : "POST";
-
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (res.ok && data.booking) {
-        onSaved(data.booking);
+      const saved = booking
+        ? updateBooking(booking.id, payload)
+        : addBooking(payload);
+      if (saved) {
+        onSaved(saved);
         onClose();
       }
     } finally {
@@ -679,11 +675,8 @@ export default function BookingDrawer({
               confirmDelete ? (
                 <button
                   type="button"
-                  onClick={async () => {
-                    const res = await fetch(`/api/bookings/${booking.id}`, {
-                      method: "DELETE",
-                    });
-                    if (res.ok) {
+                  onClick={() => {
+                    if (deleteBooking(booking.id)) {
                       onDeleted(booking.id);
                       onClose();
                     }

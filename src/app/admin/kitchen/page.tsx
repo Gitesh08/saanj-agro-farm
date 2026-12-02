@@ -1,12 +1,8 @@
-import { requireAdminAuth } from "@/lib/auth";
-import { readDb } from "@/lib/store";
+import { INITIAL_DB } from "@/lib/store";
 import AdminShell from "@/components/admin/AdminShell";
 
-export const dynamic = "force-dynamic";
-
-export default async function AdminKitchenPage() {
-  await requireAdminAuth();
-  const db = readDb();
+export default function AdminKitchenPage() {
+  const db = INITIAL_DB;
   const active = db.bookings.filter((b) => b.status !== "Checked-Out");
   const vegCount = active
     .filter((b) => b.mealPlan === "veg")

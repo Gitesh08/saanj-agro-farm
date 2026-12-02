@@ -1,12 +1,8 @@
-import { requireAdminAuth } from "@/lib/auth";
-import { readDb } from "@/lib/store";
+import { INITIAL_DB } from "@/lib/store";
 import AdminShell from "@/components/admin/AdminShell";
 
-export const dynamic = "force-dynamic";
-
-export default async function AdminAnalyticsPage() {
-  await requireAdminAuth();
-  const db = readDb();
+export default function AdminAnalyticsPage() {
+  const db = INITIAL_DB;
   const totalRevenue = db.bookings.reduce((s, b) => s + b.totalAmount, 0);
   const collected = db.bookings.reduce((s, b) => s + b.paidAmount, 0);
   const outstanding = db.bookings.reduce((s, b) => s + b.balanceAmount, 0);

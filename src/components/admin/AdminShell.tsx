@@ -38,9 +38,10 @@ export default function AdminShell({
   };
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem("saanj_demo_admin");
+    }
     router.push("/admin/login");
-    router.refresh();
   };
 
   return (

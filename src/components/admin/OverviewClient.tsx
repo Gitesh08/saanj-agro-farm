@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
+import { readDb, updateBooking, writeDb } from "@/lib/store";
 import type {
   Booking,
   Cottage,
@@ -107,33 +108,23 @@ export default function OverviewClient({
   };
 
   const handleCollectBalance = async (booking: Booking) => {
-    const res = await fetch(`/api/bookings/${booking.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        paidAmount: booking.totalAmount,
-        balanceAmount: 0,
-        status: "Checked-In",
-      }),
+    const updated = updateBooking(booking.id, {
+      paidAmount: booking.totalAmount,
+      balanceAmount: 0,
+      status: "Checked-In",
     });
-    const data = await res.json();
-    if (res.ok && data.booking) {
-      handleSavedBooking(data.booking);
+    if (updated) {
+      handleSavedBooking(updated);
       showToast(`Collected ₹${booking.balanceAmount.toLocaleString("en-IN")} from ${booking.guestName}`);
     }
   };
 
   const handleKitchenAction = async (patch: Partial<KitchenShiftState>, msg: string) => {
-    const res = await fetch("/api/resort", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kitchen: patch }),
-    });
-    const data = await res.json();
-    if (res.ok && data.kitchen) {
-      setKitchen(data.kitchen);
-      showToast(msg);
-    }
+    const db = readDb();
+    const nextKitchen = { ...db.kitchen, ...patch };
+    writeDb({ ...db, kitchen: nextKitchen });
+    setKitchen(nextKitchen);
+    showToast(msg);
   };
 
   const openNewForCell = (cottageId: string, date: string) => {

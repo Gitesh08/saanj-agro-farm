@@ -1,24 +1,12 @@
-import { requireAdminAuth } from "@/lib/auth";
-import { readDb } from "@/lib/store";
+import { INITIAL_DB } from "@/lib/store";
 import BookingsClient from "@/components/admin/BookingsClient";
 
-export const dynamic = "force-dynamic";
-
-export default async function AdminPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ new?: string }>;
-}) {
-  await requireAdminAuth();
-  const sp = await searchParams;
-  const db = readDb();
-
+export default function AdminPage() {
   return (
     <BookingsClient
-      initialBookings={db.bookings}
-      cottages={db.cottages}
-      packages={db.packages}
-      openNewOnMount={sp.new === "1"}
+      initialBookings={INITIAL_DB.bookings}
+      cottages={INITIAL_DB.cottages}
+      packages={INITIAL_DB.packages}
     />
   );
 }

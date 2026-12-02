@@ -1,12 +1,8 @@
-import { requireAdminAuth } from "@/lib/auth";
-import { readDb } from "@/lib/store";
+import { INITIAL_DB } from "@/lib/store";
 import AdminShell from "@/components/admin/AdminShell";
 
-export const dynamic = "force-dynamic";
-
-export default async function AdminSettingsPage() {
-  await requireAdminAuth();
-  const db = readDb();
+export default function AdminSettingsPage() {
+  const db = INITIAL_DB;
   const liveGuestsCount = db.bookings
     .filter((b) => b.status !== "Checked-Out")
     .reduce((s, b) => s + b.adults + b.children, 0);

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { updatePackagesAndGallery } from "@/lib/store";
 import type { GallerySlot, PackageRate } from "@/lib/types";
 import AdminShell from "./AdminShell";
 
@@ -49,19 +50,13 @@ export default function RatesGalleryClient({
   ) {
     setPublishing(true);
     try {
-      const res = await fetch("/api/resort", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          packages: nextPackages,
-          gallerySlots: nextSlots,
-          autoSync: initialAutoSync,
-        }),
+      updatePackagesAndGallery({
+        packages: nextPackages,
+        gallerySlots: nextSlots,
+        autoSync: initialAutoSync,
       });
-      if (res.ok) {
-        setDirty(false);
-        showToast("Pricing & photos published live to website");
-      }
+      setDirty(false);
+      showToast("Pricing & photos saved to browser demo store");
     } finally {
       setPublishing(false);
     }

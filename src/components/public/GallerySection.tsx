@@ -1,0 +1,131 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import type { GallerySlot } from "@/lib/types";
+
+interface GallerySectionProps {
+  gallerySlots: GallerySlot[];
+}
+
+export default function GallerySection({ gallerySlots }: GallerySectionProps) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const slideRef = useRef<HTMLDivElement>(null);
+
+  const total = gallerySlots.length;
+  const activeSlot = gallerySlots[currentIndex] || gallerySlots[0];
+
+  useEffect(() => {
+    if (!slideRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    gsap.fromTo(
+      slideRef.current,
+      { opacity: 0.45, scale: 0.99 },
+      { opacity: 1, scale: 1, duration: 0.4, ease: "power2.out" }
+    );
+  }, [currentIndex]);
+
+  const prevSlide = () =>
+    setCurrentIndex((i) => (i - 1 + total) % total);
+  const nextSlide = () =>
+    setCurrentIndex((i) => (i + 1) % total);
+
+  if (!activeSlot) return null;
+
+  return (
+    <section
+      id="gallery"
+      className="gsap-reveal w-full max-w-6xl mx-auto px-6 lg:px-12 py-16 lg:py-24"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-earthy-teak/15 mb-8">
+        <div>
+          <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-sunset-terracotta mb-2 flex items-center gap-1.5">
+            <span className="material-symbols-outlined text-[15px]">
+              photo_library
+            </span>
+            <span>Visual Journal</span>
+          </p>
+          <h2 className="font-editorial text-[32px] sm:text-[40px] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
+            Around the Farmstead
+          </h2>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <span className="font-mono-label text-[12px] text-earthy-teak tabular-nums">
+            0{currentIndex + 1} / 0{total}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={prevSlide}
+              aria-label="Previous photo"
+              className="w-9 h-9 rounded-lg border border-earthy-teak/25 bg-warm-khadi-ivory text-roasted-tamarind hover:bg-sandstone-courtyard flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                arrow_back
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={nextSlide}
+              aria-label="Next photo"
+              className="w-9 h-9 rounded-lg border border-earthy-teak/25 bg-warm-khadi-ivory text-roasted-tamarind hover:bg-sandstone-courtyard flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                arrow_forward
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Image Slider Stage */}
+      <div
+        ref={slideRef}
+        className="relative w-full aspect-[16/9] max-h-[540px] rounded-xl overflow-hidden border border-earthy-teak/15 bg-starlit-banyan-night"
+      >
+        <img
+          src={activeSlot.url}
+          alt={activeSlot.label}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-starlit-banyan-night/85 via-transparent to-transparent" />
+        <div className="absolute bottom-0 left-0 right-0 p-5 sm:p-7 flex items-end justify-between gap-4">
+          <div>
+            <span className="font-mono-label text-[10px] uppercase tracking-[0.1em] text-marigold-dusk block mb-1">
+              {activeSlot.placement}
+            </span>
+            <h3 className="font-editorial text-[24px] sm:text-[30px] text-warm-khadi-ivory font-normal leading-tight">
+              {activeSlot.label}
+            </h3>
+          </div>
+        </div>
+      </div>
+
+      {/* Thumbnail Selector Strip */}
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 mt-4">
+        {gallerySlots.map((slot, idx) => {
+          const isActive = idx === currentIndex;
+          return (
+            <button
+              key={slot.id}
+              type="button"
+              onClick={() => setCurrentIndex(idx)}
+              className={`relative aspect-[16/10] rounded-lg overflow-hidden border transition-all cursor-pointer ${
+                isActive
+                  ? "border-sunset-terracotta ring-2 ring-sunset-terracotta/40 opacity-100"
+                  : "border-earthy-teak/15 opacity-60 hover:opacity-90"
+              }`}
+            >
+              <img
+                src={slot.url}
+                alt={slot.label}
+                className="w-full h-full object-cover"
+              />
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

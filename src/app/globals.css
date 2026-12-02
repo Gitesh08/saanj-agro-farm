@@ -1,26 +1,125 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fef9f1;
+  --foreground: #231b15;
+  --font-eb-garamond: "Newsreader";
+  --font-plus-jakarta: "DM Sans";
+  --font-inter: "Inter";
+  --font-jetbrains-mono: "IBM Plex Mono";
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Public Resort — Saanj Golden Dusk Palette */
+  --color-warm-khadi-ivory: #F7F2EA;
+  --color-sandstone-courtyard: #EDE4D5;
+  --color-starlit-banyan-night: #1B1714;
+  --color-roasted-tamarind: #231B15;
+  --color-earthy-teak: #64564A;
+  --color-sunset-terracotta: #C85A32;
+  --color-marigold-dusk: #D99B38;
+  --color-paddy-olive: #556B45;
+
+  /* Material / Admin Semantic Tokens */
+  --color-primary: #9f3c16;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #bf542c;
+  --color-on-primary-container: #fffbff;
+  --color-primary-fixed: #ffdbcf;
+  --color-primary-fixed-dim: #ffb59c;
+  --color-on-primary-fixed: #390c00;
+  --color-on-primary-fixed-variant: #822801;
+  --color-inverse-primary: #ffb59c;
+
+  --color-secondary: #625d59;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #e6ded9;
+  --color-on-secondary-container: #67625d;
+  --color-secondary-fixed: #e9e1dc;
+  --color-secondary-fixed-dim: #ccc5c0;
+  --color-on-secondary-fixed: #1e1b18;
+  --color-on-secondary-fixed-variant: #4a4642;
+
+  --color-tertiary: #4d623d;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #657b54;
+  --color-on-tertiary-container: #f9ffed;
+  --color-tertiary-fixed: #ffddb2;
+  --color-tertiary-fixed-dim: #fdba54;
+  --color-on-tertiary-fixed: #291800;
+  --color-on-tertiary-fixed-variant: #624000;
+
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+
+  --color-surface: #faf9f6;
+  --color-surface-bright: #fef9f1;
+  --color-surface-dim: #ded9d2;
+  --color-surface-variant: #e7e2da;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f4f3f0;
+  --color-surface-container: #efeeeb;
+  --color-surface-container-high: #e9e8e5;
+  --color-surface-container-highest: #e3e2df;
+  --color-on-surface: #1b1c1a;
+  --color-on-surface-variant: #57423b;
+  --color-inverse-surface: #2f312f;
+  --color-inverse-on-surface: #f2f1ee;
+  --color-outline: #8a726a;
+  --color-outline-variant: #dec0b7;
+  --color-background: #fef9f1;
+  --color-on-background: #1d1c17;
+
+  /* Fonts */
+  --font-serif: var(--font-eb-garamond), Georgia, serif;
+  --font-sans: var(--font-plus-jakarta), system-ui, sans-serif;
+  --font-admin: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    overscroll-behavior: none;
+    background-color: #F7F2EA;
+    color: #231B15;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.font-editorial {
+  font-family: var(--font-eb-garamond), Georgia, serif;
+}
+
+.font-jakarta {
+  font-family: var(--font-plus-jakarta), system-ui, sans-serif;
+}
+
+.font-admin {
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+.font-mono-label {
+  font-family: var(--font-jetbrains-mono), monospace;
+}
+
+.material-symbols-outlined {
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  user-select: none;
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 86, 74, 0.25);
+  border-radius: 9999px;
 }

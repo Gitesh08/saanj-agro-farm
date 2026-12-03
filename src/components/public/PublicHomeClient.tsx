@@ -317,7 +317,7 @@ export default function PublicHomeClient({
         {/* 1. Architectural Golden-Hour Hero */}
         <section
           ref={heroRef}
-          className="gsap-hero-section relative w-full h-[78svh] min-h-[500px] md:h-[100svh] md:max-h-[920px] overflow-hidden flex items-end"
+          className="gsap-hero-section relative w-full h-[88svh] min-h-[560px] md:h-[100svh] md:max-h-[920px] overflow-hidden flex items-end"
         >
           <img
             src={heroImage}
@@ -328,7 +328,7 @@ export default function PublicHomeClient({
           />
           <div className="absolute inset-0 bg-gradient-to-t from-starlit-banyan-night/85 via-starlit-banyan-night/40 to-starlit-banyan-night/25" />
 
-          <div className="relative z-10 w-full max-w-6xl mx-auto px-6 lg:px-12 pb-10 pt-24 md:pb-12 flex flex-col gap-4 md:gap-5">
+          <div className="relative z-10 w-full max-w-6xl mx-auto px-6 lg:px-12 pb-7 pt-24 md:pb-12 flex flex-col gap-4 md:gap-5">
             <div className="max-w-lg">
               <p className="gsap-hero-item font-mono-label text-[11px] uppercase tracking-[0.16em] text-warm-khadi-ivory/80 mb-2">
                 Nandgaon · Palghar

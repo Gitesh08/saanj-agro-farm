@@ -333,8 +333,9 @@ export default function PublicHomeClient({
               <p className="gsap-hero-item font-mono-label text-[11px] uppercase tracking-[0.16em] text-warm-khadi-ivory/80 mb-2">
                 Nandgaon · Palghar
               </p>
-              <h1 className="gsap-hero-item font-editorial text-[36px] sm:text-[46px] lg:text-[56px] leading-[1.06] tracking-[-0.02em] text-warm-khadi-ivory font-normal">
-                Coastal farmstead, quiet dusk.
+              <h1 className="gsap-hero-item font-editorial text-[32px] sm:text-[46px] lg:text-[56px] leading-[1.06] tracking-[-0.02em] text-warm-khadi-ivory font-normal">
+                Coastal farmstead,
+                <br className="sm:hidden" /> quiet dusk.
               </h1>
             </div>
 

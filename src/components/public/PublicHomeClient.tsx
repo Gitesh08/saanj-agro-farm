@@ -169,7 +169,7 @@ export default function PublicHomeClient({
         <div className="h-16 max-w-6xl mx-auto px-6 lg:px-12 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-0">
             <img
-              src="/saanj-logo.svg"
+              src="/saanj-logo.png"
               alt="Saanj Agro Tourism Logo"
               className="h-9 w-auto object-contain"
             />
@@ -695,7 +695,7 @@ export default function PublicHomeClient({
             <div className="md:col-span-5 space-y-4">
               <Link href="/" className="inline-flex items-center gap-1">
                 <img
-                  src="/saanj-logo.svg"
+                  src="/saanj-logo.png"
                   alt="Saanj Agro Tourism Logo"
                   className="h-9 w-auto object-contain"
                 />

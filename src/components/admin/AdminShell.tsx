@@ -52,7 +52,7 @@ export default function AdminShell({
           <div className="px-5 pt-6 pb-4 border-b border-white/10">
             <Link href="/" className="flex items-center gap-1.5">
               <img
-                src="/saanj-logo.svg"
+                src="/saanj-logo.png"
                 alt="Saanj Logo"
                 className="h-8 w-auto object-contain"
               />
@@ -132,7 +132,7 @@ export default function AdminShell({
             <div className="flex items-center gap-2 min-w-0">
               <Link href="/" className="lg:hidden flex items-center gap-1">
                 <img
-                  src="/saanj-logo.svg"
+                  src="/saanj-logo.png"
                   alt="Saanj Logo"
                   className="h-7 w-auto object-contain"
                 />

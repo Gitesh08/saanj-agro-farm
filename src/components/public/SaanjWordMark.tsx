@@ -11,8 +11,8 @@ export default function SaanjWordMark({
       aria-label="सांज (Saanj)"
       className={`inline-block shrink-0 ${className}`}
       style={{
-        WebkitMaskImage: "url('/saanj-word.svg')",
-        maskImage: "url('/saanj-word.svg')",
+        WebkitMaskImage: "url('/saanj-word.png')",
+        maskImage: "url('/saanj-word.png')",
         WebkitMaskSize: "contain",
         maskSize: "contain",
         WebkitMaskRepeat: "no-repeat",

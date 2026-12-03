@@ -324,7 +324,7 @@ export default function PublicHomeClient({
             alt="Saanj Agro Tourism Resort at Golden Hour"
             fetchPriority="high"
             decoding="sync"
-            className="gsap-hero-bg absolute inset-0 w-full h-full object-cover object-[8%_75%] md:object-[center_75%]"
+            className="gsap-hero-bg absolute inset-0 w-full h-full object-cover object-[14%_75%] md:object-[center_75%]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-starlit-banyan-night/85 via-starlit-banyan-night/40 to-starlit-banyan-night/25" />
 

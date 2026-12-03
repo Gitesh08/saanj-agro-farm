@@ -317,18 +317,18 @@ export default function PublicHomeClient({
         {/* 1. Architectural Golden-Hour Hero */}
         <section
           ref={heroRef}
-          className="gsap-hero-section relative w-full h-[78svh] min-h-[500px] md:h-[100svh] md:max-h-[920px] overflow-hidden flex items-center md:items-end"
+          className="gsap-hero-section relative w-full h-[78svh] min-h-[500px] md:h-[100svh] md:max-h-[920px] overflow-hidden flex items-end"
         >
           <img
             src={heroImage}
             alt="Saanj Agro Tourism Resort at Golden Hour"
             fetchPriority="high"
             decoding="sync"
-            className="gsap-hero-bg absolute inset-0 w-full h-full object-cover object-[center_75%]"
+            className="gsap-hero-bg absolute inset-0 w-full h-full object-cover object-[left_75%] md:object-[center_75%]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-starlit-banyan-night/85 via-starlit-banyan-night/40 to-starlit-banyan-night/25" />
 
-          <div className="relative z-10 w-full max-w-6xl mx-auto px-6 lg:px-12 py-8 md:pb-12 md:pt-24 flex flex-col gap-4 md:gap-5">
+          <div className="relative z-10 w-full max-w-6xl mx-auto px-6 lg:px-12 pb-10 pt-24 md:pb-12 flex flex-col gap-4 md:gap-5">
             <div className="max-w-lg">
               <p className="gsap-hero-item font-mono-label text-[11px] uppercase tracking-[0.16em] text-warm-khadi-ivory/80 mb-2">
                 Nandgaon · Palghar

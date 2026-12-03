@@ -326,7 +326,7 @@ export default function PublicHomeClient({
             decoding="sync"
             className="gsap-hero-bg absolute inset-0 w-full h-full object-cover object-[14%_75%] md:object-[center_75%]"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-starlit-banyan-night/85 via-starlit-banyan-night/40 to-starlit-banyan-night/25" />
+          <div className="absolute inset-0 bg-gradient-to-t from-starlit-banyan-night/70 via-starlit-banyan-night/15 via-35% to-transparent" />
 
           <div className="relative z-10 w-full max-w-6xl mx-auto px-6 lg:px-12 pb-7 pt-24 md:pb-12 flex flex-col gap-4 md:gap-5">
             <div className="max-w-lg">

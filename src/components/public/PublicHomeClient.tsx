@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { readDb } from "@/lib/store";
 import type { GallerySlot, PackageRate } from "@/lib/types";
 import AmenitiesSection from "./AmenitiesSection";
 import FaqSection from "./FaqSection";
@@ -54,13 +55,27 @@ function SahyadriDivider() {
 }
 
 export default function PublicHomeClient({
-  packages,
-  gallerySlots,
+  packages: initialPackages,
+  gallerySlots: initialGallerySlots,
 }: PublicHomeClientProps) {
+  const [packages, setPackages] = useState<PackageRate[]>(initialPackages);
+  const [gallerySlots, setGallerySlots] =
+    useState<GallerySlot[]>(initialGallerySlots);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const syncFromStore = () => {
+      const db = readDb();
+      setPackages(db.packages);
+      setGallerySlots(db.gallerySlots);
+    };
+    syncFromStore();
+    window.addEventListener("storage", syncFromStore);
+    return () => window.removeEventListener("storage", syncFromStore);
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {

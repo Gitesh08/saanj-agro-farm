@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { updatePackagesAndGallery } from "@/lib/store";
+import { readDb, updatePackagesAndGallery } from "@/lib/store";
 import type { GallerySlot, PackageRate } from "@/lib/types";
 import AdminShell from "./AdminShell";
 
@@ -27,6 +27,12 @@ export default function RatesGalleryClient({
   const [toast, setToast] = useState<string | null>(null);
   const [editingSlot, setEditingSlot] = useState<GallerySlot | null>(null);
   const [slotUrlInput, setSlotUrlInput] = useState("");
+
+  useEffect(() => {
+    const db = readDb();
+    setPackages(db.packages);
+    setGallerySlots(db.gallerySlots);
+  }, []);
 
   const showToast = (msg: string) => {
     setToast(msg);

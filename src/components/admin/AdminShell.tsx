@@ -12,21 +12,22 @@ interface AdminShellProps {
 }
 
 const NAV_ITEMS = [
-  { href: "/admin", label: "Bookings", icon: "hotel" },
-  { href: "/admin/rates", label: "Pricing & Photos", icon: "tune" },
+  { href: "/admin", label: "Dashboard", icon: "dashboard" },
+  { href: "/admin/bookings", label: "All Bookings", icon: "hotel" },
+  { href: "/admin/rates", label: "Rates & Photos", icon: "tune" },
 ];
 
 export default function AdminShell({
   children,
   liveGuestsCount = 0,
-  pageTitle = "Bookings",
+  pageTitle = "Dashboard",
   onNewBooking,
 }: AdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
 
-  const isBookingsActive =
-    pathname === "/admin" || pathname.startsWith("/admin/bookings");
+  const isDashboardActive = pathname === "/admin";
+  const isBookingsActive = pathname.startsWith("/admin/bookings");
   const isRatesActive = pathname.startsWith("/admin/rates");
 
   const handleNewBookingClick = () => {
@@ -69,7 +70,11 @@ export default function AdminShell({
           <nav className="flex flex-col gap-1 px-3 mt-4">
             {NAV_ITEMS.map((item) => {
               const active =
-                item.href === "/admin" ? isBookingsActive : isRatesActive;
+                item.href === "/admin"
+                  ? isDashboardActive
+                  : item.href === "/admin/bookings"
+                  ? isBookingsActive
+                  : isRatesActive;
               return (
                 <Link
                   key={item.href}
@@ -169,16 +174,20 @@ export default function AdminShell({
             </div>
           </div>
 
-          {/* Mobile 2-Tab Switcher (Instant 1-tap navigation on phones) */}
-          <div className="lg:hidden grid grid-cols-2 border-t border-earthy-teak/10 bg-sandstone-courtyard/50">
+          {/* Mobile 3-Tab Switcher (Instant 1-tap navigation on phones) */}
+          <div className="lg:hidden grid grid-cols-3 border-t border-earthy-teak/10 bg-sandstone-courtyard/50">
             {NAV_ITEMS.map((item) => {
               const active =
-                item.href === "/admin" ? isBookingsActive : isRatesActive;
+                item.href === "/admin"
+                  ? isDashboardActive
+                  : item.href === "/admin/bookings"
+                  ? isBookingsActive
+                  : isRatesActive;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center justify-center gap-2 py-2.5 text-[12px] font-semibold border-b-2 transition-colors ${
+                  className={`flex items-center justify-center gap-1.5 py-2.5 text-[11px] sm:text-[12px] font-semibold border-b-2 transition-colors ${
                     active
                       ? "border-sunset-terracotta text-roasted-tamarind bg-warm-khadi-ivory/70"
                       : "border-transparent text-earthy-teak"

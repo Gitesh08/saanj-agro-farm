@@ -1,9 +1,9 @@
 import { INITIAL_DB } from "@/lib/store";
-import BookingsClient from "@/components/admin/BookingsClient";
+import DashboardClient from "@/components/admin/DashboardClient";
 
 export default function AdminPage() {
   return (
-    <BookingsClient
+    <DashboardClient
       initialBookings={INITIAL_DB.bookings}
       cottages={INITIAL_DB.cottages}
       packages={INITIAL_DB.packages}

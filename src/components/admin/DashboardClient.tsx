@@ -284,9 +284,22 @@ export default function DashboardClient({
                 aria-label="Select date"
                 className="date-input-clean w-full min-w-0 max-w-full h-10 pl-3 pr-9 appearance-none rounded-lg border border-earthy-teak/20 bg-warm-khadi-ivory/40 text-[14px] font-medium text-roasted-tamarind focus:outline-none focus:border-sunset-terracotta"
               />
-              <span className="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-earthy-teak text-[17px]">
-                calendar_today
-              </span>
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-label="Open date calendar"
+                onClick={(e) => {
+                  const input = e.currentTarget
+                    .previousElementSibling as HTMLInputElement | null;
+                  input?.focus();
+                  input?.showPicker?.();
+                }}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-earthy-teak hover:text-roasted-tamarind cursor-pointer flex items-center"
+              >
+                <span className="material-symbols-outlined text-[17px]">
+                  calendar_today
+                </span>
+              </button>
             </div>
 
             <button

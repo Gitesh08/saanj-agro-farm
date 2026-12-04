@@ -404,9 +404,22 @@ export default function BookingDrawer({
                     onChange={(e) => setCheckIn(e.target.value)}
                     className="date-input-clean w-full min-w-0 max-w-full h-10 pl-3 pr-9 appearance-none bg-surface-container-lowest rounded-lg border border-surface-container-high font-mono-label text-[13px] text-roasted-tamarind"
                   />
-                  <span className="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-earthy-teak text-[16px]">
-                    calendar_today
-                  </span>
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-label="Open check-in calendar"
+                    onClick={(e) => {
+                      const input = e.currentTarget
+                        .previousElementSibling as HTMLInputElement | null;
+                      input?.focus();
+                      input?.showPicker?.();
+                    }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-earthy-teak hover:text-roasted-tamarind cursor-pointer flex items-center"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">
+                      calendar_today
+                    </span>
+                  </button>
                 </div>
               </div>
               <div className="min-w-0">
@@ -421,9 +434,23 @@ export default function BookingDrawer({
                     onChange={(e) => setCheckOut(e.target.value)}
                     className="date-input-clean w-full min-w-0 max-w-full h-10 pl-3 pr-9 appearance-none bg-surface-container-lowest rounded-lg border border-surface-container-high font-mono-label text-[13px] text-roasted-tamarind disabled:opacity-50"
                   />
-                  <span className="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-earthy-teak text-[16px]">
-                    calendar_today
-                  </span>
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    disabled={packageId === "day"}
+                    aria-label="Open check-out calendar"
+                    onClick={(e) => {
+                      const input = e.currentTarget
+                        .previousElementSibling as HTMLInputElement | null;
+                      input?.focus();
+                      input?.showPicker?.();
+                    }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-earthy-teak hover:text-roasted-tamarind cursor-pointer flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">
+                      calendar_today
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>

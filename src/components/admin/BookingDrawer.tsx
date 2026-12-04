@@ -1,8 +1,51 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { addBooking, updateBooking, deleteBooking } from "@/lib/store";
+import { addBooking, deleteBooking, readDb, updateBooking } from "@/lib/store";
 import { buildBookingReminderUrl } from "@/lib/whatsapp";
+
+function addDaysLocal(iso: string, days: number): string {
+  const dt = new Date(`${iso}T12:00:00`);
+  dt.setDate(dt.getDate() + days);
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  const d = String(dt.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getOccupiedCottageIdsForRange(
+  allBookings: Booking[],
+  cottages: Cottage[],
+  checkIn: string,
+  checkOut: string,
+  isDayVisit: boolean,
+  excludeBookingId?: string
+): Set<string> {
+  const occ = new Set<string>();
+  const effectiveOut = isDayVisit || checkOut <= checkIn ? addDaysLocal(checkIn, 1) : checkOut;
+
+  for (const b of allBookings) {
+    if (b.id === excludeBookingId) continue;
+    if (b.status === "Void" || b.status === "Checked-Out") continue;
+
+    const bOut =
+      b.packageId === "day" || b.nights === 0 || b.checkOut <= b.checkIn
+        ? addDaysLocal(b.checkIn, 1)
+        : b.checkOut;
+
+    const overlaps = b.checkIn < effectiveOut && checkIn < bOut;
+    if (!overlaps) continue;
+
+    if (b.packageId === "buyout" || b.cottageId === "buyout") {
+      cottages.forEach((c) => occ.add(c.id));
+    } else {
+      const ids =
+        b.cottageIds && b.cottageIds.length > 0 ? b.cottageIds : [b.cottageId];
+      ids.forEach((id) => occ.add(id));
+    }
+  }
+  return occ;
+}
 import type {
   Booking,
   BookingStatus,
@@ -102,13 +145,22 @@ export default function BookingDrawer({
       setEmail("");
       setCity("Mumbai, Maharashtra");
       setPackageId("overnight");
-      setSelectedCottageIds([defaultCottageId || cottages[0]?.id || "room-01"]);
       const ci = defaultCheckIn || "2026-12-01";
+      const co = addDaysLocal(ci, 1);
       setCheckIn(ci);
-      const nextDay = new Date(new Date(ci + "T00:00:00").getTime() + 86400000)
-        .toISOString()
-        .slice(0, 10);
-      setCheckOut(nextDay);
+      setCheckOut(co);
+      const occ = getOccupiedCottageIdsForRange(
+        readDb().bookings,
+        cottages,
+        ci,
+        co,
+        false
+      );
+      const preferred =
+        defaultCottageId && !occ.has(defaultCottageId)
+          ? defaultCottageId
+          : cottages.find((c) => !occ.has(c.id))?.id;
+      setSelectedCottageIds(preferred ? [preferred] : []);
       setAdults(2);
       setChildren(0);
       setVegCount(1);
@@ -122,7 +174,34 @@ export default function BookingDrawer({
     }
   }, [booking, defaultCottageId, defaultCheckIn, open]);
 
+  useEffect(() => {
+    if (!open || booking) return;
+    const occ = getOccupiedCottageIdsForRange(
+      readDb().bookings,
+      cottages,
+      checkIn,
+      checkOut,
+      packageId === "day"
+    );
+    setSelectedCottageIds((prev) => {
+      const stillFree = prev.filter((id) => !occ.has(id));
+      if (stillFree.length === prev.length && stillFree.length > 0) return prev;
+      if (stillFree.length > 0) return stillFree;
+      const fallback = cottages.find((c) => !occ.has(c.id))?.id;
+      return fallback ? [fallback] : [];
+    });
+  }, [open, booking, checkIn, checkOut, packageId, cottages]);
+
   if (!open) return null;
+
+  const dateOccupiedIds = getOccupiedCottageIdsForRange(
+    readDb().bookings,
+    cottages,
+    checkIn,
+    checkOut,
+    packageId === "day",
+    booking?.id
+  );
 
   const selectedPkg = packages.find((p) => p.id === packageId) || packages[0];
   const selectedCottages = cottages.filter((c) =>
@@ -135,6 +214,7 @@ export default function BookingDrawer({
       : primaryCottage.name;
 
   const toggleCottage = (id: string) => {
+    if (dateOccupiedIds.has(id) && !selectedCottageIds.includes(id)) return;
     setSelectedCottageIds((prev) => {
       if (prev.includes(id)) {
         return prev.length > 1 ? prev.filter((item) => item !== id) : prev;
@@ -351,18 +431,20 @@ export default function BookingDrawer({
               <div className="grid grid-cols-2 gap-1.5">
                 {cottages.map((c) => {
                   const selected = selectedCottageIds.includes(c.id);
-                  const isOcc = occupiedCottageIds
-                    ? occupiedCottageIds.has(c.id)
-                    : c.status === "Occupied";
+                  const isOcc = dateOccupiedIds.has(c.id);
+                  const blocked = isOcc && !selected;
                   return (
                     <button
                       key={c.id}
                       type="button"
+                      disabled={blocked}
                       onClick={() => toggleCottage(c.id)}
-                      className={`p-2 rounded-lg border text-left transition-colors cursor-pointer flex items-center justify-between gap-1.5 ${
+                      className={`p-2 rounded-lg border text-left transition-colors flex items-center justify-between gap-1.5 ${
                         selected
-                          ? "bg-starlit-banyan-night text-warm-khadi-ivory border-starlit-banyan-night"
-                          : "bg-white border-surface-container-high text-on-surface hover:border-outline"
+                          ? "bg-starlit-banyan-night text-warm-khadi-ivory border-starlit-banyan-night cursor-pointer"
+                          : blocked
+                          ? "bg-stone-100 border-stone-200 text-stone-400 cursor-not-allowed opacity-70"
+                          : "bg-white border-surface-container-high text-on-surface hover:border-outline cursor-pointer"
                       }`}
                     >
                       <div className="min-w-0">
@@ -383,12 +465,21 @@ export default function BookingDrawer({
                         </div>
                       </div>
                       <span className="material-symbols-outlined text-[16px] shrink-0">
-                        {selected ? "check_box" : "check_box_outline_blank"}
+                        {selected
+                          ? "check_box"
+                          : blocked
+                          ? "block"
+                          : "check_box_outline_blank"}
                       </span>
                     </button>
                   );
                 })}
               </div>
+              {selectedCottageIds.length === 0 && (
+                <p className="text-[11px] text-error font-medium mt-1.5">
+                  All rooms are occupied on the selected dates. Choose another date.
+                </p>
+              )}
             </div>
 
             {/* Dates */}
@@ -758,8 +849,8 @@ export default function BookingDrawer({
 
           <button
             type="submit"
-            disabled={saving}
-            className="flex items-center gap-1.5 bg-primary text-on-primary hover:bg-primary-container px-4 sm:px-5 py-2.5 rounded-lg text-[12px] font-semibold transition-colors shadow-sm cursor-pointer disabled:opacity-60"
+            disabled={saving || selectedCottageIds.length === 0}
+            className="flex items-center gap-1.5 bg-primary text-on-primary hover:bg-primary-container px-4 sm:px-5 py-2.5 rounded-lg text-[12px] font-semibold transition-colors shadow-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <span className="material-symbols-outlined text-[16px]">save</span>
             <span>

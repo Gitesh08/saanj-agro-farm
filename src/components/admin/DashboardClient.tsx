@@ -274,15 +274,20 @@ export default function DashboardClient({
               </span>
             </button>
 
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => {
-                if (e.target.value) setSelectedDate(e.target.value);
-              }}
-              aria-label="Select date"
-              className="flex-1 min-w-0 h-10 px-3 rounded-lg border border-earthy-teak/20 bg-warm-khadi-ivory/40 text-[14px] font-medium text-roasted-tamarind focus:outline-none focus:border-sunset-terracotta"
-            />
+            <div className="relative flex-1 min-w-0">
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => {
+                  if (e.target.value) setSelectedDate(e.target.value);
+                }}
+                aria-label="Select date"
+                className="date-input-clean w-full min-w-0 max-w-full h-10 pl-3 pr-9 appearance-none rounded-lg border border-earthy-teak/20 bg-warm-khadi-ivory/40 text-[14px] font-medium text-roasted-tamarind focus:outline-none focus:border-sunset-terracotta"
+              />
+              <span className="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-earthy-teak text-[17px]">
+                calendar_today
+              </span>
+            </div>
 
             <button
               type="button"

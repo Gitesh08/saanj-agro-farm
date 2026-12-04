@@ -332,7 +332,7 @@ export default function BookingDrawer({
               >
                 {packages.map((pkg) => (
                   <option key={pkg.id} value={pkg.id}>
-                    {pkg.name} (₹{pkg.weekdayTariff.toLocaleString("en-IN")})
+                    {pkg.name}
                   </option>
                 ))}
               </select>
@@ -392,29 +392,39 @@ export default function BookingDrawer({
             </div>
 
             {/* Dates */}
-            <div className="grid grid-cols-2 gap-2.5 mb-3.5">
-              <div>
-                <label className="block font-mono-label text-[11px] text-on-surface-variant mb-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3.5">
+              <div className="min-w-0">
+                <label className="block font-mono-label text-[11px] text-on-surface-variant mb-1 truncate">
                   Check-in
                 </label>
-                <input
-                  type="date"
-                  value={checkIn}
-                  onChange={(e) => setCheckIn(e.target.value)}
-                  className="w-full px-2.5 py-2 bg-surface-container-lowest rounded-lg border border-surface-container-high font-mono-label text-[12px]"
-                />
+                <div className="relative">
+                  <input
+                    type="date"
+                    value={checkIn}
+                    onChange={(e) => setCheckIn(e.target.value)}
+                    className="date-input-clean w-full min-w-0 max-w-full h-10 pl-3 pr-9 appearance-none bg-surface-container-lowest rounded-lg border border-surface-container-high font-mono-label text-[13px] text-roasted-tamarind"
+                  />
+                  <span className="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-earthy-teak text-[16px]">
+                    calendar_today
+                  </span>
+                </div>
               </div>
-              <div>
-                <label className="block font-mono-label text-[11px] text-on-surface-variant mb-1">
+              <div className="min-w-0">
+                <label className="block font-mono-label text-[11px] text-on-surface-variant mb-1 truncate">
                   Check-out ({nights} {nights === 1 ? "Night" : "Nights"})
                 </label>
-                <input
-                  type="date"
-                  value={checkOut}
-                  disabled={packageId === "day"}
-                  onChange={(e) => setCheckOut(e.target.value)}
-                  className="w-full px-2.5 py-2 bg-surface-container-lowest rounded-lg border border-surface-container-high font-mono-label text-[12px] disabled:opacity-50"
-                />
+                <div className="relative">
+                  <input
+                    type="date"
+                    value={checkOut}
+                    disabled={packageId === "day"}
+                    onChange={(e) => setCheckOut(e.target.value)}
+                    className="date-input-clean w-full min-w-0 max-w-full h-10 pl-3 pr-9 appearance-none bg-surface-container-lowest rounded-lg border border-surface-container-high font-mono-label text-[13px] text-roasted-tamarind disabled:opacity-50"
+                  />
+                  <span className="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-earthy-teak text-[16px]">
+                    calendar_today
+                  </span>
+                </div>
               </div>
             </div>
 

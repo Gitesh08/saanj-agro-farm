@@ -111,6 +111,17 @@
   user-select: none;
 }
 
+/* Uniform single calendar icon across Safari, Chrome & Edge */
+.date-input-clean::-webkit-calendar-picker-indicator {
+  opacity: 0;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 2.5rem;
+  height: 100%;
+  cursor: pointer;
+}
+
 /* Custom subtle scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

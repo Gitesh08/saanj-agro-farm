@@ -6,13 +6,13 @@ import Link from "next/link";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("devendra@saanj.in");
+  const [email, setEmail] = useState("sanjay@saanj.in");
   const [password, setPassword] = useState("saanj2026");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const fillDemo = () => {
-    setEmail("devendra@saanj.in");
+    setEmail("sanjay@saanj.in");
     setPassword("saanj2026");
     setError("");
   };
@@ -22,12 +22,12 @@ export default function AdminLoginPage() {
     setLoading(true);
     setError("");
     try {
-      if (email.trim() === "devendra@saanj.in" && password === "saanj2026") {
+      if (email.trim() === "sanjay@saanj.in" && password === "saanj2026") {
         window.localStorage.setItem("saanj_demo_admin", "1");
         router.push("/admin");
         return;
       }
-      setError("Invalid demo credentials. Use devendra@saanj.in / saanj2026.");
+      setError("Invalid demo credentials. Use sanjay@saanj.in / saanj2026.");
     } finally {
       setLoading(false);
     }
@@ -65,7 +65,7 @@ export default function AdminLoginPage() {
                 setEmail(e.target.value);
                 setError("");
               }}
-              placeholder="devendra@saanj.in"
+              placeholder="sanjay@saanj.in"
               className="w-full px-3.5 py-2.5 rounded-lg bg-warm-khadi-ivory border border-earthy-teak/25 text-[14px] text-roasted-tamarind focus:outline-none focus:border-sunset-terracotta"
             />
           </div>
@@ -97,7 +97,7 @@ export default function AdminLoginPage() {
                 Demo Credentials
               </span>
               <span className="font-mono-label text-[11px] text-roasted-tamarind">
-                devendra@saanj.in / saanj2026
+                sanjay@saanj.in / saanj2026
               </span>
             </div>
             <button

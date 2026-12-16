@@ -59,6 +59,13 @@ export default function InstagramReelsSection(
   }, [activeIdx]);
 
   const activeReel = activeIdx !== null ? reelsData[activeIdx] : null;
+  const headerAvatarUrl =
+    reelsData.find(
+      (r) =>
+        r.handle === "saanj_resort" &&
+        r.avatarUrl &&
+        r.avatarUrl !== "/saanj-agro-tourism-logo.webp"
+    )?.avatarUrl || "/saanj-agro-tourism-logo.webp";
 
   return (
     <section
@@ -71,9 +78,12 @@ export default function InstagramReelsSection(
           <div className="w-11 h-11 rounded-full p-[2px] bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] shrink-0">
             <div className="w-full h-full rounded-full bg-warm-khadi-ivory p-[2px] overflow-hidden">
               <img
-                src="/saanj-agro-tourism-logo.webp"
+                src={headerAvatarUrl}
                 alt="Saanj Agro-Tourism Resort"
-                className="w-full h-full object-contain rounded-full"
+                onError={(e) => {
+                  e.currentTarget.src = "/saanj-agro-tourism-logo.webp";
+                }}
+                className="w-full h-full object-cover rounded-full"
               />
             </div>
           </div>

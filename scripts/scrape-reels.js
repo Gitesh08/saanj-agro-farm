@@ -163,8 +163,17 @@ async function scrapeReelsViaPuppeteer() {
           const handleEl = document.querySelector('.UsernameText, .Header .UsernameText, a.Username span');
           const handle = handleEl ? handleEl.textContent.trim().replace(/^@/, '') : '';
 
-          const avatarImg = document.querySelector('.Avatar img, a.Avatar img, header img');
-          const avatarSrc = avatarImg ? avatarImg.getAttribute('src') || '' : '';
+          const normalize = (s) => (s || '').trim().toLowerCase();
+          const avatarImgs = Array.from(
+            document.querySelectorAll(
+              '.Avatar img, a.Avatar img, .CollabAvatarContainer img, .HoverCardProfile img, header img'
+            )
+          );
+          const matchedAvatar =
+            avatarImgs.find((img) => normalize(img.getAttribute('alt')) === normalize(handle)) ||
+            document.querySelector('.Avatar img, a.Avatar img') ||
+            document.querySelector('.CollabAvatar.SecondCollabAvatar img, .HoverCardProfile img, header img');
+          const avatarSrc = matchedAvatar ? matchedAvatar.getAttribute('src') || '' : '';
 
           const coverImg = document.querySelector('img.EmbeddedMediaImage, .EmbeddedMedia img');
           const videoEl = document.querySelector('video');

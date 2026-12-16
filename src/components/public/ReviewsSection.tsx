@@ -60,7 +60,12 @@ function getInitials(name: string): string {
 
 export default function ReviewsSection() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [expandedReviews, setExpandedReviews] = useState<Record<string, boolean>>({});
   const trackRef = useRef<HTMLDivElement>(null);
+
+  const toggleExpand = (name: string) => {
+    setExpandedReviews((prev) => ({ ...prev, [name]: !prev[name] }));
+  };
 
   const visiblePair = [
     GUEST_REVIEWS[activeIndex % GUEST_REVIEWS.length],
@@ -146,70 +151,87 @@ export default function ReviewsSection() {
       {/* 2-Card Carousel Track */}
       <div
         ref={trackRef}
-        className="grid grid-cols-1 md:grid-cols-2 gap-6"
+        className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start"
       >
-        {visiblePair.map((review, idx) => (
-          <article
-            key={`${review.name}-${idx}`}
-            className={`bg-sandstone-courtyard/65 border border-earthy-teak/15 rounded-xl p-6 sm:p-7 flex flex-col justify-between gap-6 ${
-              idx === 1 ? "hidden md:flex" : "flex"
-            }`}
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono-label text-[10px] uppercase tracking-wider text-paddy-olive font-semibold">
-                  <GoogleGIcon size={14} />
-                  <span>Verified Google Review</span>
-                </span>
-                <span className="inline-flex items-center gap-1 font-mono-label text-[11px] font-semibold text-roasted-tamarind shrink-0">
-                  <span
-                    className="material-symbols-outlined text-[14px] text-marigold-dusk"
-                    style={{ fontVariationSettings: "'FILL' 1" }}
-                  >
-                    star
+        {visiblePair.map((review, idx) => {
+          const isLong = review.quote.length > 180;
+          const isExpanded = Boolean(expandedReviews[review.name]);
+          return (
+            <article
+              key={`${review.name}-${idx}`}
+              className={`bg-sandstone-courtyard/65 border border-earthy-teak/15 rounded-xl p-6 sm:p-7 flex flex-col justify-between gap-6 ${
+                idx === 1 ? "hidden md:flex" : "flex"
+              }`}
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono-label text-[10px] uppercase tracking-wider text-paddy-olive font-semibold">
+                    <GoogleGIcon size={14} />
+                    <span>Verified Google Review</span>
                   </span>
-                  {review.rating}
+                  <span className="inline-flex items-center gap-1 font-mono-label text-[11px] font-semibold text-roasted-tamarind shrink-0">
+                    <span
+                      className="material-symbols-outlined text-[14px] text-marigold-dusk"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                    >
+                      star
+                    </span>
+                    {review.rating}
+                  </span>
+                </div>
+                <p
+                  className={`font-editorial text-[20px] sm:text-[22px] leading-[1.45] text-roasted-tamarind whitespace-pre-line ${
+                    !isExpanded && isLong ? "line-clamp-4" : ""
+                  }`}
+                >
+                  &ldquo;{review.quote}&rdquo;
+                </p>
+                {isLong && (
+                  <button
+                    type="button"
+                    onClick={() => toggleExpand(review.name)}
+                    className="font-mono-label text-[11px] uppercase tracking-wider text-sunset-terracotta hover:underline cursor-pointer"
+                  >
+                    {isExpanded ? "Show less" : "Read more"}
+                  </button>
+                )}
+              </div>
+
+              <div className="pt-4 border-t border-earthy-teak/15 flex items-center justify-between gap-3 text-[12px]">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="relative w-10 h-10 shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-starlit-banyan-night text-warm-khadi-ivory flex items-center justify-center font-mono-label text-[12px] font-semibold">
+                      {getInitials(review.name)}
+                    </div>
+                    {review.profileUrl && (
+                      <img
+                        src={review.profileUrl}
+                        alt={review.name}
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                        className="absolute inset-0 w-10 h-10 rounded-full object-cover border border-earthy-teak/20"
+                      />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-semibold text-roasted-tamarind truncate">
+                      {review.name}
+                    </div>
+                    <div className="text-earthy-teak text-[11px] truncate mt-0.5">
+                      {review.origin}
+                    </div>
+                  </div>
+                </div>
+                <span className="font-mono-label text-[10px] text-earthy-teak/80 shrink-0 hidden sm:inline">
+                  {review.stayType}
                 </span>
               </div>
-              <p className="font-editorial text-[21px] sm:text-[23px] leading-[1.45] text-roasted-tamarind">
-                &ldquo;{review.quote}&rdquo;
-              </p>
-            </div>
-
-            <div className="pt-4 border-t border-earthy-teak/15 flex items-center justify-between gap-3 text-[12px]">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="relative w-10 h-10 shrink-0">
-                  <div className="w-10 h-10 rounded-full bg-starlit-banyan-night text-warm-khadi-ivory flex items-center justify-center font-mono-label text-[12px] font-semibold">
-                    {getInitials(review.name)}
-                  </div>
-                  {review.profileUrl && (
-                    <img
-                      src={review.profileUrl}
-                      alt={review.name}
-                      referrerPolicy="no-referrer"
-                      loading="lazy"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
-                      className="absolute inset-0 w-10 h-10 rounded-full object-cover border border-earthy-teak/20"
-                    />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <div className="font-semibold text-roasted-tamarind truncate">
-                    {review.name}
-                  </div>
-                  <div className="text-earthy-teak text-[11px] truncate mt-0.5">
-                    {review.origin} · {review.published}
-                  </div>
-                </div>
-              </div>
-              <span className="font-mono-label text-[10px] text-earthy-teak/80 shrink-0 hidden sm:inline">
-                {review.stayType}
-              </span>
-            </div>
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
 
       {/* Carousel Dots */}

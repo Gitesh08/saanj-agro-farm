@@ -147,6 +147,9 @@ function cleanAndBeautifyGoogleReview(rawText) {
     text = text.slice(0, idx).trim();
   }
 
+  // Remove trailing "More" artifact if Google truncated text
+  text = text.replace(/[\s….]*\bMore\s*$/i, '').trim();
+
   // Replace em dashes if any appear in scraped text
   text = text.replace(/\u2014/g, '-');
   text = text.replace(/([a-zA-Z])([.!?])([A-Z])/g, '$1$2 $3');
@@ -193,7 +196,12 @@ function saveReviews(reviews) {
   const filtered = processed.filter((r) => {
     const rating = r?.review?.rating || 0;
     const text = r?.review?.text || '';
-    return rating >= 5 && text.trim().length >= 15;
+    const lower = text.toLowerCase();
+    return (
+      rating >= 5 &&
+      text.trim().length >= 20 &&
+      !lower.includes('not for stay')
+    );
   });
 
   const seen = new Set();
@@ -363,14 +371,36 @@ async function scrapeViaPuppeteer() {
       // Ignore if sort menu is unavailable
     }
 
-    const moreButtons = await page.$$('button.w8nwRe, button[aria-label="See more"]');
-    for (const btn of moreButtons.slice(0, 10)) {
-      try {
-        await btn.click();
-      } catch {
-        // Ignored
-      }
+    // Scroll reviews pane to load additional newest reviews
+    try {
+      await page.evaluate(async () => {
+        const scroller =
+          document.querySelector('div.m6QErb.DxyBCb.kA9KIf.dS8AEf') ||
+          document.querySelector('div.m6QErb.DxyBCb');
+        if (scroller) {
+          for (let i = 0; i < 4; i++) {
+            scroller.scrollTop = scroller.scrollHeight;
+            await new Promise((r) => setTimeout(r, 600));
+          }
+        }
+      });
+    } catch {
+      // Ignore
     }
+
+    // Expand all "More" review buttons inside the DOM and wait for expansion
+    await page.evaluate(() => {
+      document
+        .querySelectorAll('button.w8nwRe, button[aria-label="See more"], .jftiEf button[aria-expanded="false"]')
+        .forEach((btn) => {
+          try {
+            btn.click();
+          } catch {
+            // Ignored
+          }
+        });
+    });
+    await new Promise((r) => setTimeout(r, 900));
 
     const reviews = await page.evaluate(() => {
       const cards = document.querySelectorAll('div[data-review-id], .jftiEf');
@@ -387,20 +417,23 @@ async function scrapeViaPuppeteer() {
         }
 
         const ratingEl = card.querySelector(
-          'span.kvMYJc, [aria-label*="star"], [aria-label*="Star"]'
+          'span.kvMYJc, span.fzvQIb, [aria-label*="star"], [aria-label*="Star"], [aria-label*="/5"]'
         );
         let rating = 5;
         if (ratingEl) {
-          const aria = ratingEl.getAttribute('aria-label') || '';
-          const match = aria.match(/(\d+)/);
-          if (match) rating = parseInt(match[1], 10);
+          const aria =
+            ratingEl.getAttribute('aria-label') || ratingEl.textContent || '';
+          const match = aria.match(/(\d+(?:\.\d+)?)/);
+          if (match) rating = Math.round(parseFloat(match[1]));
         }
 
         const textEl = card.querySelector('.wiI7pd, .MyEned');
         const text = textEl ? textEl.textContent.trim() : '';
 
-        const timeEl = card.querySelector('.rsqaWe');
-        const published = timeEl ? timeEl.textContent.trim() : 'recently';
+        const timeEl = card.querySelector('.rsqaWe, .xRkPPb');
+        const published = timeEl
+          ? timeEl.textContent.replace(/\s*on Google$/i, '').trim()
+          : 'recently';
 
         const badgeEl = card.querySelector('.RfnDt, .WNxIKb');
         const badge = badgeEl ? badgeEl.textContent.trim() : 'Verified Guest';

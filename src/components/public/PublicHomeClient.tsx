@@ -7,8 +7,10 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { readDb } from "@/lib/store";
 import type { GallerySlot, PackageRate } from "@/lib/types";
 import AmenitiesSection from "./AmenitiesSection";
+import EventsSection from "./EventsSection";
 import FaqSection from "./FaqSection";
 import GallerySection from "./GallerySection";
+import InstagramReelsSection from "./InstagramReelsSection";
 import ReviewsSection from "./ReviewsSection";
 import SaanjSunDial from "./SaanjSunDial";
 import SaanjWordMark from "./SaanjWordMark";
@@ -177,11 +179,10 @@ export default function PublicHomeClient({
     >
       {/* Header: transparent over hero, warm khadi ivory once scrolled past hero */}
       <header
-        className={`fixed top-0 w-full z-50 transition-all duration-300 ${
-          scrolledPastHero || mobileMenuOpen
-            ? "bg-warm-khadi-ivory/95 backdrop-blur-md border-b border-roasted-tamarind/10 shadow-xs"
-            : "bg-transparent border-b border-transparent"
-        }`}
+        className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolledPastHero || mobileMenuOpen
+          ? "bg-warm-khadi-ivory/95 backdrop-blur-md border-b border-roasted-tamarind/10 shadow-xs"
+          : "bg-transparent border-b border-transparent"
+          }`}
       >
         <div className="h-16 max-w-6xl mx-auto px-6 lg:px-12 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-0">
@@ -191,19 +192,17 @@ export default function PublicHomeClient({
               className="h-12 sm:h-14 w-auto object-contain"
             />
             <SaanjWordMark
-              className={`-ml-0.5 w-16 h-8 transition-colors duration-300 ${
-                scrolledPastHero || mobileMenuOpen
-                  ? "bg-roasted-tamarind"
-                  : "bg-white"
-              }`}
+              className={`-ml-0.5 w-16 h-8 transition-colors duration-300 ${scrolledPastHero || mobileMenuOpen
+                ? "bg-roasted-tamarind"
+                : "bg-white"
+                }`}
             />
           </Link>
 
           <div className="flex items-center gap-6">
             <nav
-              className={`hidden md:flex items-center gap-5 text-[13px] font-medium transition-colors duration-300 ${
-                scrolledPastHero ? "text-earthy-teak" : "text-white/90"
-              }`}
+              className={`hidden md:flex items-center gap-5 text-[13px] font-medium transition-colors duration-300 ${scrolledPastHero ? "text-earthy-teak" : "text-white/90"
+                }`}
             >
               <a
                 href="#experiences"
@@ -280,11 +279,10 @@ export default function PublicHomeClient({
                 aria-label="Toggle navigation menu"
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className={`md:hidden w-9 h-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
-                  scrolledPastHero || mobileMenuOpen
-                    ? "border-roasted-tamarind/15 text-roasted-tamarind hover:bg-sandstone-courtyard/60"
-                    : "border-white/30 text-white hover:bg-white/10"
-                }`}
+                className={`md:hidden w-9 h-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${scrolledPastHero || mobileMenuOpen
+                  ? "border-roasted-tamarind/15 text-roasted-tamarind hover:bg-sandstone-courtyard/60"
+                  : "border-white/30 text-white hover:bg-white/10"
+                  }`}
               >
                 <span className="material-symbols-outlined text-[20px]">
                   {mobileMenuOpen ? "close" : "menu"}
@@ -576,31 +574,6 @@ export default function PublicHomeClient({
               </div>
             </article>
           </div>
-
-          {/* Dark Anchor Card: Wood-Stove Kitchen & Boisar Pickup */}
-          <div className="gsap-reveal w-full bg-starlit-banyan-night text-warm-khadi-ivory rounded-xl p-8 lg:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div className="flex flex-col gap-1.5 max-w-xl">
-              <span className="font-mono-label text-[11px] uppercase tracking-[0.1em] text-marigold-dusk">
-                Wood-Stove Kitchen · Boisar Station Pickup
-              </span>
-              <h3 className="font-editorial text-[30px] sm:text-[36px] leading-[1.15] text-warm-khadi-ivory font-normal">
-                Home-Cooked Chulha Meals &amp; Coastal Seafood
-              </h3>
-              <p className="text-[14px] text-warm-khadi-ivory/75">
-                Enjoy authentic wood-stove Veg &amp; Non-Veg meals, campfire
-                evenings, pool &amp; rain dance, plus Boisar Railway Station
-                pickup and drop on our 24 Hours Stay package.
-              </p>
-            </div>
-            <a
-              href="https://wa.me/919800000000?text=Hi%20Saanj%20Team%2C%20I%20would%20like%20to%20book%20a%20stay%20or%20full%20day%20picnic."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-6 py-3.5 rounded-lg bg-paddy-olive text-white text-[13px] font-semibold uppercase tracking-[0.06em] hover:bg-tertiary transition-colors shrink-0"
-            >
-              Inquire on WhatsApp
-            </a>
-          </div>
         </section>
 
         <SahyadriDivider />
@@ -621,7 +594,15 @@ export default function PublicHomeClient({
           initialAdults={4}
         />
 
-        {/* 8. Guest Reviews */}
+        <SahyadriDivider />
+
+        {/* 8. Special Events & Gatherings */}
+        <EventsSection gallerySlots={gallerySlots} />
+
+        {/* 9. Instagram Reels Carousel */}
+        <InstagramReelsSection gallerySlots={gallerySlots} />
+
+        {/* 10. Guest Reviews */}
         <ReviewsSection />
 
         {/* 9. Frequently Asked Questions */}
@@ -706,22 +687,20 @@ export default function PublicHomeClient({
                   <button
                     type="button"
                     onClick={() => setMapView("map")}
-                    className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
-                      mapView === "map"
-                        ? "bg-starlit-banyan-night text-warm-khadi-ivory"
-                        : "text-earthy-teak hover:text-roasted-tamarind"
-                    }`}
+                    className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${mapView === "map"
+                      ? "bg-starlit-banyan-night text-warm-khadi-ivory"
+                      : "text-earthy-teak hover:text-roasted-tamarind"
+                      }`}
                   >
                     Map
                   </button>
                   <button
                     type="button"
                     onClick={() => setMapView("satellite")}
-                    className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
-                      mapView === "satellite"
-                        ? "bg-starlit-banyan-night text-warm-khadi-ivory"
-                        : "text-earthy-teak hover:text-roasted-tamarind"
-                    }`}
+                    className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${mapView === "satellite"
+                      ? "bg-starlit-banyan-night text-warm-khadi-ivory"
+                      : "text-earthy-teak hover:text-roasted-tamarind"
+                      }`}
                   >
                     Satellite
                   </button>
@@ -731,9 +710,8 @@ export default function PublicHomeClient({
               <div className="w-full h-72 sm:h-80 rounded-xl border border-earthy-teak/15 overflow-hidden bg-sandstone-courtyard shadow-2xs">
                 <iframe
                   title="Saanj Agro Tourism Resort Location"
-                  src={`https://maps.google.com/maps?q=${SAANJ_LAT},${SAANJ_LNG}&hl=en&z=${
-                    mapView === "satellite" ? "18" : "16"
-                  }&t=${mapView === "satellite" ? "k" : "m"}&output=embed`}
+                  src={`https://maps.google.com/maps?q=${SAANJ_LAT},${SAANJ_LNG}&hl=en&z=${mapView === "satellite" ? "18" : "16"
+                    }&t=${mapView === "satellite" ? "k" : "m"}&output=embed`}
                   className="w-full h-full border-0"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
@@ -854,6 +832,14 @@ export default function PublicHomeClient({
                     className="hover:text-white transition-colors"
                   >
                     Stays &amp; Tariffs
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#events"
+                    className="hover:text-white transition-colors"
+                  >
+                    Events &amp; Retreats
                   </a>
                 </li>
                 <li>

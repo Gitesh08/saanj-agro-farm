@@ -4,28 +4,28 @@ import { useState } from "react";
 
 const FAQS = [
   {
-    q: "What are the Full Day Picnic and 24 Hours Stay timings?",
-    a: "Full Day Picnic is from 9:00 AM to 6:00 PM at ₹650 per person (including Breakfast/Hi-Tea, Veg & Non-Veg Lunch, Swimming Pool, and Rain Dance). Our 24 Hours Stay package is ₹2,199 per person (4 persons in an AC room), including all wood-stove meals, Seafood & Veg/Non-Veg Dinner, Camp Fire, and Boisar Railway Station pickup & drop.",
+    q: "What are the package timings and rates?",
+    a: "Full Day Picnic is 9:00 AM to 6:00 PM at ₹650 per person. The 24 Hours Stay is ₹2,199 per person (4 guests per AC room).",
   },
   {
-    q: "Are Pure Veg, Jain, and Non-Veg meals prepared separately?",
-    a: "Yes. Our farm kitchen prepares Pure Veg Maharashtrian thalis (jowar bhakri, pithla, seasonal bhaji, dal) and Gavran Chicken curries on separate earthen chulhas. Jain meals (without onion/garlic) and mild kids khichdi are available on prior request.",
+    q: "Are Veg, Non-Veg, and Seafood meals included?",
+    a: "Yes. Both packages include wood-stove Breakfast, Hi-Tea, and Veg/Non-Veg Lunch, and the 24 Hours Stay also includes Veg, Non-Veg, and Seafood dinner.",
   },
   {
-    q: "How far is Saanj from Mumbai, Palghar Station, and Nandgaon Beach?",
-    a: "Saanj (Laxmi Laxman Wadi, Palghar) is roughly a 2-hour drive from Mumbai via NH-48. It is 12 minutes from Palghar Railway Station, 2 minutes from Nandgaon-Tarapur Beach, and 18 minutes from Kelva Beach.",
+    q: "Is Boisar Railway Station pickup and drop included?",
+    a: "Yes, pickup and drop from Boisar Railway Station is included for 24 Hours Stay packages. Share your train arrival time on WhatsApp when booking.",
   },
   {
-    q: "What is the difference between AC and Non-AC cottages?",
-    a: "All cottages feature comfortable bedding, crisp linen, attached washrooms, and private verandah sit-outs. AC cottages include split air-conditioning for warm afternoons, while Non-AC eco-tile cottages stay naturally breezy under the orchard canopy.",
+    q: "How are AC rooms allotted for overnight stays?",
+    a: "Each AC room accommodates 4 guests with attached washrooms. Families and groups are allotted private rooms together.",
   },
   {
-    q: "How is mobile network coverage at the farm?",
-    a: "Because Saanj is tucked inside Palghar's green agricultural belt, mobile data can occasionally be patchy depending on your carrier. We recommend downloading offline directions before leaving NH-48 or calling our host desk for landmark guidance.",
+    q: "What activities are included at the resort?",
+    a: "Swimming pool, rain dance, evening campfire (for stay guests), coconut valley lawns, and a 2-minute walk to Nandgaon Beach.",
   },
   {
-    q: "Do you provide Boisar Railway Station pickup and drop?",
-    a: "Yes! Pickup and drop from Boisar Railway Station is included for all 24 Hours Stay packages. Simply share your train arrival time on WhatsApp when confirming your booking.",
+    q: "Is parking and Wi-Fi available for guests driving from Mumbai?",
+    a: "Yes, Saanj is a 2-hour drive from Mumbai with secured parking for cars and buses, plus Wi-Fi across the stay.",
   },
 ];
 

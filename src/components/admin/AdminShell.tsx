@@ -53,9 +53,9 @@ export default function AdminShell({
           <div className="px-5 pt-6 pb-4 border-b border-white/10">
             <Link href="/" className="flex items-center gap-1.5">
               <img
-                src="/saanj-logo.png"
+                src="/saanj-agro-tourism-logo.webp"
                 alt="Saanj Logo"
-                className="h-8 w-auto object-contain"
+                className="h-11 w-auto object-contain"
               />
               <SaanjWordMark className="w-14 h-7 bg-warm-khadi-ivory" />
             </Link>
@@ -109,7 +109,7 @@ export default function AdminShell({
           <div className="bg-black/25 rounded-lg p-2.5 flex items-center justify-between">
             <div className="min-w-0">
               <div className="text-[12px] font-medium text-warm-khadi-ivory truncate">
-                Sanjay Patil
+                Saanj Admin
               </div>
               <div className="font-mono-label text-[10px] text-warm-khadi-ivory/60">
                 Owner · Saanj
@@ -137,9 +137,9 @@ export default function AdminShell({
             <div className="flex items-center gap-2 min-w-0">
               <Link href="/" className="lg:hidden flex items-center gap-1">
                 <img
-                  src="/saanj-logo.png"
+                  src="/saanj-agro-tourism-logo.webp"
                   alt="Saanj Logo"
-                  className="h-7 w-auto object-contain"
+                  className="h-10 w-auto object-contain"
                 />
                 <SaanjWordMark className="w-12 h-6 bg-roasted-tamarind" />
               </Link>

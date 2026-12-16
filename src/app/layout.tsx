@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Saanj Agro Tourism Resort | Palghar, Maharashtra",
   description:
-    "Where golden dusk settles over quiet farms & chulha meals. Book cottages, one-day agro picnics, and private farm buyouts in Palghar.",
+    "Fine and delicious home-cooked meals on the wood stove. Book our Full Day Picnic (₹650/person) or 24 Hours AC Stay (₹2,199/person) in Palghar.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

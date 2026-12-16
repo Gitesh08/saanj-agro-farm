@@ -21,8 +21,9 @@ interface PublicHomeClientProps {
   gallerySlots: GallerySlot[];
 }
 
-const PALGHAR_MAP_IMAGE_URL =
-  "https://lh3.googleusercontent.com/aida-public/AB6AXuDnqDAhkE9dSPS0Map1Oj2FT6YBTtICLWgqrhC68P83cM4MFhyE3unrB0D7F5no0VgYs2SZI3nwOnglaPSYbsz0N1gabLMps1WPnLnqSJSYL29Am1Lu03VdhixICNuvpayVUvVWrBvON6q1ng583veOO8YITO_-PK8biCiR0u77W9K_Xqa7-G6OlNyCT6c33_7nptbqjFcxHVNclISZ8xAL-_RCEvCWbRRaU8bWifg";
+const SAANJ_LAT = "19.7523666";
+const SAANJ_LNG = "72.6871944";
+const SAANJ_DIRECTIONS_URL = `https://www.google.com/maps/dir/?api=1&destination=${SAANJ_LAT},${SAANJ_LNG}`;
 
 function SahyadriDivider() {
   return (
@@ -63,6 +64,7 @@ export default function PublicHomeClient({
     useState<GallerySlot[]>(initialGallerySlots);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
+  const [mapView, setMapView] = useState<"map" | "satellite">("map");
   const rootRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLElement>(null);
 
@@ -184,9 +186,9 @@ export default function PublicHomeClient({
         <div className="h-16 max-w-6xl mx-auto px-6 lg:px-12 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-0">
             <img
-              src="/saanj-logo.png"
+              src="/saanj-agro-tourism-logo.webp"
               alt="Saanj Agro Tourism Logo"
-              className="h-9 w-auto object-contain"
+              className="h-12 sm:h-14 w-auto object-contain"
             />
             <SaanjWordMark
               className={`-ml-0.5 w-16 h-8 transition-colors duration-300 ${
@@ -408,14 +410,14 @@ export default function PublicHomeClient({
             {/* Narrative + Ledger (Third on mobile, bottom-right on desktop) */}
             <div className="order-3 lg:col-span-6 lg:col-start-7 flex flex-col gap-6">
               <p className="text-[16px] leading-[1.7] text-earthy-teak">
-                Tucked away among chikoo orchards and paddy fields, Saanj is our
-                family&apos;s quiet farmstead. Afternoons drift by in the
+                Tucked away in a lush coconut valley among paddy fields, Saanj
+                is our family&apos;s quiet farmstead. Afternoons drift by in the
                 freshwater pool and evenings gather around crackling chulha
                 embers, puffed jowar bhakri, and clay kulhad chai.
               </p>
 
               {/* Hairline Architectural Ledger Strip with Icons */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 border-y border-earthy-teak/15 py-4 gap-4">
+              <div className="grid grid-cols-3 border-y border-earthy-teak/15 py-4 gap-4">
                 <div className="flex items-start gap-2">
                   <span className="material-symbols-outlined text-[18px] text-sunset-terracotta mt-0.5 shrink-0">
                     history
@@ -426,19 +428,6 @@ export default function PublicHomeClient({
                     </span>
                     <span className="text-[16px] sm:text-[17px] font-semibold text-roasted-tamarind leading-snug">
                       10+ Years
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-start gap-2">
-                  <span className="material-symbols-outlined text-[18px] text-sunset-terracotta mt-0.5 shrink-0">
-                    person
-                  </span>
-                  <div>
-                    <span className="font-mono-label text-[10px] uppercase text-earthy-teak block">
-                      Host
-                    </span>
-                    <span className="text-[16px] sm:text-[17px] font-semibold text-roasted-tamarind leading-snug">
-                      Sanjay Patil
                     </span>
                   </div>
                 </div>
@@ -588,27 +577,28 @@ export default function PublicHomeClient({
             </article>
           </div>
 
-          {/* Dark Anchor Card: Private Farm Buyouts */}
+          {/* Dark Anchor Card: Wood-Stove Kitchen & Boisar Pickup */}
           <div className="gsap-reveal w-full bg-starlit-banyan-night text-warm-khadi-ivory rounded-xl p-8 lg:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div className="flex flex-col gap-1.5 max-w-xl">
               <span className="font-mono-label text-[11px] uppercase tracking-[0.1em] text-marigold-dusk">
-                Exclusive Gatherings · 25+ Guests
+                Wood-Stove Kitchen · Boisar Station Pickup
               </span>
               <h3 className="font-editorial text-[30px] sm:text-[36px] leading-[1.15] text-warm-khadi-ivory font-normal">
-                Full Estate Group Plan
+                Home-Cooked Chulha Meals &amp; Coastal Seafood
               </h3>
               <p className="text-[14px] text-warm-khadi-ivory/75">
-                Reserve the entire 6-acre Saanj estate for family reunions,
-                milestone birthdays, or intimate team offsites.
+                Enjoy authentic wood-stove Veg &amp; Non-Veg meals, campfire
+                evenings, pool &amp; rain dance, plus Boisar Railway Station
+                pickup and drop on our 24 Hours Stay package.
               </p>
             </div>
             <a
-              href="https://wa.me/919800000000?text=Hi%20Saanj%20Team%2C%20I%20would%20like%20to%20inquire%20about%20the%20Full%20Estate%20Group%20Plan%20for%2025%2B%20guests."
+              href="https://wa.me/919800000000?text=Hi%20Saanj%20Team%2C%20I%20would%20like%20to%20book%20a%20stay%20or%20full%20day%20picnic."
               target="_blank"
               rel="noopener noreferrer"
               className="px-6 py-3.5 rounded-lg bg-paddy-olive text-white text-[13px] font-semibold uppercase tracking-[0.06em] hover:bg-tertiary transition-colors shrink-0"
             >
-              Inquire Group Plan
+              Inquire on WhatsApp
             </a>
           </div>
         </section>
@@ -692,12 +682,64 @@ export default function PublicHomeClient({
                   </div>
                 </div>
               </div>
+
+              <div className="pt-2">
+                <a
+                  href={SAANJ_DIRECTIONS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-starlit-banyan-night text-warm-khadi-ivory hover:bg-roasted-tamarind text-[12px] font-semibold uppercase tracking-[0.06em] transition-colors shadow-xs"
+                >
+                  <span className="material-symbols-outlined text-[17px] text-marigold-dusk">
+                    directions
+                  </span>
+                  <span>Get Directions</span>
+                </a>
+              </div>
             </div>
-            <div className="lg:col-span-7">
-              <div
-                className="w-full h-72 bg-cover bg-center rounded-xl border border-earthy-teak/15"
-                style={{ backgroundImage: `url('${PALGHAR_MAP_IMAGE_URL}')` }}
-              />
+            <div className="lg:col-span-7 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="font-mono-label text-[10px] uppercase tracking-wider text-earthy-teak">
+                  Saanj Agro Tourism Resort · Nandgaon, Palghar
+                </span>
+                <div className="inline-flex rounded-lg border border-earthy-teak/20 bg-white p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setMapView("map")}
+                    className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                      mapView === "map"
+                        ? "bg-starlit-banyan-night text-warm-khadi-ivory"
+                        : "text-earthy-teak hover:text-roasted-tamarind"
+                    }`}
+                  >
+                    Map
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMapView("satellite")}
+                    className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                      mapView === "satellite"
+                        ? "bg-starlit-banyan-night text-warm-khadi-ivory"
+                        : "text-earthy-teak hover:text-roasted-tamarind"
+                    }`}
+                  >
+                    Satellite
+                  </button>
+                </div>
+              </div>
+
+              <div className="w-full h-72 sm:h-80 rounded-xl border border-earthy-teak/15 overflow-hidden bg-sandstone-courtyard shadow-2xs">
+                <iframe
+                  title="Saanj Agro Tourism Resort Location"
+                  src={`https://maps.google.com/maps?q=${SAANJ_LAT},${SAANJ_LNG}&hl=en&z=${
+                    mapView === "satellite" ? "18" : "16"
+                  }&t=${mapView === "satellite" ? "k" : "m"}&output=embed`}
+                  className="w-full h-full border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                />
+              </div>
             </div>
           </div>
         </section>
@@ -711,15 +753,15 @@ export default function PublicHomeClient({
             <div className="md:col-span-5 space-y-4">
               <Link href="/" className="inline-flex items-center gap-1">
                 <img
-                  src="/saanj-logo.png"
+                  src="/saanj-agro-tourism-logo.webp"
                   alt="Saanj Agro Tourism Logo"
-                  className="h-9 w-auto object-contain"
+                  className="h-14 w-auto object-contain"
                 />
                 <SaanjWordMark className="w-16 h-8 bg-warm-khadi-ivory" />
               </Link>
               <p className="text-[14px] text-warm-khadi-ivory/75 leading-relaxed max-w-sm">
-                A family-run agro homestead by Sanjay Patil in Nandgaon,
-                Palghar, with quiet orchards, chulha meals, and coastal dusk.
+                A family-run agro homestead in Nandgaon, Palghar, with quiet
+                coconut groves, chulha meals, and coastal dusk.
               </p>
               <p className="font-mono-label text-[11px] text-warm-khadi-ivory/60 flex items-start gap-2">
                 <span className="material-symbols-outlined text-[15px] text-marigold-dusk shrink-0 mt-0.5">
@@ -730,6 +772,50 @@ export default function PublicHomeClient({
                   401501
                 </span>
               </p>
+              <div className="flex items-center gap-2.5 pt-2">
+                <a
+                  href="https://www.instagram.com/saanj_resort?igsh=MWN4Mm82bnYwajB4cw=="
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Saanj Resort on Instagram"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-warm-khadi-ivory/10 hover:bg-warm-khadi-ivory/20 text-warm-khadi-ivory text-[12px] font-medium transition-colors"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                  </svg>
+                  <span>Instagram</span>
+                </a>
+                <a
+                  href="https://youtube.com/@saanjresort?feature=shared"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Saanj Resort on YouTube"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-warm-khadi-ivory/10 hover:bg-warm-khadi-ivory/20 text-warm-khadi-ivory text-[12px] font-medium transition-colors"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="17"
+                    height="17"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+                  </svg>
+                  <span>YouTube</span>
+                </a>
+              </div>
             </div>
 
             {/* Explore Links */}
@@ -809,19 +895,6 @@ export default function PublicHomeClient({
                     train
                   </span>
                   <span>Palghar Station (12 min) · Nandgaon Beach (2 min)</span>
-                </div>
-                <div className="pt-1">
-                  <a
-                    href="https://wa.me/919800000000"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-warm-khadi-ivory/10 hover:bg-warm-khadi-ivory/20 text-warm-khadi-ivory text-[12px] font-medium transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[16px] text-marigold-dusk">
-                      chat
-                    </span>
-                    <span>WhatsApp Host Desk</span>
-                  </a>
                 </div>
               </div>
             </div>

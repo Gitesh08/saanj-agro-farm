@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import gsap from "gsap";
 import type { GallerySlot } from "@/lib/types";
 
@@ -125,6 +126,18 @@ export default function GallerySection({ gallerySlots }: GallerySectionProps) {
             </button>
           );
         })}
+      </div>
+
+      <div className="mt-8 flex justify-center">
+        <Link
+          href="/gallery"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-earthy-teak/25 bg-warm-khadi-ivory hover:bg-sandstone-courtyard text-roasted-tamarind text-[13px] font-semibold uppercase tracking-[0.06em] transition-colors"
+        >
+          <span>Explore More Photos</span>
+          <span className="material-symbols-outlined text-[17px]">
+            arrow_forward
+          </span>
+        </Link>
       </div>
     </section>
   );

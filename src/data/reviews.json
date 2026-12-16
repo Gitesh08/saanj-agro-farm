@@ -1,0 +1,82 @@
+[
+  {
+    "author": {
+      "name": "Sneha & Rohan Deshpande",
+      "profile_url": "",
+      "badge": "Thane, Maharashtra"
+    },
+    "review": {
+      "text": "The quietest weekend we have had all year. The chulha jowar bhakri and Gavran chicken tasted like home, and the hosts checked on us like family.",
+      "rating": 5,
+      "tag": "Overnight Farm Stay",
+      "highlight": ""
+    },
+    "time": {
+      "published": "Verified Guest"
+    }
+  },
+  {
+    "author": {
+      "name": "Anirudh Kulkarni",
+      "profile_url": "",
+      "badge": "Borivali, Mumbai"
+    },
+    "review": {
+      "text": "Our kids didn't leave the freshwater pool and rain dance all afternoon. Very clean cottages, lush coconut trees, and just 2 minutes from Nandgaon beach.",
+      "rating": 5,
+      "tag": "Family Group (12 Pax)",
+      "highlight": ""
+    },
+    "time": {
+      "published": "Verified Guest"
+    }
+  },
+  {
+    "author": {
+      "name": "Meera Joshi",
+      "profile_url": "",
+      "badge": "Pune, Maharashtra"
+    },
+    "review": {
+      "text": "Authentic ghar-ka-khana and peaceful village vibes without commercial resort noise. The 5:30 PM kulhad masala chai under the trees was unforgettable.",
+      "rating": 5,
+      "tag": "One-Day Agro Picnic",
+      "highlight": ""
+    },
+    "time": {
+      "published": "Verified Guest"
+    }
+  },
+  {
+    "author": {
+      "name": "Vikram & Kavita Sawant",
+      "profile_url": "",
+      "badge": "Dadar, Mumbai"
+    },
+    "review": {
+      "text": "Sitting around the evening bonfire with hot bhakri and pithla felt miles away from Mumbai traffic, yet it was only a two-hour drive.",
+      "rating": 5,
+      "tag": "Couple Dusk Escape",
+      "highlight": ""
+    },
+    "time": {
+      "published": "Verified Guest"
+    }
+  },
+  {
+    "author": {
+      "name": "Prasad & Family",
+      "profile_url": "",
+      "badge": "Vasai, Palghar"
+    },
+    "review": {
+      "text": "Booked the whole 6-acre estate for my parents' anniversary. Shanti Kaki's chulha kitchen and the open lawns made it effortless for 28 guests.",
+      "rating": 5,
+      "tag": "Full Estate Group Plan",
+      "highlight": ""
+    },
+    "time": {
+      "published": "Verified Guest"
+    }
+  }
+]

@@ -4,8 +4,8 @@ import { useState } from "react";
 
 const FAQS = [
   {
-    q: "What are the check-in, check-out, and One-Day Picnic timings?",
-    a: "For overnight stays, check-in is 1:00 PM and check-out is 11:00 AM. One-Day Agro Picnic guests are welcome from 9:00 AM to 6:00 PM, including breakfast, chulha lunch, pool & rain dance access, and 5:30 PM kulhad chai.",
+    q: "What are the Full Day Picnic and 24 Hours Stay timings?",
+    a: "Full Day Picnic is from 9:00 AM to 6:00 PM at ₹650 per person (including Breakfast/Hi-Tea, Veg & Non-Veg Lunch, Swimming Pool, and Rain Dance). Our 24 Hours Stay package is ₹2,199 per person (4 persons in an AC room), including all wood-stove meals, Seafood & Veg/Non-Veg Dinner, Camp Fire, and Boisar Railway Station pickup & drop.",
   },
   {
     q: "Are Pure Veg, Jain, and Non-Veg meals prepared separately?",
@@ -24,8 +24,8 @@ const FAQS = [
     a: "Because Saanj is tucked inside Palghar's green agricultural belt, mobile data can occasionally be patchy depending on your carrier. We recommend downloading offline directions before leaving NH-48 or calling our host desk for landmark guidance.",
   },
   {
-    q: "Can we book the entire farm for a family reunion or corporate offsite?",
-    a: "Yes! Groups of 25+ guests can book our Full Estate Group Plan, giving you exclusive access to all rooms, the 6-acre orchards, the pool & rain dance deck, and a dedicated chulha kitchen brigade.",
+    q: "Do you provide Boisar Railway Station pickup and drop?",
+    a: "Yes! Pickup and drop from Boisar Railway Station is included for all 24 Hours Stay packages. Simply share your train arrival time on WhatsApp when confirming your booking.",
   },
 ];
 

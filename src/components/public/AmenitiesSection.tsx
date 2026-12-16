@@ -22,8 +22,8 @@ const AMENITIES = [
   {
     icon: "park",
     color: "text-paddy-olive",
-    title: "CHIKOO GROVE",
-    desc: "6-acre orchard & lawns",
+    title: "COCONUT VALLEY",
+    desc: "Lush coconut groves & lawns",
   },
   {
     icon: "local_fire_department",
@@ -32,10 +32,10 @@ const AMENITIES = [
     desc: "Wood fire & stargazing",
   },
   {
-    icon: "local_laundry_service",
-    color: "text-cyan-700",
-    title: "LAUNDRY SERVICE",
-    desc: "Full-service laundry",
+    icon: "airport_shuttle",
+    color: "text-paddy-olive",
+    title: "STATION PICKUP",
+    desc: "Boisar Stn pickup & drop",
   },
   {
     icon: "beach_access",

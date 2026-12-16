@@ -9,7 +9,7 @@ const SUN_DIAL_DATA = [
     pillLabel: "9:00 AM · Morning Mist",
     tag: "Morning Mist",
     title: "Dewy Orchard Walks & Poha",
-    desc: "Wake to birdsong in the chikoo grove, followed by hot kanda-poha and fresh farm-brewed tea.",
+    desc: "Wake to birdsong in the coconut valley, followed by hot kanda-poha and fresh farm-brewed tea.",
     arcPath: "M 40 190 A 160 160 0 0 1 86.86 76.86",
   },
   {

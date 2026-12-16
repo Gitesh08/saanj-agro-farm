@@ -2,49 +2,61 @@
 
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import reviewsData from "@/data/reviews.json";
+import reviewsSummary from "@/data/reviews-summary.json";
 
-const GUEST_REVIEWS = [
-  {
-    name: "Sneha & Rohan Deshpande",
-    origin: "Thane, Maharashtra",
-    stayType: "Overnight Farm Stay",
-    rating: "5.0",
-    quote:
-      "The quietest weekend we have had all year. The chulha jowar bhakri and Gavran chicken tasted like home, and the hosts checked on us like family.",
-  },
-  {
-    name: "Anirudh Kulkarni",
-    origin: "Borivali, Mumbai",
-    stayType: "Family Group (12 Pax)",
-    rating: "4.8",
-    quote:
-      "Our kids didn't leave the freshwater pool and rain dance all afternoon. Very clean cottages, lush chikoo trees, and just 2 minutes from Nandgaon beach.",
-  },
-  {
-    name: "Meera Joshi",
-    origin: "Pune, Maharashtra",
-    stayType: "One-Day Agro Picnic",
-    rating: "4.6",
-    quote:
-      "Authentic ghar-ka-khana and peaceful village vibes without commercial resort noise. The 5:30 PM kulhad masala chai under the trees was unforgettable.",
-  },
-  {
-    name: "Vikram & Kavita Sawant",
-    origin: "Dadar, Mumbai",
-    stayType: "Couple Dusk Escape",
-    rating: "4.9",
-    quote:
-      "Sitting around the evening bonfire with hot bhakri and pithla felt miles away from Mumbai traffic, yet it was only a two-hour drive.",
-  },
-  {
-    name: "Prasad & Family",
-    origin: "Vasai, Palghar",
-    stayType: "Private Farm Buyout",
-    rating: "4.7",
-    quote:
-      "Booked the whole 6-acre estate for my parents' anniversary. Shanti Kaki's chulha kitchen and the open lawns made it effortless for 28 guests.",
-  },
-];
+const GOOGLE_REVIEWS_URL =
+  "https://www.google.com/maps/place/Saanj+Agro+Tourism+Resort/data=!4m2!3m1!1s0x3be6e21f6a054817:0x8c99e79827b8465e";
+
+function GoogleGIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg
+      viewBox="0 0 48 48"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.7 17.74 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.11 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
+    </svg>
+  );
+}
+
+const GUEST_REVIEWS = reviewsData
+  .filter((r) => Number(r.review?.rating || 0) >= 5)
+  .map((r) => ({
+    name: r.author?.name || "Verified Guest",
+    profileUrl: r.author?.profile_url || "",
+    origin: r.author?.badge || "Google Local Guide",
+    published: r.time?.published || "Recently",
+    stayType: r.review?.tag || "Verified Google Review",
+    rating: Number(r.review?.rating || 5).toFixed(1),
+    quote: r.review?.text || "",
+  }));
+
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("");
+}
 
 export default function ReviewsSection() {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -89,15 +101,22 @@ export default function ReviewsSection() {
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
-          <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-sandstone-courtyard border border-earthy-teak/15">
+          <a
+            href={GOOGLE_REVIEWS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-sandstone-courtyard border border-earthy-teak/15 hover:border-sunset-terracotta/40 transition-colors"
+          >
+            <GoogleGIcon size={22} />
             <span className="font-editorial text-[26px] leading-none text-roasted-tamarind">
-              4.2 <span className="text-[14px] text-earthy-teak">/ 5</span>
+              {Number(reviewsSummary.rating).toFixed(1)}{" "}
+              <span className="text-[14px] text-earthy-teak">/ 5</span>
             </span>
             <div className="h-6 w-px bg-earthy-teak/20" />
             <span className="font-mono-label text-[10px] uppercase tracking-wider text-earthy-teak">
-              200+ Reviews
+              {reviewsSummary.userRatingsTotal}+ Google Reviews
             </span>
-          </div>
+          </a>
 
           <div className="flex items-center gap-1.5">
             <button
@@ -137,11 +156,12 @@ export default function ReviewsSection() {
             }`}
           >
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-mono-label text-[10px] uppercase tracking-wider text-paddy-olive font-semibold">
-                  {review.stayType}
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono-label text-[10px] uppercase tracking-wider text-paddy-olive font-semibold">
+                  <GoogleGIcon size={14} />
+                  <span>Verified Google Review</span>
                 </span>
-                <span className="inline-flex items-center gap-1 font-mono-label text-[11px] font-semibold text-roasted-tamarind">
+                <span className="inline-flex items-center gap-1 font-mono-label text-[11px] font-semibold text-roasted-tamarind shrink-0">
                   <span
                     className="material-symbols-outlined text-[14px] text-marigold-dusk"
                     style={{ fontVariationSettings: "'FILL' 1" }}
@@ -156,20 +176,36 @@ export default function ReviewsSection() {
               </p>
             </div>
 
-            <div className="pt-4 border-t border-earthy-teak/15 flex items-center justify-between text-[12px]">
-              <div>
-                <div className="font-semibold text-roasted-tamarind">
-                  {review.name}
+            <div className="pt-4 border-t border-earthy-teak/15 flex items-center justify-between gap-3 text-[12px]">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="relative w-10 h-10 shrink-0">
+                  <div className="w-10 h-10 rounded-full bg-starlit-banyan-night text-warm-khadi-ivory flex items-center justify-center font-mono-label text-[12px] font-semibold">
+                    {getInitials(review.name)}
+                  </div>
+                  {review.profileUrl && (
+                    <img
+                      src={review.profileUrl}
+                      alt={review.name}
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                      }}
+                      className="absolute inset-0 w-10 h-10 rounded-full object-cover border border-earthy-teak/20"
+                    />
+                  )}
                 </div>
-                <div className="text-earthy-teak flex items-center gap-1 mt-0.5">
-                  <span className="material-symbols-outlined text-[13px]">
-                    location_on
-                  </span>
-                  <span>{review.origin}</span>
+                <div className="min-w-0">
+                  <div className="font-semibold text-roasted-tamarind truncate">
+                    {review.name}
+                  </div>
+                  <div className="text-earthy-teak text-[11px] truncate mt-0.5">
+                    {review.origin} · {review.published}
+                  </div>
                 </div>
               </div>
-              <span className="material-symbols-outlined text-[18px] text-paddy-olive">
-                verified_user
+              <span className="font-mono-label text-[10px] text-earthy-teak/80 shrink-0 hidden sm:inline">
+                {review.stayType}
               </span>
             </div>
           </article>

@@ -2,8 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import reviewsData from "@/data/reviews.json";
 import reviewsSummary from "@/data/reviews-summary.json";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const GOOGLE_REVIEWS_URL =
   "https://www.google.com/maps/place/Saanj+Agro+Tourism+Resort/data=!4m2!3m1!1s0x3be6e21f6a054817:0x8c99e79827b8465e";
@@ -61,7 +64,73 @@ function getInitials(name: string): string {
 export default function ReviewsSection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [expandedReviews, setExpandedReviews] = useState<Record<string, boolean>>({});
+  const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  const ratingRef = useRef<HTMLSpanElement>(null);
+  const totalRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!sectionRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from(".review-card-item", {
+        y: 18,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.1,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: trackRef.current,
+          start: "top 95%",
+          once: true,
+        },
+      });
+
+      const ratingObj = { val: 0 };
+      const targetRating = Number(reviewsSummary.rating) || 4.2;
+      if (ratingRef.current) {
+        gsap.to(ratingObj, {
+          val: targetRating,
+          duration: 1.1,
+          ease: "power2.out",
+          onUpdate: () => {
+            if (ratingRef.current) {
+              ratingRef.current.textContent = ratingObj.val.toFixed(1);
+            }
+          },
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 82%",
+            once: true,
+          },
+        });
+      }
+
+      const countObj = { val: 0 };
+      const targetCount = Number(reviewsSummary.userRatingsTotal) || 200;
+      if (totalRef.current) {
+        gsap.to(countObj, {
+          val: targetCount,
+          duration: 1.1,
+          ease: "power2.out",
+          onUpdate: () => {
+            if (totalRef.current) {
+              totalRef.current.textContent = `${Math.round(countObj.val)}`;
+            }
+          },
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 82%",
+            once: true,
+          },
+        });
+      }
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
 
   const toggleExpand = (name: string) => {
     setExpandedReviews((prev) => ({ ...prev, [name]: !prev[name] }));
@@ -89,8 +158,9 @@ export default function ReviewsSection() {
 
   return (
     <section
+      ref={sectionRef}
       id="reviews"
-      className="gsap-reveal w-full max-w-6xl mx-auto px-6 lg:px-12 py-16 lg:py-24"
+      className="w-full max-w-6xl mx-auto px-6 lg:px-12 py-16 lg:py-24"
     >
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-earthy-teak/15 mb-8">
         <div>
@@ -113,13 +183,15 @@ export default function ReviewsSection() {
             className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-sandstone-courtyard border border-earthy-teak/15 hover:border-sunset-terracotta/40 transition-colors"
           >
             <GoogleGIcon size={22} />
-            <span className="font-editorial text-[26px] leading-none text-roasted-tamarind">
-              {Number(reviewsSummary.rating).toFixed(1)}{" "}
+            <span className="font-editorial text-[26px] leading-none text-roasted-tamarind tabular-nums">
+              <span ref={ratingRef}>
+                {Number(reviewsSummary.rating).toFixed(1)}
+              </span>{" "}
               <span className="text-[14px] text-earthy-teak">/ 5</span>
             </span>
             <div className="h-6 w-px bg-earthy-teak/20" />
-            <span className="font-mono-label text-[10px] uppercase tracking-wider text-earthy-teak">
-              {reviewsSummary.userRatingsTotal}+ Google Reviews
+            <span className="font-mono-label text-[10px] uppercase tracking-wider text-earthy-teak tabular-nums">
+              <span ref={totalRef}>{reviewsSummary.userRatingsTotal}</span>+ Google Reviews
             </span>
           </a>
 
@@ -159,7 +231,7 @@ export default function ReviewsSection() {
           return (
             <article
               key={`${review.name}-${idx}`}
-              className={`bg-sandstone-courtyard/65 border border-earthy-teak/15 rounded-xl p-6 sm:p-7 flex flex-col justify-between gap-6 ${
+              className={`review-card-item bg-sandstone-courtyard/65 border border-earthy-teak/15 rounded-xl p-6 sm:p-7 flex flex-col justify-between gap-6 ${
                 idx === 1 ? "hidden md:flex" : "flex"
               }`}
             >

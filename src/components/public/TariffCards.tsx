@@ -17,20 +17,18 @@ function getInclusionIcon(label: string): string {
   const l = label.toLowerCase();
   if (l.includes("pickup") || l.includes("boisar")) return "airport_shuttle";
   if (l.includes("seafood") || l.includes("dinner")) return "set_meal";
+  if (l.includes("lunch")) return "restaurant";
+  if (l.includes("wood") || l.includes("stove") || l.includes("chulha"))
+    return "outdoor_grill";
   if (l.includes("breakfast") || l.includes("tea") || l.includes("chai"))
     return "local_cafe";
-  if (l.includes("pool") || l.includes("rain")) return "pool";
+  if (l.includes("pool")) return "pool";
+  if (l.includes("rain") || l.includes("dance")) return "water_drop";
   if (l.includes("bonfire") || l.includes("camp") || l.includes("fire"))
     return "local_fire_department";
-  if (
-    l.includes("wood") ||
-    l.includes("stove") ||
-    l.includes("lunch") ||
-    l.includes("meal")
-  )
-    return "soup_kitchen";
   if (l.includes("room") || l.includes("cottage") || l.includes("ac"))
     return "bed";
+  if (l.includes("meal")) return "soup_kitchen";
   return "check_circle";
 }
 
@@ -42,16 +40,52 @@ export default function TariffCards({ packages }: TariffCardsProps) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const ctx = gsap.context(() => {
-      gsap.from(".tariff-card", {
-        y: 24,
+      const mm = gsap.matchMedia();
+
+      mm.add("(min-width: 768px)", () => {
+        const cards = gsap.utils.toArray<HTMLElement>(".tariff-card");
+        cards.forEach((card, idx) => {
+          gsap.from(card, {
+            x: idx % 2 === 0 ? -24 : 24,
+            opacity: 0,
+            duration: 0.75,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: "top 95%",
+              once: true,
+            },
+          });
+        });
+      });
+
+      mm.add("(max-width: 767px)", () => {
+        gsap.from(".tariff-card", {
+          y: 24,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.14,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 95%",
+            once: true,
+          },
+        });
+      });
+
+      gsap.from(".tariff-inclusion-item", {
+        y: 10,
         opacity: 0,
-        duration: 0.65,
-        stagger: 0.12,
-        ease: "power3.out",
-        clearProps: "transform",
+        duration: 0.45,
+        stagger: 0.035,
+        ease: "power2.out",
+        clearProps: "transform,opacity",
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: "top 82%",
+          start: "top 92%",
           once: true,
         },
       });
@@ -92,7 +126,7 @@ export default function TariffCards({ packages }: TariffCardsProps) {
         {packages.map((pkg, idx) => {
           const isFeatured = pkg.id === "overnight";
           const waMsg = `Hi Saanj Agro Tourism! I'd like to book the ${pkg.name} package (₹${pkg.weekdayTariff.toLocaleString("en-IN")}/person).`;
-          const waUrl = `https://wa.me/919800000000?text=${encodeURIComponent(
+          const waUrl = `https://wa.me/919022090230?text=${encodeURIComponent(
             waMsg
           )}`;
 
@@ -173,7 +207,7 @@ export default function TariffCards({ packages }: TariffCardsProps) {
                   </span>
                   <ul className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-4 text-[13.5px]">
                     {pkg.inclusions.map((item) => (
-                      <li key={item} className="flex items-center gap-2.5">
+                      <li key={item} className="tariff-inclusion-item flex items-center gap-2.5">
                         <span
                           className={`material-symbols-outlined text-[18px] shrink-0 ${
                             isFeatured

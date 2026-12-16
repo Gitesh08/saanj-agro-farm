@@ -1,6 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const FAQS = [
   {
@@ -31,11 +35,36 @@ const FAQS = [
 
 export default function FaqSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!sectionRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from(".faq-row", {
+        y: 16,
+        opacity: 0,
+        duration: 0.5,
+        stagger: 0.065,
+        ease: "power2.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: ".faq-list",
+          start: "top 95%",
+          once: true,
+        },
+      });
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
 
   return (
     <section
+      ref={sectionRef}
       id="faq"
-      className="gsap-reveal w-full max-w-6xl mx-auto px-6 lg:px-12 py-16 lg:py-24"
+      className="w-full max-w-6xl mx-auto px-6 lg:px-12 py-16 lg:py-24"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         {/* Left Header */}
@@ -56,11 +85,11 @@ export default function FaqSection() {
         </div>
 
         {/* Right Accordion */}
-        <div className="lg:col-span-8 divide-y divide-earthy-teak/15 border-y border-earthy-teak/15">
+        <div className="faq-list lg:col-span-8 divide-y divide-earthy-teak/15 border-y border-earthy-teak/15">
           {FAQS.map((item, idx) => {
             const isOpen = openIndex === idx;
             return (
-              <div key={item.q} className="py-4">
+              <div key={item.q} className="faq-row py-4">
                 <button
                   type="button"
                   aria-expanded={isOpen}

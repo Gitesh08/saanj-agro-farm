@@ -1,10 +1,48 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Saanj Agro Tourism Resort | Palghar, Maharashtra",
   description:
     "Fine and delicious home-cooked meals on the wood stove. Book our Full Day Picnic (₹650/person) or 24 Hours AC Stay (₹2,199/person) in Palghar.",
+  icons: {
+    icon: [
+      { url: "/favicon_io/favicon.ico", sizes: "any" },
+      {
+        url: "/favicon_io/favicon-16x16.png",
+        sizes: "16x16",
+        type: "image/png",
+      },
+      {
+        url: "/favicon_io/favicon-32x32.png",
+        sizes: "32x32",
+        type: "image/png",
+      },
+      {
+        url: "/favicon_io/android-chrome-192x192.png",
+        sizes: "192x192",
+        type: "image/png",
+      },
+      {
+        url: "/favicon_io/android-chrome-512x512.png",
+        sizes: "512x512",
+        type: "image/png",
+      },
+    ],
+    shortcut: "/favicon_io/favicon.ico",
+    apple: [
+      {
+        url: "/favicon_io/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  },
+  manifest: "/favicon_io/site.webmanifest",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#F7F2EA",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

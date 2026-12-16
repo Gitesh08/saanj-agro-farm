@@ -639,10 +639,10 @@ export default function OverviewClient({
                   </span>
                   <span className="text-[12px]">
                     <strong className="font-mono-label text-[11px]">
-                      Evening Chulha Chai:
+                      Evening Chai:
                     </strong>{" "}
                     <span className="text-secondary">
-                      {inHouseGuests} Kulhad Chai batches scheduled for 5:30 PM
+                      {inHouseGuests} Evening Chai batches scheduled for 5:30 PM
                       Sunset Gazebo
                     </span>
                   </span>

@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import reelsData from "@/data/reels.json";
 import type { GallerySlot } from "@/lib/types";
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface InstagramReelsSectionProps {
   gallerySlots?: GallerySlot[];
@@ -35,8 +39,44 @@ function InstagramIcon({ size = 16 }: { size?: number }) {
 export default function InstagramReelsSection(
   _props: InstagramReelsSectionProps
 ) {
+  const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!sectionRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from(".reel-header-strip", {
+        y: 14,
+        duration: 0.55,
+        ease: "power2.out",
+        clearProps: "transform",
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: "top 95%",
+          once: true,
+        },
+      });
+
+      gsap.from(".reel-card-item", {
+        y: 18,
+        scale: 0.98,
+        duration: 0.6,
+        stagger: 0.07,
+        ease: "power3.out",
+        clearProps: "transform",
+        scrollTrigger: {
+          trigger: trackRef.current,
+          start: "top 95%",
+          once: true,
+        },
+      });
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
 
   const scrollTrack = (dir: -1 | 1) => {
     if (!trackRef.current) return;
@@ -69,13 +109,14 @@ export default function InstagramReelsSection(
 
   return (
     <section
+      ref={sectionRef}
       id="reels"
-      className="gsap-reveal w-full max-w-6xl mx-auto px-5 sm:px-6 lg:px-12 py-16 lg:py-24"
+      className="w-full max-w-6xl mx-auto px-6 lg:px-12 py-16 lg:py-24"
     >
       {/* Profile Header Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-6 border-b border-earthy-teak/15">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-full p-[2px] bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] shrink-0">
+      <div className="reel-header-strip flex items-center justify-between gap-3 pb-6 mb-6 border-b border-earthy-teak/15">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full p-[2px] bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] shrink-0">
             <div className="w-full h-full rounded-full bg-warm-khadi-ivory p-[2px] overflow-hidden">
               <img
                 src={headerAvatarUrl}
@@ -87,11 +128,11 @@ export default function InstagramReelsSection(
               />
             </div>
           </div>
-          <div>
-            <h2 className="font-editorial text-[22px] sm:text-[26px] leading-tight text-roasted-tamarind font-normal">
+          <div className="min-w-0">
+            <h2 className="font-editorial text-[19px] sm:text-[26px] leading-tight text-roasted-tamarind font-normal truncate">
               Saanj Agro-Tourism Resort
             </h2>
-            <p className="text-[12px] text-earthy-teak">
+            <p className="text-[12px] text-earthy-teak truncate">
               @saanj_resort · Reels
             </p>
           </div>
@@ -101,7 +142,7 @@ export default function InstagramReelsSection(
           href={INSTAGRAM_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gradient-to-r from-[#E1306C] to-[#C13584] hover:opacity-95 text-white text-[12px] font-semibold tracking-[0.03em] transition-opacity shadow-xs"
+          className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-lg bg-gradient-to-r from-[#E1306C] to-[#C13584] hover:opacity-95 text-white text-[12px] font-semibold tracking-[0.03em] transition-opacity shadow-xs shrink-0"
         >
           <InstagramIcon size={15} />
           <span>Follow</span>
@@ -134,14 +175,14 @@ export default function InstagramReelsSection(
 
         <div
           ref={trackRef}
-          className="no-scrollbar flex gap-4 overflow-x-auto snap-x snap-mandatory -mx-5 px-5 sm:mx-0 sm:px-0"
+          className="no-scrollbar flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-px-6 -mx-6 px-6 sm:mx-0 sm:px-0 sm:scroll-px-0"
         >
           {reelsData.map((reel, idx) => (
             <button
               key={reel.id}
               type="button"
               onClick={() => setActiveIdx(idx)}
-              className="group text-left shrink-0 w-[265px] sm:w-[285px] snap-start rounded-xl bg-white border border-earthy-teak/15 shadow-2xs hover:shadow-md transition-shadow overflow-hidden flex flex-col cursor-pointer"
+              className="reel-card-item group text-left shrink-0 w-[272px] sm:w-[285px] snap-center sm:snap-start rounded-xl bg-white border border-earthy-teak/15 shadow-2xs hover:shadow-md transition-shadow overflow-hidden flex flex-col cursor-pointer"
             >
               {/* Card Top Bar */}
               <div className="px-3 py-2.5 flex items-center justify-between gap-2 w-full">

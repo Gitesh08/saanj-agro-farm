@@ -11,7 +11,7 @@ interface EventsSectionProps {
   gallerySlots: GallerySlot[];
 }
 
-const EVENT_WA_URL = `https://wa.me/919800000000?text=${encodeURIComponent(
+const EVENT_WA_URL = `https://wa.me/919022090230?text=${encodeURIComponent(
   "Hi Saanj Agro Tourism! I'd like to enquire about hosting a Birthday, Corporate Retreat, or Family Function at the resort."
 )}`;
 
@@ -112,14 +112,28 @@ export default function EventsSection({ gallerySlots }: EventsSectionProps) {
 
     const ctx = gsap.context(() => {
       gsap.from(".events-banner-card", {
-        y: 30,
-        opacity: 0,
-        duration: 0.75,
+        y: 24,
+        scale: 0.985,
+        duration: 0.7,
         ease: "power3.out",
         clearProps: "transform",
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: "top 84%",
+          start: "top 95%",
+          once: true,
+        },
+      });
+
+      gsap.from(".events-stagger", {
+        y: 16,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.08,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: "top 92%",
           once: true,
         },
       });
@@ -173,18 +187,18 @@ export default function EventsSection({ gallerySlots }: EventsSectionProps) {
           {/* Right Content Column */}
           <div className="lg:col-span-7 p-6 pt-5 sm:p-10 lg:py-12 lg:pr-16 lg:pl-6 flex flex-col justify-center gap-5 relative z-10">
             <div className="space-y-3">
-              <p className="font-mono-label text-[11px] uppercase tracking-[0.14em] text-marigold-dusk flex items-center gap-1.5">
+              <p className="events-stagger font-mono-label text-[11px] uppercase tracking-[0.14em] text-marigold-dusk flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[15px]">
                   auto_awesome
                 </span>
                 <span>Private Celebrations</span>
               </p>
 
-              <h2 className="font-editorial text-[30px] sm:text-[38px] leading-[1.12] text-warm-khadi-ivory font-normal">
+              <h2 className="events-stagger font-editorial text-[30px] sm:text-[38px] leading-[1.12] text-warm-khadi-ivory font-normal">
                 Host Birthdays, Retreats &amp; Family Functions
               </h2>
 
-              <p className="text-[14px] sm:text-[15px] text-warm-khadi-ivory/75 leading-relaxed max-w-xl">
+              <p className="events-stagger text-[14px] sm:text-[15px] text-warm-khadi-ivory/75 leading-relaxed max-w-xl">
                 Reserve our coconut valley lawns for milestone birthdays,
                 corporate offsites, and intimate family gatherings with custom
                 wood-stove dining.
@@ -192,7 +206,7 @@ export default function EventsSection({ gallerySlots }: EventsSectionProps) {
             </div>
 
             {/* Clean Action Button (Left-aligned with gap from vector on mobile) */}
-            <div className="pt-2 pb-1 pr-28 sm:pr-32">
+            <div className="events-stagger pt-2 pb-1 pr-28 sm:pr-32">
               <a
                 href={EVENT_WA_URL}
                 target="_blank"

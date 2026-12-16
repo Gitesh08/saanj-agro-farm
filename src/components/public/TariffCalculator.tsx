@@ -70,7 +70,7 @@ export default function TariffCalculator({
     children > 0 ? ` + ${children} Child${children > 1 ? "ren" : ""}` : "";
 
   const whatsappMessage = `Hi Saanj Agro Tourism! I'd like to book: ${currentPkg.name} (${isAC ? "AC" : "Non-AC"}), Check-in: ${checkInDate}, ${adults} Adults${childText}, ${meal === "veg" ? "Pure Veg" : "Veg + Non-Veg"} meals. Estimated quote: Rs. ${total.toLocaleString("en-IN")}.`;
-  const whatsappUrl = `https://wa.me/919800000000?text=${encodeURIComponent(whatsappMessage)}`;
+  const whatsappUrl = `https://wa.me/919022090230?text=${encodeURIComponent(whatsappMessage)}`;
 
   async function handleConfirmBooking(e: React.FormEvent) {
     e.preventDefault();

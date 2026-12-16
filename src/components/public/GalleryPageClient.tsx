@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import gsap from "gsap";
 import { readDb } from "@/lib/store";
 import type { GallerySlot } from "@/lib/types";
 import SaanjWordMark from "./SaanjWordMark";
@@ -10,11 +11,21 @@ interface GalleryPageClientProps {
   initialSlots: GallerySlot[];
 }
 
+const PIN_ASPECTS = [
+  "aspect-[4/5]",
+  "aspect-[4/3]",
+  "aspect-square",
+  "aspect-[3/4]",
+  "aspect-[4/3]",
+  "aspect-[4/5]",
+];
+
 export default function GalleryPageClient({
   initialSlots,
 }: GalleryPageClientProps) {
   const [slots, setSlots] = useState<GallerySlot[]>(initialSlots);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const sync = () => {
@@ -27,6 +38,22 @@ export default function GalleryPageClient({
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, []);
+
+  useEffect(() => {
+    if (!gridRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = gsap.context(() => {
+      gsap.from(".gallery-pin", {
+        y: 16,
+        scale: 0.98,
+        duration: 0.55,
+        stagger: 0.06,
+        ease: "power3.out",
+        clearProps: "transform",
+      });
+    }, gridRef);
+    return () => ctx.revert();
+  }, [slots.length]);
 
   useEffect(() => {
     if (lightboxIdx === null) return;
@@ -49,7 +76,7 @@ export default function GalleryPageClient({
     <div className="min-h-screen bg-warm-khadi-ivory text-roasted-tamarind font-jakarta">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 bg-warm-khadi-ivory/95 backdrop-blur-md border-b border-roasted-tamarind/10">
-        <div className="h-16 max-w-6xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-4">
+        <div className="h-16 max-w-6xl mx-auto px-5 sm:px-6 lg:px-12 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-1">
             <img
               src="/saanj-agro-tourism-logo.webp"
@@ -79,66 +106,51 @@ export default function GalleryPageClient({
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-6 lg:px-12 py-12 lg:py-16">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-earthy-teak/15 mb-10">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-12 py-10 lg:py-14">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-6 border-b border-earthy-teak/15 mb-7 sm:mb-9">
           <div>
-            <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-sunset-terracotta mb-2 flex items-center gap-1.5">
+            <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-sunset-terracotta mb-1.5 flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[15px]">
                 photo_library
               </span>
-              <span>Full Estate Gallery</span>
+              <span>Photo Gallery</span>
             </p>
-            <h1 className="font-editorial text-[34px] sm:text-[44px] leading-[1.1] tracking-[-0.015em] text-roasted-tamarind font-normal">
+            <h1 className="font-editorial text-[32px] sm:text-[42px] leading-[1.1] tracking-[-0.015em] text-roasted-tamarind font-normal">
               Life at Saanj Agro Resort
             </h1>
           </div>
-          <p className="text-[14px] text-earthy-teak max-w-sm">
-            {slots.length} curated glimpses across the coconut valley,
-            swimming pool, AC cottages, and wood-stove kitchen.
-          </p>
+          <span className="font-mono-label text-[11px] uppercase tracking-wider text-earthy-teak">
+            {slots.length} Photos
+          </span>
         </div>
 
-        {/* All Photos Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* 2-Column Pinterest Masonry (Pure Images, Zero Card Text) */}
+        <div
+          ref={gridRef}
+          className="columns-2 gap-3.5 sm:gap-5 space-y-3.5 sm:space-y-5"
+        >
           {slots.map((slot, idx) => (
             <button
               key={slot.id}
               type="button"
               onClick={() => setLightboxIdx(idx)}
-              className="group text-left bg-white rounded-2xl overflow-hidden border border-earthy-teak/15 shadow-2xs hover:shadow-md hover:border-sunset-terracotta/40 transition-all cursor-pointer flex flex-col"
+              aria-label={`View photo ${idx + 1}`}
+              className={`gallery-pin group block w-full break-inside-avoid rounded-2xl overflow-hidden bg-sandstone-courtyard border border-earthy-teak/12 shadow-2xs hover:shadow-md transition-shadow cursor-pointer ${
+                PIN_ASPECTS[idx % PIN_ASPECTS.length]
+              }`}
             >
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-sandstone-courtyard">
-                <img
-                  src={slot.url}
-                  alt={slot.label}
-                  loading="lazy"
-                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                />
-                <span className="absolute top-3 right-3 w-8 h-8 rounded-full bg-starlit-banyan-night/70 text-warm-khadi-ivory flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                  <span className="material-symbols-outlined text-[17px]">
-                    zoom_in
-                  </span>
-                </span>
-              </div>
-              <div className="p-4 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <span className="font-mono-label text-[10px] uppercase tracking-wider text-paddy-olive block">
-                    {slot.placement}
-                  </span>
-                  <h2 className="font-editorial text-[20px] text-roasted-tamarind truncate mt-0.5">
-                    {slot.label}
-                  </h2>
-                </div>
-                <span className="font-mono-label text-[11px] text-earthy-teak/70 shrink-0">
-                  0{idx + 1}
-                </span>
-              </div>
+              <img
+                src={slot.url}
+                alt={slot.label}
+                loading="lazy"
+                className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+              />
             </button>
           ))}
         </div>
       </main>
 
-      {/* Fullscreen Lightbox */}
+      {/* Clean Photo Lightbox */}
       {activePhoto && lightboxIdx !== null && (
         <div
           className="fixed inset-0 z-50 bg-starlit-banyan-night/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
@@ -149,14 +161,9 @@ export default function GalleryPageClient({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between text-warm-khadi-ivory">
-              <div>
-                <span className="font-mono-label text-[10px] uppercase tracking-wider text-marigold-dusk block">
-                  {activePhoto.placement} · 0{lightboxIdx + 1} / 0{slots.length}
-                </span>
-                <h3 className="font-editorial text-[24px] leading-tight">
-                  {activePhoto.label}
-                </h3>
-              </div>
+              <span className="font-mono-label text-[11px] uppercase tracking-wider text-marigold-dusk tabular-nums">
+                0{lightboxIdx + 1} / 0{slots.length}
+              </span>
               <button
                 type="button"
                 aria-label="Close photo"
@@ -169,11 +176,11 @@ export default function GalleryPageClient({
               </button>
             </div>
 
-            <div className="relative rounded-2xl overflow-hidden bg-black/40 border border-white/10 max-h-[75vh] flex items-center justify-center">
+            <div className="relative rounded-2xl overflow-hidden bg-black/40 border border-white/10 max-h-[78vh] flex items-center justify-center">
               <img
                 src={activePhoto.url}
                 alt={activePhoto.label}
-                className="max-h-[75vh] w-auto max-w-full object-contain"
+                className="max-h-[78vh] w-auto max-w-full object-contain"
               />
               <button
                 type="button"

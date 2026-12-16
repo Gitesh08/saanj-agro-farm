@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SplitText } from "gsap/SplitText";
 import { readDb } from "@/lib/store";
 import type { GallerySlot, PackageRate } from "@/lib/types";
 import AmenitiesSection from "./AmenitiesSection";
@@ -16,7 +17,7 @@ import SaanjSunDial from "./SaanjSunDial";
 import SaanjWordMark from "./SaanjWordMark";
 import TariffCards from "./TariffCards";
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, SplitText);
 
 interface PublicHomeClientProps {
   packages: PackageRate[];
@@ -29,8 +30,8 @@ const SAANJ_DIRECTIONS_URL = `https://www.google.com/maps/dir/?api=1&destination
 
 function SahyadriDivider() {
   return (
-    <div className="w-full max-w-5xl mx-auto px-6 py-2 flex items-center justify-center gap-4">
-      <div className="flex-1 h-px bg-earthy-teak/15" />
+    <div className="sahyadri-divider w-full max-w-5xl mx-auto px-6 py-2 flex items-center justify-center gap-4">
+      <div className="sahyadri-rule flex-1 h-px bg-earthy-teak/15 origin-right" />
       <svg
         aria-hidden="true"
         className="w-24 h-10 shrink-0"
@@ -38,21 +39,30 @@ function SahyadriDivider() {
         viewBox="0 0 120 48"
         xmlns="http://www.w3.org/2000/svg"
       >
-        <circle cx="60" cy="26" fill="#D99B38" fillOpacity="0.2" r="13" />
+        <circle
+          className="sahyadri-sun"
+          cx="60"
+          cy="26"
+          fill="#D99B38"
+          fillOpacity="0.2"
+          r="13"
+        />
         <path
+          className="sahyadri-path"
           d="M48 28 A12 12 0 0 1 72 28"
           stroke="#C85A32"
           strokeLinecap="round"
           strokeWidth="1.5"
         />
         <path
+          className="sahyadri-path"
           d="M12 36 Q38 18 62 32 T108 36"
           stroke="#556B45"
           strokeLinecap="round"
           strokeWidth="1.5"
         />
       </svg>
-      <div className="flex-1 h-px bg-earthy-teak/15" />
+      <div className="sahyadri-rule flex-1 h-px bg-earthy-teak/15 origin-left" />
     </div>
   );
 }
@@ -109,17 +119,44 @@ export default function PublicHomeClient({
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const ctx = gsap.context(() => {
-      // Hero staggered entrance
+      // Top reading progress hairline
+      gsap.to(".scroll-progress-bar", {
+        scaleX: 1,
+        ease: "none",
+        scrollTrigger: {
+          trigger: document.documentElement,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.2,
+        },
+      });
+
+      // Hero SplitText line-mask reveal + eyebrow & CTA stagger
+      SplitText.create(".hero-split-title", {
+        type: "lines",
+        mask: "lines",
+        autoSplit: true,
+        onSplit: (self) =>
+          gsap.from(self.lines, {
+            yPercent: 110,
+            opacity: 0,
+            stagger: 0.1,
+            duration: 0.9,
+            ease: "expo.out",
+            clearProps: "transform",
+          }),
+      });
+
       gsap.from(".gsap-hero-item", {
-        y: 22,
+        y: 18,
         opacity: 0,
-        duration: 0.75,
-        stagger: 0.1,
+        duration: 0.7,
+        stagger: 0.12,
         ease: "power3.out",
         clearProps: "transform",
       });
 
-      // Subtle hero background parallax
+      // Scrubbed hero background depth parallax
       gsap.to(".gsap-hero-bg", {
         yPercent: 12,
         ease: "none",
@@ -131,37 +168,245 @@ export default function PublicHomeClient({
         },
       });
 
-      // Scroll-triggered section reveals
-      gsap.utils.toArray<HTMLElement>(".gsap-reveal").forEach((el) => {
-        gsap.from(el, {
-          y: 24,
-          opacity: 0,
-          duration: 0.65,
+      // Story section: main image unscale + floating inset courtyard parallax
+      gsap.from(".story-main-img", {
+        scale: 1.07,
+        duration: 1.05,
+        ease: "power3.out",
+        clearProps: "transform",
+        scrollTrigger: {
+          trigger: "#story",
+          start: "top 82%",
+          once: true,
+        },
+      });
+
+      gsap.fromTo(
+        ".story-inset-frame",
+        { y: 18 },
+        {
+          y: -18,
+          ease: "none",
+          scrollTrigger: {
+            trigger: "#story",
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 0.6,
+          },
+        }
+      );
+
+      gsap.from(".story-stagger", {
+        y: 18,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.08,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "#story",
+          start: "top 95%",
+          once: true,
+        },
+      });
+
+      // Story ledger numbers CountUp
+      gsap.utils.toArray<HTMLElement>("[data-count-target]").forEach((el) => {
+        const target = Number(el.dataset.countTarget || 0);
+        const suffix = el.dataset.countSuffix || "";
+        const formatComma = el.dataset.countComma === "true";
+        const counter = { val: 0 };
+        gsap.to(counter, {
+          val: target,
+          duration: 1.15,
           ease: "power2.out",
-          clearProps: "transform",
+          onUpdate: () => {
+            const rounded = Math.round(counter.val);
+            el.textContent =
+              (formatComma ? rounded.toLocaleString("en-IN") : String(rounded)) +
+              suffix;
+          },
           scrollTrigger: {
             trigger: el,
-            start: "top 86%",
+            start: "top 88%",
             once: true,
           },
         });
       });
 
-      // Staggered experience cards
+      // Sahyadri dividers SVG path draw-on
+      gsap.utils.toArray<HTMLElement>(".sahyadri-divider").forEach((divider) => {
+        const paths = divider.querySelectorAll<SVGGeometryElement>(".sahyadri-path");
+        paths.forEach((p) => {
+          const len = p.getTotalLength();
+          gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
+        });
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: divider,
+            start: "top 88%",
+            once: true,
+          },
+        });
+
+        tl.from(divider.querySelectorAll(".sahyadri-rule"), {
+          scaleX: 0,
+          duration: 0.65,
+          ease: "power2.out",
+        })
+          .to(
+            paths,
+            {
+              strokeDashoffset: 0,
+              duration: 0.85,
+              stagger: 0.1,
+              ease: "power2.out",
+            },
+            "-=0.45"
+          )
+          .from(
+            divider.querySelectorAll(".sahyadri-sun"),
+            {
+              scale: 0.5,
+              opacity: 0,
+              transformOrigin: "center",
+              duration: 0.5,
+              ease: "back.out(1.6)",
+            },
+            "-=0.5"
+          );
+      });
+
+      // Experiences section: SplitText heading + staggered cards + subtle photo parallax
+      SplitText.create(".exp-split-heading", {
+        type: "lines",
+        mask: "lines",
+        autoSplit: true,
+        onSplit: (self) =>
+          gsap.from(self.lines, {
+            yPercent: 105,
+            opacity: 0,
+            stagger: 0.08,
+            duration: 0.8,
+            ease: "expo.out",
+            clearProps: "transform",
+            scrollTrigger: {
+              trigger: "#experiences",
+              start: "top 84%",
+              once: true,
+            },
+          }),
+      });
+
       gsap.from(".gsap-exp-card", {
-        y: 20,
-        opacity: 0,
-        duration: 0.6,
-        stagger: 0.12,
-        ease: "power2.out",
+        y: 22,
+        scale: 0.98,
+        duration: 0.65,
+        stagger: 0.1,
+        ease: "power3.out",
         clearProps: "transform",
         scrollTrigger: {
           trigger: ".gsap-exp-grid",
-          start: "top 84%",
+          start: "top 95%",
           once: true,
         },
       });
+
+      gsap.utils.toArray<HTMLElement>(".gsap-exp-img").forEach((img) => {
+        gsap.fromTo(
+          img,
+          { yPercent: -5 },
+          {
+            yPercent: 5,
+            ease: "none",
+            scrollTrigger: {
+              trigger: img.closest(".gsap-exp-card"),
+              start: "top bottom",
+              end: "bottom top",
+              scrub: true,
+            },
+          }
+        );
+      });
+
+      // Location opposing entrance (desktop horizontal, mobile vertical)
+      const mm = gsap.matchMedia();
+      mm.add("(min-width: 1024px)", () => {
+        gsap.from(".location-left", {
+          x: -20,
+          duration: 0.7,
+          ease: "power3.out",
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: "#location",
+            start: "top 95%",
+            once: true,
+          },
+        });
+        gsap.from(".location-right", {
+          x: 20,
+          scale: 0.98,
+          duration: 0.75,
+          ease: "power3.out",
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: "#location",
+            start: "top 95%",
+            once: true,
+          },
+        });
+      });
+
+      mm.add("(max-width: 1023px)", () => {
+        gsap.from(".location-card", {
+          y: 20,
+          duration: 0.6,
+          ease: "power2.out",
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: "#location",
+            start: "top 95%",
+            once: true,
+          },
+        });
+      });
+
+      // Footer column cascade
+      gsap.from(".footer-stagger", {
+        y: 16,
+        opacity: 0,
+        duration: 0.55,
+        stagger: 0.09,
+        ease: "power2.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "footer",
+          start: "top 95%",
+          once: true,
+        },
+      });
+
+      // Fallback for any remaining gsap-reveal blocks
+      gsap.utils.toArray<HTMLElement>(".gsap-reveal").forEach((el) => {
+        gsap.from(el, {
+          y: 20,
+          opacity: 0,
+          duration: 0.6,
+          ease: "power2.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: el,
+            start: "top 95%",
+            once: true,
+          },
+        });
+      });
     }, rootRef);
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => ScrollTrigger.refresh());
+    }
 
     return () => ctx.revert();
   }, []);
@@ -177,6 +422,11 @@ export default function PublicHomeClient({
       ref={rootRef}
       className="min-h-screen bg-warm-khadi-ivory text-roasted-tamarind flex flex-col"
     >
+      {/* Top Scroll Progress Hairline */}
+      <div
+        aria-hidden="true"
+        className="scroll-progress-bar fixed top-0 left-0 right-0 h-[2.5px] z-[60] bg-gradient-to-r from-sunset-terracotta via-marigold-dusk to-paddy-olive origin-left scale-x-0 pointer-events-none"
+      />
       {/* Header: transparent over hero, warm khadi ivory once scrolled past hero */}
       <header
         className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolledPastHero || mobileMenuOpen
@@ -348,7 +598,7 @@ export default function PublicHomeClient({
               <p className="gsap-hero-item font-mono-label text-[11px] uppercase tracking-[0.16em] text-warm-khadi-ivory/80 mb-2">
                 Nandgaon · Palghar
               </p>
-              <h1 className="gsap-hero-item font-editorial text-[32px] sm:text-[46px] lg:text-[56px] leading-[1.06] tracking-[-0.02em] text-warm-khadi-ivory font-normal">
+              <h1 className="hero-split-title font-editorial text-[32px] sm:text-[46px] lg:text-[56px] leading-[1.06] tracking-[-0.02em] text-warm-khadi-ivory font-normal">
                 Coastal farmstead,
                 <br className="sm:hidden" /> quiet dusk.
               </h1>
@@ -370,11 +620,14 @@ export default function PublicHomeClient({
           </div>
         </section>
 
-        {/* 2. Editorial Story + Architectural 4-Column Ledger Strip */}
-        <section className="gsap-reveal w-full max-w-6xl mx-auto px-6 lg:px-12 py-16 lg:py-24">
+        {/* 2. Editorial Story + Architectural 3-Column Ledger Strip */}
+        <section
+          id="story"
+          className="w-full max-w-6xl mx-auto px-6 lg:px-12 py-16 lg:py-24"
+        >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-x-12 lg:gap-y-6 items-center">
             {/* Heading (First on mobile, top-right on desktop) */}
-            <div className="order-1 lg:col-span-6 lg:col-start-7">
+            <div className="story-stagger order-1 lg:col-span-6 lg:col-start-7">
               <div className="flex items-center gap-2 mb-2">
                 <SaanjWordMark className="w-12 h-6 bg-paddy-olive" />
                 <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-paddy-olive">
@@ -392,10 +645,10 @@ export default function PublicHomeClient({
                 <img
                   src={heroImage}
                   alt="Saanj Agro Tourism Resort cottages and lawn at dusk"
-                  className="w-full h-full object-cover"
+                  className="story-main-img w-full h-full object-cover"
                 />
               </div>
-              <div className="absolute bottom-0 right-0 w-36 h-36 sm:w-44 sm:h-44 rounded-xl overflow-hidden shadow-lg bg-warm-khadi-ivory p-1.5 border border-earthy-teak/15">
+              <div className="story-inset-frame absolute bottom-0 right-0 w-36 h-36 sm:w-44 sm:h-44 rounded-xl overflow-hidden shadow-lg bg-warm-khadi-ivory p-1.5 border border-earthy-teak/15">
                 <img
                   src={chaiImage}
                   alt="Saanj Agro Tourism Resort courtyard detail"
@@ -406,12 +659,12 @@ export default function PublicHomeClient({
             </div>
 
             {/* Narrative + Ledger (Third on mobile, bottom-right on desktop) */}
-            <div className="order-3 lg:col-span-6 lg:col-start-7 flex flex-col gap-6">
+            <div className="story-stagger order-3 lg:col-span-6 lg:col-start-7 flex flex-col gap-6">
               <p className="text-[16px] leading-[1.7] text-earthy-teak">
                 Tucked away in a lush coconut valley among paddy fields, Saanj
                 is our family&apos;s quiet farmstead. Afternoons drift by in the
                 freshwater pool and evenings gather around crackling chulha
-                embers, puffed jowar bhakri, and clay kulhad chai.
+                embers, puffed jowar bhakri, and hot farm-brewed chai.
               </p>
 
               {/* Hairline Architectural Ledger Strip with Icons */}
@@ -424,7 +677,11 @@ export default function PublicHomeClient({
                     <span className="font-mono-label text-[10px] uppercase text-earthy-teak block">
                       Est. 2016
                     </span>
-                    <span className="text-[16px] sm:text-[17px] font-semibold text-roasted-tamarind leading-snug">
+                    <span
+                      data-count-target="10"
+                      data-count-suffix="+ Years"
+                      className="text-[16px] sm:text-[17px] font-semibold text-roasted-tamarind leading-snug tabular-nums"
+                    >
                       10+ Years
                     </span>
                   </div>
@@ -437,7 +694,12 @@ export default function PublicHomeClient({
                     <span className="font-mono-label text-[10px] uppercase text-earthy-teak block">
                       Families Hosted
                     </span>
-                    <span className="text-[16px] sm:text-[17px] font-semibold text-roasted-tamarind leading-snug">
+                    <span
+                      data-count-target="12000"
+                      data-count-suffix="+"
+                      data-count-comma="true"
+                      className="text-[16px] sm:text-[17px] font-semibold text-roasted-tamarind leading-snug tabular-nums"
+                    >
                       12,000+
                     </span>
                   </div>
@@ -450,7 +712,11 @@ export default function PublicHomeClient({
                     <span className="font-mono-label text-[10px] uppercase text-earthy-teak block">
                       Nandgaon Beach
                     </span>
-                    <span className="text-[16px] sm:text-[17px] font-semibold text-roasted-tamarind leading-snug">
+                    <span
+                      data-count-target="2"
+                      data-count-suffix=" min Walk"
+                      className="text-[16px] sm:text-[17px] font-semibold text-roasted-tamarind leading-snug tabular-nums"
+                    >
                       2 min Walk
                     </span>
                   </div>
@@ -472,7 +738,7 @@ export default function PublicHomeClient({
               <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-sunset-terracotta mb-2">
                 Life at the Farm
               </p>
-              <h2 className="font-editorial text-[32px] sm:text-[40px] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
+              <h2 className="exp-split-heading font-editorial text-[32px] sm:text-[40px] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
                 Curated Rural Experiences
               </h2>
             </div>
@@ -490,7 +756,7 @@ export default function PublicHomeClient({
                 <img
                   src={poolImage}
                   alt="Pool, Rain Dance and Open Lawns"
-                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                  className="gsap-exp-img w-full h-full object-cover scale-110 group-hover:scale-[1.13] transition-transform duration-500"
                 />
               </div>
               <div className="p-6 flex flex-col gap-2">
@@ -513,7 +779,7 @@ export default function PublicHomeClient({
                 <img
                   src={cottageImage}
                   alt="Rustic AC Cottages and Family Rooms"
-                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                  className="gsap-exp-img w-full h-full object-cover scale-110 group-hover:scale-[1.13] transition-transform duration-500"
                 />
               </div>
               <div className="p-6 flex flex-col gap-2">
@@ -535,7 +801,7 @@ export default function PublicHomeClient({
                 <img
                   src={chulhaImage}
                   alt="Chulha and Farm-to-Table Kitchen"
-                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                  className="gsap-exp-img w-full h-full object-cover scale-110 group-hover:scale-[1.13] transition-transform duration-500"
                 />
               </div>
               <div className="p-6 flex flex-col gap-2">
@@ -557,7 +823,7 @@ export default function PublicHomeClient({
                 <img
                   src={bonfireImage}
                   alt="Twilight Bonfire and Starlit Walks"
-                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                  className="gsap-exp-img w-full h-full object-cover scale-110 group-hover:scale-[1.13] transition-transform duration-500"
                 />
               </div>
               <div className="p-6 flex flex-col gap-2">
@@ -579,7 +845,7 @@ export default function PublicHomeClient({
         <SahyadriDivider />
 
         {/* 4. Interactive Saanj Sun-Dial */}
-        <SaanjSunDial />
+        <SaanjSunDial gallerySlots={gallerySlots} />
 
         {/* 5. Farmstead Amenities */}
         <AmenitiesSection />
@@ -611,10 +877,10 @@ export default function PublicHomeClient({
         {/* 10. Palghar Location */}
         <section
           id="location"
-          className="gsap-reveal w-full max-w-6xl mx-auto px-6 lg:px-12 pb-20 lg:pb-24"
+          className="w-full max-w-6xl mx-auto px-6 lg:px-12 pb-20 lg:pb-24"
         >
-          <div className="bg-sandstone-courtyard/80 border border-earthy-teak/15 rounded-xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-5 flex flex-col gap-4">
+          <div className="location-card bg-sandstone-courtyard/80 border border-earthy-teak/15 rounded-xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="location-left lg:col-span-5 flex flex-col gap-4">
               <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-paddy-olive flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[15px]">
                   location_on
@@ -678,7 +944,7 @@ export default function PublicHomeClient({
                 </a>
               </div>
             </div>
-            <div className="lg:col-span-7 space-y-2.5">
+            <div className="location-right lg:col-span-7 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="font-mono-label text-[10px] uppercase tracking-wider text-earthy-teak">
                   Saanj Agro Tourism Resort · Nandgaon, Palghar
@@ -728,7 +994,7 @@ export default function PublicHomeClient({
         <div className="max-w-6xl mx-auto px-6 lg:px-12">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-warm-khadi-ivory/15">
             {/* Brand & Address */}
-            <div className="md:col-span-5 space-y-4">
+            <div className="footer-stagger md:col-span-5 space-y-4">
               <Link href="/" className="inline-flex items-center gap-1">
                 <img
                   src="/saanj-agro-tourism-logo.webp"
@@ -750,7 +1016,28 @@ export default function PublicHomeClient({
                   401501
                 </span>
               </p>
-              <div className="flex items-center gap-2.5 pt-2">
+              <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                <a
+                  href={`https://wa.me/919022090230?text=${encodeURIComponent(
+                    "Hi Saanj Agro Tourism! I'd like to enquire about a stay / day picnic."
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Chat with Saanj Resort on WhatsApp"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#25D366]/18 hover:bg-[#25D366]/28 border border-[#25D366]/30 text-warm-khadi-ivory text-[12px] font-medium transition-colors"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    fill="currentColor"
+                    aria-hidden="true"
+                    className="text-[#4ADE80]"
+                  >
+                    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.07c-.24.68-1.41 1.3-1.95 1.38-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.02-1.31-4.99-4.35-5.14-4.55-.15-.2-1.23-1.63-1.23-3.11 0-1.48.78-2.2 1.05-2.5.27-.3.6-.38.8-.38h.58c.18 0 .43-.07.67.51.25.6.85 2.08.92 2.23.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.3.31-.13.61.18.3.78 1.29 1.68 2.09 1.16 1.03 2.13 1.35 2.43 1.5.3.15.48.13.66-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.22.57.35.08.13.08.73-.16 1.41z" />
+                  </svg>
+                  <span>WhatsApp</span>
+                </a>
                 <a
                   href="https://www.instagram.com/saanj_resort?igsh=MWN4Mm82bnYwajB4cw=="
                   target="_blank"
@@ -797,7 +1084,7 @@ export default function PublicHomeClient({
             </div>
 
             {/* Explore Links */}
-            <div className="md:col-span-3 space-y-3">
+            <div className="footer-stagger md:col-span-3 space-y-3">
               <h3 className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-marigold-dusk font-semibold">
                 Explore
               </h3>
@@ -859,7 +1146,7 @@ export default function PublicHomeClient({
             </div>
 
             {/* Visit & Direct Desk */}
-            <div className="md:col-span-4 space-y-3">
+            <div className="footer-stagger md:col-span-4 space-y-3">
               <h3 className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-marigold-dusk font-semibold">
                 Visit &amp; Host Desk
               </h3>
@@ -881,6 +1168,17 @@ export default function PublicHomeClient({
                     train
                   </span>
                   <span>Palghar Station (12 min) · Nandgaon Beach (2 min)</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[16px] text-sunset-terracotta">
+                    call
+                  </span>
+                  <a
+                    href="tel:+919022090230"
+                    className="hover:text-white transition-colors"
+                  >
+                    +91 90220 90230
+                  </a>
                 </div>
               </div>
             </div>

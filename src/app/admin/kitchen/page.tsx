@@ -50,11 +50,11 @@ export default function AdminKitchenPage() {
         </div>
         <div className="bg-surface-container-lowest rounded-xl p-5 shadow-sm">
           <span className="font-mono-label text-[11px] uppercase text-secondary font-semibold">
-            5:30 PM Kulhad Chai
+            5:30 PM Evening Chai
           </span>
           <div className="text-[32px] font-bold mt-1">{vegCount + mixedCount}</div>
           <p className="text-[12px] text-secondary mt-1">
-            Ginger-cardamom chulha chai at Sunset Gazebo
+            Hot ginger-cardamom chai at Sunset Gazebo
           </p>
         </div>
       </div>

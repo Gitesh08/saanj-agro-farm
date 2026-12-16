@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { GallerySlot } from "@/lib/types";
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface GallerySectionProps {
   gallerySlots: GallerySlot[];
@@ -11,10 +14,68 @@ interface GallerySectionProps {
 
 export default function GallerySection({ gallerySlots }: GallerySectionProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const slideRef = useRef<HTMLDivElement>(null);
+  const parallaxImgRef = useRef<HTMLImageElement>(null);
 
   const total = gallerySlots.length;
   const activeSlot = gallerySlots[currentIndex] || gallerySlots[0];
+
+  useEffect(() => {
+    if (!sectionRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const ctx = gsap.context(() => {
+      if (stageRef.current) {
+        gsap.from(stageRef.current, {
+          scale: 0.97,
+          y: 18,
+          duration: 0.75,
+          ease: "power3.out",
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: stageRef.current,
+            start: "top 95%",
+            once: true,
+          },
+        });
+      }
+
+      gsap.from(".gallery-thumb", {
+        y: 12,
+        scale: 0.96,
+        duration: 0.45,
+        stagger: 0.05,
+        ease: "power2.out",
+        clearProps: "transform",
+        scrollTrigger: {
+          trigger: ".gallery-thumbs-row",
+          start: "top 96%",
+          once: true,
+        },
+      });
+
+      if (parallaxImgRef.current && stageRef.current) {
+        gsap.fromTo(
+          parallaxImgRef.current,
+          { yPercent: -4 },
+          {
+            yPercent: 4,
+            ease: "none",
+            scrollTrigger: {
+              trigger: stageRef.current,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: true,
+            },
+          }
+        );
+      }
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
 
   useEffect(() => {
     if (!slideRef.current) return;
@@ -22,7 +83,7 @@ export default function GallerySection({ gallerySlots }: GallerySectionProps) {
     gsap.fromTo(
       slideRef.current,
       { opacity: 0.45, scale: 0.99 },
-      { opacity: 1, scale: 1, duration: 0.4, ease: "power2.out" }
+      { opacity: 1, scale: 1, duration: 0.4, ease: "power2.out", clearProps: "transform" }
     );
   }, [currentIndex]);
 
@@ -35,8 +96,9 @@ export default function GallerySection({ gallerySlots }: GallerySectionProps) {
 
   return (
     <section
+      ref={sectionRef}
       id="gallery"
-      className="gsap-reveal w-full max-w-6xl mx-auto px-6 lg:px-12 py-16 lg:py-24"
+      className="w-full max-w-6xl mx-auto px-6 lg:px-12 py-16 lg:py-24"
     >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-earthy-teak/15 mb-8">
         <div>
@@ -80,31 +142,23 @@ export default function GallerySection({ gallerySlots }: GallerySectionProps) {
         </div>
       </div>
 
-      {/* Main Image Slider Stage */}
+      {/* Main Image Slider Stage (Pure Photography — No Text Overlay) */}
       <div
-        ref={slideRef}
-        className="relative w-full aspect-[16/9] max-h-[540px] rounded-xl overflow-hidden border border-earthy-teak/15 bg-starlit-banyan-night"
+        ref={stageRef}
+        className="gallery-stage-wrap relative w-full aspect-[16/9] max-h-[540px] rounded-xl overflow-hidden border border-earthy-teak/15 bg-sandstone-courtyard"
       >
-        <img
-          src={activeSlot.url}
-          alt={activeSlot.label}
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-starlit-banyan-night/85 via-transparent to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 p-5 sm:p-7 flex items-end justify-between gap-4">
-          <div>
-            <span className="font-mono-label text-[10px] uppercase tracking-[0.1em] text-marigold-dusk block mb-1">
-              {activeSlot.placement}
-            </span>
-            <h3 className="font-editorial text-[24px] sm:text-[30px] text-warm-khadi-ivory font-normal leading-tight">
-              {activeSlot.label}
-            </h3>
-          </div>
+        <div ref={slideRef} className="w-full h-full">
+          <img
+            ref={parallaxImgRef}
+            src={activeSlot.url}
+            alt={activeSlot.label}
+            className="w-full h-full object-cover scale-[1.06]"
+          />
         </div>
       </div>
 
       {/* Thumbnail Selector Strip */}
-      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 mt-4">
+      <div className="gallery-thumbs-row grid grid-cols-3 sm:grid-cols-6 gap-2.5 mt-4">
         {gallerySlots.map((slot, idx) => {
           const isActive = idx === currentIndex;
           return (
@@ -112,7 +166,7 @@ export default function GallerySection({ gallerySlots }: GallerySectionProps) {
               key={slot.id}
               type="button"
               onClick={() => setCurrentIndex(idx)}
-              className={`relative aspect-[16/10] rounded-lg overflow-hidden border transition-all cursor-pointer ${
+              className={`gallery-thumb relative aspect-[16/10] rounded-lg overflow-hidden border transition-all cursor-pointer ${
                 isActive
                   ? "border-sunset-terracotta ring-2 ring-sunset-terracotta/40 opacity-100"
                   : "border-earthy-teak/15 opacity-60 hover:opacity-90"

@@ -6,7 +6,6 @@
       "badge": "3 reviews · 16 photos"
     },
     "review": {
-<<<<<<< HEAD
       "text": "Saanj Resort truly offers one of the best experiences I’ve ever had at a beachside stay.(Budget friendly)\nFrom the moment we arrived, everything felt welcoming and peaceful.\nThe food deserves a special mention - absolutely delicious, homely meals with no compromise on hygiene, quality, or quantity. Every meal felt comforting and thoughtfully prepared.\nThe service and hospitality by the Patil family are top-notch. They go above and beyond to make guests feel at home, which makes the stay even more special.\nThe rooms are clean, tidy, and spacious, with cool and comfortable bunk beds that are perfect for families and groups. The entire property is surrounded by lush greenery and tall coconut trees, creating a refreshing and serene atmosphere.\nAnd the sunsets - simply mesmerizing. Watching the sun go down by the beach is an experience you won’t forget.\nSaanj Resort is a must-visit place for a relaxing getaway with family and friends.\nHighly recommended! 🌴🌅",
       "rating": 5,
       "tag": "Family Stay",
@@ -27,19 +26,6 @@
     },
     "time": {
       "published": "10 months ago"
-=======
-      "text": "Saanj Resort truly offers one of the best experiences I’ve ever had at a beachside stay.(Budget friendly)\nFrom the moment we arrived, everything felt welcoming and peaceful. … More",
-      "rating": 5,
-      "tag": "Google Review",
-      "highlight": "",
-      "subRatings": null,
-      "hotelHighlights": [],
-      "tripType": "",
-      "travelGroup": ""
-    },
-    "time": {
-      "published": "recently"
->>>>>>> 074037c32201b08c7b16368ce1eedb2d323ccb47
     }
   },
   {
@@ -59,11 +45,7 @@
       "travelGroup": ""
     },
     "time": {
-<<<<<<< HEAD
       "published": "10 months ago"
-=======
-      "published": "recently"
->>>>>>> 074037c32201b08c7b16368ce1eedb2d323ccb47
     }
   },
   {
@@ -90,16 +72,11 @@
       "travelGroup": "Friends"
     },
     "time": {
-<<<<<<< HEAD
       "published": "10 months ago"
-=======
-      "published": "recently"
->>>>>>> 074037c32201b08c7b16368ce1eedb2d323ccb47
     }
   },
   {
     "author": {
-<<<<<<< HEAD
       "name": "Kaustubh Bhalerao",
       "profile_url": "https://lh3.googleusercontent.com/a-/ALV-UjUrlVE8-dN0VnF6QMmboSanenz9SljgNqYXQp3N6heMvCkOVove=s120-c",
       "badge": "Local Guide · 21 reviews"
@@ -125,57 +102,6 @@
     },
     "time": {
       "published": "a year ago"
-=======
-      "name": "Shailesh Patil",
-      "profile_url": "https://lh3.googleusercontent.com/a/ACg8ocLrtSB9nKZKm6yVe1ignye-60cEgfpemhtHWdaIe4gtr4GGeQ=s120-c",
-      "badge": "Local Guide · 213 reviews · 2,016 photos"
-    },
-    "review": {
-      "text": "Good place but for walkin and out not for stay... cant find cosy if ur looking for comfort",
-      "rating": 5,
-      "tag": "Friends Stay",
-      "highlight": "",
-      "subRatings": {
-        "rooms": 2,
-        "service": 2,
-        "location": 5
-      },
-      "hotelHighlights": [],
-      "tripType": "",
-      "travelGroup": "Friends"
-    },
-    "time": {
-      "published": "recently"
-    }
-  },
-  {
-    "author": {
-      "name": "Kaustubh Bhalerao",
-      "profile_url": "https://lh3.googleusercontent.com/a-/ALV-UjUrlVE8-dN0VnF6QMmboSanenz9SljgNqYXQp3N6heMvCkOVove=s120-c",
-      "badge": "Local Guide · 21 reviews"
-    },
-    "review": {
-      "text": "Excellent Stay! Highly Recommended!\n\nOur experience at this property was absolutely fantastic! Everything about our stay was perfect-the service, accommodation, food, and overall ambiance were exceptional.\nThe staff was incredibly helpful and welcoming. The food was delicious, especially the bhakari and chicken curry, which was a highlight of our meals. The rooms were clean, well-maintained, and comfortable. The property also features a large swimming pool and a spacious dining area, adding to the overall experience.\nA major plus is its location-Nandgaon Beach is just a 5-minute walk away!",
-      "rating": 5,
-      "tag": "Friends Stay",
-      "highlight": "Great view",
-      "subRatings": {
-        "rooms": 5,
-        "service": 5,
-        "location": 5
-      },
-      "hotelHighlights": [
-        "Great view",
-        "Quiet",
-        "Kid-friendly",
-        "Great value"
-      ],
-      "tripType": "Vacation",
-      "travelGroup": "Friends"
-    },
-    "time": {
-      "published": "recently"
->>>>>>> 074037c32201b08c7b16368ce1eedb2d323ccb47
     }
   }
 ]

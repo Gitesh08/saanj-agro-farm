@@ -1,0 +1,28 @@
+{
+  // One Worker serves the static site (out/) and the media API.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "saanj-agro",
+  "main": "cloudflare/media-worker/src/index.js",
+  "compatibility_date": "2026-12-01",
+
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // Static files are served directly; only these paths run the code.
+    "run_worker_first": ["/api/*", "/files/*"]
+  },
+
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "saanj-media" }],
+
+  "vars": {
+    "MEDIA_PUBLIC_URL": "/files",
+    "SERVE_FILES": "true"
+  },
+
+  // ACCESS_TEAM_DOMAIN and ACCESS_AUD are set in the dashboard
+  // (Settings > Variables and Secrets); keep_vars stops deploys from wiping them.
+  "keep_vars": true,
+
+  "observability": { "enabled": true }
+}

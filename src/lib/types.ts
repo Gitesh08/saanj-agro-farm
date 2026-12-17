@@ -47,8 +47,14 @@ export interface GallerySlot {
   category?: GalleryCategory;
   /** Defaults to "image" for older saved data. */
   kind?: MediaKind;
-  /** Cloudinary URL, or "idb:<key>" for files kept in this browser (demo mode). */
+  /** Full-size file: R2/CDN URL, Cloudinary URL, or "idb:<key>" in demo mode. */
   url: string;
+  /** ~800 px version for grids, made at upload. */
+  thumbUrl?: string;
+  /** Poster frame for videos. */
+  posterUrl?: string;
+  /** Size before browser compression. */
+  originalBytes?: number;
   filename: string;
   sizeBytes?: number;
   width?: number;

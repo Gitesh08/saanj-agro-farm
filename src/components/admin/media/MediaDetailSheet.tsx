@@ -11,7 +11,8 @@ import {
   formatDuration,
   isHomepageSpot,
   kindOf,
-  uploadMedia,
+  processAndUpload,
+  type Stage,
 } from "@/lib/media";
 import Sheet from "./Sheet";
 
@@ -19,20 +20,24 @@ interface MediaDetailSheetProps {
   item: GallerySlot;
   /** Same item with a displayable url. */
   displayUrl: string;
+  posterUrl?: string;
   onClose: () => void;
-  onChange: (next: GallerySlot, replacedUrl?: string) => void;
+  /** `replaced` holds the old files to delete after a successful replace. */
+  onChange: (next: GallerySlot, replaced?: GallerySlot) => void;
   onDelete: (item: GallerySlot) => void;
 }
 
 export default function MediaDetailSheet({
   item,
   displayUrl,
+  posterUrl,
   onClose,
   onChange,
   onDelete,
 }: MediaDetailSheetProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
+  const [stage, setStage] = useState<Stage>("optimizing");
   const [error, setError] = useState("");
 
   const kind = kindOf(item);
@@ -45,38 +50,52 @@ export default function MediaDetailSheet({
     if (!file) return;
     setError("");
     const checked = await checkFile(file);
-    URL.revokeObjectURL(checked.previewUrl);
-    if (checked.error) return setError(checked.error);
+    if (checked.error) {
+      URL.revokeObjectURL(checked.previewUrl);
+      return setError(checked.error);
+    }
     if (spot && checked.kind !== "image") {
+      URL.revokeObjectURL(checked.previewUrl);
       return setError("This homepage spot needs a photo, not a video.");
     }
     setProgress(0);
     try {
-      const url = await uploadMedia(file, setProgress);
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { note, ...media } = await processAndUpload(checked, (st, pct) => {
+        setStage(st);
+        setProgress(pct);
+      });
       onChange(
         {
           ...item,
-          url,
-          kind: checked.kind,
-          filename: file.name,
-          sizeBytes: file.size,
-          width: checked.width,
-          height: checked.height,
-          durationSec: checked.durationSec,
+          thumbUrl: undefined,
+          posterUrl: undefined,
+          durationSec: undefined,
+          ...media,
           createdAt: new Date().toISOString(),
         },
-        item.url
+        item
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
+      URL.revokeObjectURL(checked.previewUrl);
       setProgress(null);
     }
   };
 
   const details: [string, string][] = [
     ["Type", kind === "video" ? "Video" : "Photo"],
-    ...(item.sizeBytes ? [["Size", formatBytes(item.sizeBytes)] as [string, string]] : []),
+    ...(item.sizeBytes
+      ? [
+          [
+            "Size",
+            item.originalBytes && item.originalBytes > item.sizeBytes
+              ? `${formatBytes(item.sizeBytes)} (was ${formatBytes(item.originalBytes)})`
+              : formatBytes(item.sizeBytes),
+          ] as [string, string],
+        ]
+      : []),
     ...(item.width && item.height
       ? [["Dimensions", `${item.width} × ${item.height}`] as [string, string]]
       : []),
@@ -113,6 +132,7 @@ export default function MediaDetailSheet({
             <video
               key={displayUrl}
               src={displayUrl}
+              poster={posterUrl}
               controls
               playsInline
               preload="metadata"
@@ -124,7 +144,8 @@ export default function MediaDetailSheet({
           {uploading && (
             <div className="absolute inset-0 bg-starlit-banyan-night/70 flex flex-col items-center justify-center gap-3 px-8">
               <span className="text-[13px] font-semibold text-warm-khadi-ivory">
-                Uploading new file · {Math.round(progress)}%
+                {stage === "optimizing" ? "Optimising" : "Uploading"} new file ·{" "}
+                {Math.round(progress)}%
               </span>
               <div className="w-full max-w-[220px] h-1.5 rounded-full bg-white/20 overflow-hidden">
                 <div className="h-full bg-marigold-dusk transition-[width]" style={{ width: `${progress}%` }} />

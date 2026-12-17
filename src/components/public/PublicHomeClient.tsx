@@ -18,7 +18,8 @@ import ReviewsSection from "./ReviewsSection";
 import SaanjSunDial from "./SaanjSunDial";
 import SaanjWordMark from "./SaanjWordMark";
 import TariffCards from "./TariffCards";
-import { isHomepageSpot, useResolvedMedia } from "@/lib/media";
+import { fetchGallery, isHomepageSpot, useResolvedMedia } from "@/lib/media";
+import { optimizedUrl } from "@/lib/mediaUrl";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -78,7 +79,12 @@ export default function PublicHomeClient({
   const [storedSlots, setGallerySlots] =
     useState<GallerySlot[]>(initialGallerySlots);
   // Homepage sections only use the fixed spots; the rest of the library lives on /gallery.
-  const gallerySlots = useResolvedMedia(storedSlots.filter(isHomepageSpot));
+  // URLs are swapped for resized AVIF/WebP versions (1920 px is sharp on laptops and far
+  // lighter than the 3840 px originals).
+  const gallerySlots = useResolvedMedia(storedSlots.filter(isHomepageSpot)).map((s) => ({
+    ...s,
+    url: optimizedUrl(s.url, 1920),
+  }));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
   const [mapView, setMapView] = useState<"map" | "satellite">("map");
@@ -92,6 +98,7 @@ export default function PublicHomeClient({
       setGallerySlots(db.gallerySlots);
     };
     syncFromStore();
+    fetchGallery().then((items) => items && setGallerySlots(items));
     window.addEventListener("storage", syncFromStore);
     return () => window.removeEventListener("storage", syncFromStore);
   }, []);

@@ -5,9 +5,10 @@ import Link from "next/link";
 import gsap from "gsap";
 import { getSlotCategory, readDb } from "@/lib/store";
 import { GALLERY_CATEGORIES } from "@/lib/types";
-import { kindOf, useResolvedMedia } from "@/lib/media";
+import { fetchGallery, kindOf, useResolvedMedia } from "@/lib/media";
 import type { GalleryCategory, GallerySlot } from "@/lib/types";
 import SaanjWordMark from "./SaanjWordMark";
+import SmartImage from "@/components/media/SmartImage";
 import CookieNotice from "./CookieNotice";
 
 interface GalleryPageClientProps {
@@ -41,6 +42,7 @@ export default function GalleryPageClient({
       }
     };
     sync();
+    fetchGallery().then((items) => items && setSlots(items));
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, []);
@@ -188,13 +190,22 @@ export default function GalleryPageClient({
             >
               {kindOf(slot) === "video" ? (
                 <span className="relative block w-full h-full">
-                  <video
-                    src={`${slot.url}#t=0.5`}
-                    muted
-                    playsInline
-                    preload="metadata"
-                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                  />
+                  {slot.posterUrl ? (
+                    <SmartImage
+                      src={slot.posterUrl}
+                      sizes="(min-width: 1024px) 480px, 50vw"
+                      alt=""
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                    />
+                  ) : (
+                    <video
+                      src={`${slot.url}#t=0.5`}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                    />
+                  )}
                   <span className="absolute inset-0 flex items-center justify-center">
                     <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-starlit-banyan-night/70 text-white">
                       <span className="material-symbols-outlined text-[28px] leading-none">play_arrow</span>
@@ -202,10 +213,15 @@ export default function GalleryPageClient({
                   </span>
                 </span>
               ) : (
-                <img
+                <SmartImage
                   src={slot.url}
+                  thumbUrl={slot.thumbUrl}
+                  width={slot.width}
+                  height={slot.height}
+                  // Two columns up to the 5xl container (~1024 px wide).
+                  sizes="(min-width: 1024px) 480px, 50vw"
                   alt={slot.label ?? `${getSlotCategory(slot)} at Saanj`}
-                  loading="lazy"
+                  priority={idx < 4}
                   className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                 />
               )}
@@ -245,15 +261,22 @@ export default function GalleryPageClient({
                 <video
                   key={activePhoto.url}
                   src={activePhoto.url}
+                  poster={activePhoto.posterUrl}
+                  preload="metadata"
                   controls
                   autoPlay
                   playsInline
                   className="max-h-[78vh] w-auto max-w-full object-contain"
                 />
               ) : (
-                <img
+                <SmartImage
+                  key={activePhoto.url}
                   src={activePhoto.url}
+                  width={activePhoto.width}
+                  height={activePhoto.height}
+                  sizes="(min-width: 1024px) 1024px, 100vw"
                   alt={activePhoto.label ?? `${getSlotCategory(activePhoto)} at Saanj`}
+                  priority
                   className="max-h-[78vh] w-auto max-w-full object-contain"
                 />
               )}

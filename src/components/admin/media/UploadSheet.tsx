@@ -6,17 +6,21 @@ import type { GalleryCategory, GallerySlot } from "@/lib/types";
 import {
   formatBytes,
   formatDuration,
-  uploadMedia,
+  processAndUpload,
   type CheckedFile,
+  type Stage,
 } from "@/lib/media";
 import Sheet from "./Sheet";
 
 interface Row extends CheckedFile {
   id: string;
   category?: GalleryCategory;
+  stage?: Stage;
   progress?: number;
   uploadError?: string;
   done?: boolean;
+  storedBytes?: number;
+  note?: string;
 }
 
 interface UploadSheetProps {
@@ -57,24 +61,21 @@ export default function UploadSheet({ files, onClose, onUploaded }: UploadSheetP
     setBusy(true);
     const added: GallerySlot[] = [];
     for (const row of ready) {
-      patch(row.id, { progress: 0, uploadError: undefined });
+      patch(row.id, { stage: "optimizing", progress: 0, uploadError: undefined });
       try {
-        const url = await uploadMedia(row.file, (pct) => patch(row.id, { progress: pct }));
+        const { note, ...media } = await processAndUpload(row, (stage, pct) =>
+          patch(row.id, { stage, progress: pct })
+        );
         added.push({
           id: `media-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          kind: row.kind,
-          url,
           category: row.category,
-          filename: row.file.name,
-          sizeBytes: row.file.size,
-          width: row.width,
-          height: row.height,
-          durationSec: row.durationSec,
           createdAt: new Date().toISOString(),
+          ...media,
         });
-        patch(row.id, { done: true, progress: 100 });
+        patch(row.id, { done: true, progress: 100, storedBytes: media.sizeBytes, note });
       } catch (err) {
         patch(row.id, {
+          stage: undefined,
           progress: undefined,
           uploadError: err instanceof Error ? err.message : "Upload failed",
         });
@@ -96,7 +97,9 @@ export default function UploadSheet({ files, onClose, onUploaded }: UploadSheetP
       footer={
         <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-3">
           <p className="flex-1 text-[12px] text-earthy-teak">
-            {missingCategory && count > 0
+            {busy
+              ? "Keep this page open until every file is done."
+              : missingCategory && count > 0
               ? "Every file needs a category before uploading."
               : failed
               ? "Some files didn't upload. Try them again."
@@ -200,16 +203,28 @@ export default function UploadSheet({ files, onClose, onUploaded }: UploadSheetP
               {r.error ? (
                 <p className="text-[12px] font-medium text-error">{r.error}</p>
               ) : r.done ? (
-                <p className="inline-flex items-center gap-1 text-[12px] font-semibold text-paddy-olive">
-                  <span className="material-symbols-outlined text-[16px] leading-none">check_circle</span>
-                  Added
-                </p>
+                <div>
+                  <p className="inline-flex items-center gap-1 text-[12px] font-semibold text-paddy-olive">
+                    <span className="material-symbols-outlined text-[16px] leading-none">check_circle</span>
+                    Added
+                    {r.storedBytes && r.storedBytes < r.file.size
+                      ? ` · ${formatBytes(r.file.size)} → ${formatBytes(r.storedBytes)}`
+                      : ""}
+                  </p>
+                  {r.note && <p className="text-[12px] text-earthy-teak">{r.note}</p>}
+                </div>
               ) : r.progress !== undefined ? (
-                <div className="h-1.5 rounded-full bg-sandstone-courtyard overflow-hidden" role="progressbar" aria-valuenow={Math.round(r.progress)} aria-valuemin={0} aria-valuemax={100}>
-                  <div
-                    className="h-full bg-sunset-terracotta transition-[width] duration-200"
-                    style={{ width: `${r.progress}%` }}
-                  />
+                <div>
+                  <p className="flex justify-between text-[12px] text-earthy-teak mb-1 tabular-nums">
+                    <span>{r.stage === "optimizing" ? "Optimising for the web" : "Uploading"}</span>
+                    <span>{Math.round(r.progress)}%</span>
+                  </p>
+                  <div className="h-1.5 rounded-full bg-sandstone-courtyard overflow-hidden" role="progressbar" aria-label={r.stage === "optimizing" ? "Optimising" : "Uploading"} aria-valuenow={Math.round(r.progress)} aria-valuemin={0} aria-valuemax={100}>
+                    <div
+                      className={`h-full transition-[width] duration-200 ${r.stage === "optimizing" ? "bg-marigold-dusk" : "bg-sunset-terracotta"}`}
+                      style={{ width: `${r.progress}%` }}
+                    />
+                  </div>
                 </div>
               ) : (
                 <>

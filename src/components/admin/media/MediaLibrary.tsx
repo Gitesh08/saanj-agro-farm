@@ -12,13 +12,14 @@ import {
   formatDuration,
   isHomepageSpot,
   kindOf,
-  removeStoredMedia,
+  removeItemFiles,
   useResolvedMedia,
-  usesCloudinary,
+  usesR2,
   type CheckedFile,
 } from "@/lib/media";
 import UploadSheet from "./UploadSheet";
 import MediaDetailSheet from "./MediaDetailSheet";
+import SmartImage from "@/components/media/SmartImage";
 
 interface MediaLibraryProps {
   items: GallerySlot[];
@@ -87,10 +88,10 @@ export default function MediaLibrary({ items, onCommit, onToast }: MediaLibraryP
     onToast(`${added.length} ${added.length === 1 ? "file" : "files"} added to the website`);
   };
 
-  const handleChange = (next: GallerySlot, replacedUrl?: string) => {
+  const handleChange = (next: GallerySlot, replaced?: GallerySlot) => {
     onCommit(items.map((i) => (i.id === next.id ? next : i)));
-    if (replacedUrl) {
-      removeStoredMedia(replacedUrl);
+    if (replaced) {
+      removeItemFiles(replaced);
       onToast("File replaced");
     } else {
       onToast(`Moved to ${getSlotCategory(next)}`);
@@ -99,13 +100,13 @@ export default function MediaLibrary({ items, onCommit, onToast }: MediaLibraryP
 
   const handleDelete = (item: GallerySlot) => {
     onCommit(items.filter((i) => i.id !== item.id));
-    removeStoredMedia(item.url);
+    removeItemFiles(item);
     setOpenId(null);
     onToast(kindOf(item) === "video" ? "Video deleted" : "Photo deleted");
   };
 
   const openItem = items.find((i) => i.id === openId);
-  const openDisplayUrl = resolved.find((i) => i.id === openId)?.url ?? "";
+  const openResolved = resolved.find((i) => i.id === openId);
 
   const meterTone = full ? "bg-error" : left <= 3 ? "bg-marigold-dusk" : "bg-paddy-olive";
 
@@ -194,15 +195,14 @@ export default function MediaLibrary({ items, onCommit, onToast }: MediaLibraryP
           </p>
           <p className="flex items-center gap-1.5">
             <span className="material-symbols-outlined text-[16px] leading-none">movie</span>
-            Videos: {MEDIA_LIMITS.video.label}, up to {formatBytes(MEDIA_LIMITS.video.maxBytes)} and{" "}
-            {MEDIA_LIMITS.video.maxSeconds} sec
+            Videos: {MEDIA_LIMITS.video.label}, up to {MEDIA_LIMITS.video.maxSeconds} seconds
           </p>
         </div>
-        {!usesCloudinary && (
-          <p className="mt-3 text-[12px] text-earthy-teak">
-            Demo mode: new files are saved in this browser only, until Cloudinary is connected.
-          </p>
-        )}
+        <p className="mt-3 text-[12px] text-earthy-teak">
+          Files are optimised on this device before upload, so phone photos and videos upload
+          quickly and load fast for guests.
+          {!usesR2 && " Demo mode: new files are saved in this browser only until storage is connected."}
+        </p>
       </div>
 
       {/* Filters */}
@@ -294,7 +294,7 @@ export default function MediaLibrary({ items, onCommit, onToast }: MediaLibraryP
                     <span className="absolute inset-0 flex items-center justify-center text-[12px] text-earthy-teak">
                       Loading…
                     </span>
-                  ) : kind === "video" ? (
+                  ) : kind === "video" && !item.posterUrl ? (
                     <video
                       src={`${item.url}#t=0.5`}
                       muted
@@ -303,7 +303,15 @@ export default function MediaLibrary({ items, onCommit, onToast }: MediaLibraryP
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <img src={item.url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                    <SmartImage
+                      src={kind === "video" ? (item.posterUrl as string) : item.url}
+                      thumbUrl={kind === "video" ? undefined : item.thumbUrl}
+                      width={kind === "video" ? undefined : item.width}
+                      height={kind === "video" ? undefined : item.height}
+                      sizes="(min-width: 1024px) 220px, (min-width: 640px) 30vw, 46vw"
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
                   )}
 
                   {isHomepageSpot(item) && (
@@ -365,7 +373,8 @@ export default function MediaLibrary({ items, onCommit, onToast }: MediaLibraryP
         <MediaDetailSheet
           key={openItem.id}
           item={openItem}
-          displayUrl={openDisplayUrl}
+          displayUrl={openResolved?.url ?? ""}
+          posterUrl={openResolved?.posterUrl}
           onClose={() => setOpenId(null)}
           onChange={handleChange}
           onDelete={handleDelete}

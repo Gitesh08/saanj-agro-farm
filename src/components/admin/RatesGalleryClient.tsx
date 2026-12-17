@@ -6,6 +6,7 @@ import { readDb, updatePackagesAndGallery } from "@/lib/store";
 import type { GallerySlot, PackageRate } from "@/lib/types";
 import AdminShell from "./AdminShell";
 import MediaLibrary from "./media/MediaLibrary";
+import { fetchGallery, saveGallery } from "@/lib/media";
 
 interface RatesGalleryClientProps {
   initialPackages: PackageRate[];
@@ -31,6 +32,8 @@ export default function RatesGalleryClient({
     const db = readDb();
     setPackages(db.packages);
     setGallerySlots(db.gallerySlots);
+    // With R2 connected, the shared gallery list on the server is the source of truth.
+    fetchGallery().then((items) => items && setGallerySlots(items));
   }, []);
 
   const showToast = (msg: string) => {
@@ -63,6 +66,7 @@ export default function RatesGalleryClient({
   const commitGallery = (next: GallerySlot[]) => {
     setGallerySlots(next);
     updatePackagesAndGallery({ gallerySlots: next });
+    saveGallery(next).catch((err: Error) => showToast(err.message));
   };
 
 

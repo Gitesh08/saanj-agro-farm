@@ -221,6 +221,7 @@ function withPageHeaders(res: Response) {
  */
 async function serveAdminPage(request: Request, env: Env, path: string) {
   if (!isLoginPage(path)) {
+    if ((env.BETTER_AUTH_SECRET ?? "").length < 32 || allowedEmails(env).length === 0) return redirect("/admin/login");
     const admin = await getAdmin(createAuth(env, request), env, request);
     if (!admin) return redirect("/admin/login");
     if (!isSetupPage(path)) {
@@ -256,6 +257,11 @@ const worker: ExportedHandler<Env> = {
         if (!origin || origin !== allowed) return json({ error: "Forbidden origin." }, 403);
       }
 
+      // Fail closed: without a real secret and an admin email, nobody can sign in.
+      if ((env.BETTER_AUTH_SECRET ?? "").length < 32 || allowedEmails(env).length === 0) {
+        console.error("Missing BETTER_AUTH_SECRET (32+ characters) or ADMIN_EMAILS in the Worker settings.");
+        return json({ error: "Sign-in isn't set up on the server yet." }, 503);
+      }
       const auth = createAuth(env, request);
 
       if (path.startsWith("/api/auth/")) return handleAuth(request, env, auth, path);

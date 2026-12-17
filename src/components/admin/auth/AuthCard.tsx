@@ -13,9 +13,9 @@ export default function AuthCard({
   wide?: boolean;
 }) {
   return (
-    <div className="min-h-[100dvh] bg-warm-khadi-ivory flex flex-col items-center justify-center px-4 py-8 sm:p-6 font-admin text-roasted-tamarind">
+    <div className="min-h-[100dvh] bg-warm-khadi-ivory flex flex-col items-center justify-center px-3 py-6 min-[360px]:px-4 min-[360px]:py-8 sm:p-6 font-admin text-roasted-tamarind">
       <div
-        className={`w-full ${wide ? "max-w-lg" : "max-w-md"} bg-sandstone-courtyard/90 border border-earthy-teak/20 rounded-xl px-5 py-6 sm:p-8 shadow-sm`}
+        className={`w-full min-w-0 ${wide ? "max-w-lg" : "max-w-md"} bg-sandstone-courtyard/90 border border-earthy-teak/20 rounded-xl px-4 py-6 min-[360px]:px-5 sm:p-8 shadow-sm`}
       >
         <div className="border-b border-earthy-teak/15 pb-5 mb-6">
           <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-sunset-terracotta mb-1">

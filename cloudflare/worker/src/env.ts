@@ -18,8 +18,14 @@ export interface Env {
   RESEND_API_KEY?: string;
   /** e.g. "Saanj Admin <login@yourdomain>"; defaults to Resend's test sender. */
   EMAIL_FROM?: string;
-  /** Turnstile secret (secret). Without it, captcha checks are skipped. */
+  /** Turnstile secret (secret). Required outside localhost: without it the admin stays closed. */
   TURNSTILE_SECRET_KEY?: string;
+  /** Turnstile site key (public), for the bot check shown before the login page. */
+  TURNSTILE_SITE_KEY?: string;
+
+  /** Cloudflare rate limiters (optional): sign-in surfaces, and the signed-in admin API. */
+  AUTH_LIMITER?: RateLimit;
+  API_LIMITER?: RateLimit;
 
   /** Local development only (ignored unless the host is localhost). */
   DEV_SKIP_AUTH?: string;

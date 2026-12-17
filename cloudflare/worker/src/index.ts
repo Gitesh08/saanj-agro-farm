@@ -20,7 +20,7 @@
  *   GET  /api/packages                    package prices for the website
  */
 import type { Env } from "./env";
-import { allowedEmails } from "./env";
+import { allowedEmails, clientIp, isAllowedEmail } from "./env";
 import { createAuth, type Auth } from "./auth";
 import { accountState, getAdmin, isFresh, type AdminSession } from "./guard";
 import { createRecoveryCodes, handleBackupSignIn } from "./backup";
@@ -29,6 +29,18 @@ import { sendAlert } from "./email";
 import { json } from "./http";
 import { deleteFile, getGallery, putGallery, serveFile, uploadFile } from "./media";
 import * as data from "./data";
+import {
+  clearStrikes,
+  countCodeSent,
+  gatePage,
+  hasGate,
+  hasSessionCookie,
+  ipLockedFor,
+  passGate,
+  strike,
+  waitMessage,
+  withinLimit,
+} from "./gate";
 
 /** The only Better Auth endpoints reachable from outside. Everything else is 404. */
 const AUTH_ALLOWED = new Set([
@@ -56,6 +68,20 @@ async function readJson(res: Response) {
 
 async function handleAuth(request: Request, env: Env, auth: Auth, path: string) {
   if (!AUTH_ALLOWED.has(path)) return json({ error: "Not found." }, 404);
+
+  // Codes go to the admin email only. Any other email is refused here and counts as a strike.
+  if (path === "/api/auth/email-otp/send-verification-otp") {
+    const body = (await request.clone().json().catch(() => null)) as { email?: unknown } | null;
+    const email = String(body?.email ?? "").trim().toLowerCase();
+    if (!isAllowedEmail(env, email)) {
+      await strike(env, request);
+      await audit(env, request, { action: "sign_in.failed", detail: { method: "email_code", reason: "not_admin_email" } });
+      return json({ error: "This email can't sign in here." }, 403);
+    }
+    if ((await countCodeSent(env, email)) > 8) {
+      return json({ error: "Too many codes were sent to this email in the last hour. Try again later." }, 429);
+    }
+  }
 
   // Adding a passkey: needs a signed-in admin, and a recent sign-in once one passkey exists,
   // so a stolen session cookie can't quietly add the attacker's own passkey.
@@ -90,6 +116,8 @@ async function handleAuth(request: Request, env: Env, auth: Auth, path: string) 
     await audit(env, request, res.ok
       ? { actor: email, action: "sign_in.passkey" }
       : { action: "sign_in.failed", detail: { method: "passkey", status: res.status } });
+    if (res.ok) await clearStrikes(env, request);
+    else await strike(env, request);
   } else if (res.ok && path === "/api/auth/passkey/verify-registration") {
     const admin = await getAdmin(auth, env, request);
     await audit(env, request, { actor: admin?.user.email, action: "passkey.added" });
@@ -220,16 +248,33 @@ function withPageHeaders(res: Response) {
  * checks the session too.)
  */
 async function serveAdminPage(request: Request, env: Env, path: string) {
-  if (!isLoginPage(path)) {
-    if ((env.BETTER_AUTH_SECRET ?? "").length < 32 || allowedEmails(env).length === 0) return redirect("/admin/login");
-    const admin = await getAdmin(createAuth(env, request), env, request);
-    if (!admin) return redirect("/admin/login");
-    if (!isSetupPage(path)) {
+  if (!(await withinLimit(env.AUTH_LIMITER, `page:${clientIp(request)}`))) {
+    return gatePage(env, "Too many requests. Wait a minute and try again.", 429);
+  }
+  if (!isConfigured(env)) return gatePage(env, "Sign-in isn't available right now.", 503);
+
+  // Signed in: straight through (setup first, if it isn't finished).
+  const admin = hasSessionCookie(request) ? await getAdmin(createAuth(env, request), env, request) : null;
+  if (admin) {
+    if (!isLoginPage(path) && !isSetupPage(path)) {
       const state = await accountState(env, admin.user.id);
       if (!state.setupComplete) return redirect("/admin/setup");
     }
+    return withPageHeaders(await env.ASSETS.fetch(request));
   }
+
+  // Not signed in: blocked networks wait; everything except the login page goes to login;
+  // the login page itself only loads after the bot check.
+  const wait = await ipLockedFor(env, request);
+  if (wait > 0) return gatePage(env, waitMessage(wait), 429);
+  if (!isLoginPage(path)) return redirect("/admin/login");
+  if (!(await hasGate(env, request))) return gatePage(env);
   return withPageHeaders(await env.ASSETS.fetch(request));
+}
+
+/** Without a real secret and an admin email, the admin stays closed. */
+function isConfigured(env: Env) {
+  return (env.BETTER_AUTH_SECRET ?? "").length >= 32 && allowedEmails(env).length > 0;
 }
 
 const worker: ExportedHandler<Env> = {
@@ -258,11 +303,32 @@ const worker: ExportedHandler<Env> = {
       }
 
       // Fail closed: without a real secret and an admin email, nobody can sign in.
-      if ((env.BETTER_AUTH_SECRET ?? "").length < 32 || allowedEmails(env).length === 0) {
+      if (!isConfigured(env)) {
         console.error("Missing BETTER_AUTH_SECRET (32+ characters) or ADMIN_EMAILS in the Worker settings.");
         return json({ error: "Sign-in isn't set up on the server yet." }, 503);
       }
       const auth = createAuth(env, request);
+
+      // Sign-in surfaces: rate limit, then (unless signed in) blocked networks and the bot check.
+      if (path.startsWith("/api/auth/") || path.startsWith("/api/login/") || path === "/api/gate") {
+        if (!(await withinLimit(env.AUTH_LIMITER, `auth:${clientIp(request)}`))) {
+          return json({ error: "Too many requests. Wait a minute and try again." }, 429, { "Retry-After": "60" });
+        }
+        const signedIn = hasSessionCookie(request) && (await getAdmin(auth, env, request));
+        if (!signedIn) {
+          const wait = await ipLockedFor(env, request);
+          if (wait > 0) return json({ error: waitMessage(wait) }, 429, { "Retry-After": String(Math.ceil(wait / 1000)) });
+          if (path === "/api/gate") return request.method === "POST" ? passGate(env, request) : json({ error: "Not found." }, 404);
+          if (!(await hasGate(env, request))) {
+            return json({ error: "Your security check expired. Reload the page.", needsGate: true }, 403);
+          }
+        } else if (path === "/api/gate") {
+          return json({ ok: true });
+        }
+      }
+      if (path.startsWith("/api/admin/") && !(await withinLimit(env.API_LIMITER, `api:${clientIp(request)}`))) {
+        return json({ error: "Too many requests. Wait a minute and try again." }, 429, { "Retry-After": "60" });
+      }
 
       if (path.startsWith("/api/auth/")) return handleAuth(request, env, auth, path);
       if (path === "/api/login/backup" && request.method === "POST") return handleBackupSignIn(request, env, auth);

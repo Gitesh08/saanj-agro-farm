@@ -4,6 +4,7 @@ import { allowedEmails, isAllowedEmail } from "./env";
 import { audit } from "./audit";
 import { sendAlert } from "./email";
 import { json } from "./http";
+import { clearStrikes, strike } from "./gate";
 
 /* ---------- recovery codes ---------- */
 
@@ -66,6 +67,7 @@ async function recordFailure(env: Env, request: Request, email: string) {
       .bind(now + waitMin * 60_000, email)
       .run();
   }
+  await strike(env, request);
   await audit(env, request, { action: "sign_in.failed", target: email, detail: { method: "backup", failures } });
   if (failures === 5 || failures === 10) {
     await sendAlert(env, request, allowedEmails(env), `${failures} failed sign-in attempts`, `Someone has failed to sign in to the admin ${failures} times using the email-code backup.`);
@@ -150,6 +152,7 @@ export async function handleBackupSignIn(request: Request, env: Env, auth: Auth)
     await env.DB.prepare("UPDATE recovery_code SET used_at = ? WHERE id = ?").bind(Date.now(), recoveryRowId).run();
   }
   await clearFailures(env, email);
+  await clearStrikes(env, request);
 
   const firstSetup = recoveryRowId === null;
   await audit(env, request, {

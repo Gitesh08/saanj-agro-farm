@@ -26,6 +26,17 @@ There are no passwords.
 - **Backup sign-in: an email code plus a recovery code.** A 6-digit code is emailed to the owner and
   works for 10 minutes. With it you also need one of the 10 recovery codes saved during setup; each
   one works once. Someone who gets into the Gmail account still can't sign in.
+- **Keeping the admin hidden.** The public website no longer links to the admin. A visitor who
+  isn't signed in gets a Turnstile bot check instead of the login page. Passing it gives a signed
+  cookie for 2 hours, tied to that browser. All sign-in calls need that cookie too.
+- **Admin email only.** Any other email is refused at the first step and never reaches the code
+  screen. The admin email gets at most 8 codes an hour, from all networks together.
+- **Strikes per network (IP).** A wrong email, a failed bot check, a wrong code or a failed passkey
+  each count as one strike. After 5 strikes the network waits 5 minutes, then 10, 20 and so on, up
+  to 6 hours, before it can even load the login page. Strikes are forgotten after a quiet day and
+  cleared by a successful sign-in.
+- **Rate limits (Cloudflare, in memory, no database work).** 30 requests a minute per IP for admin
+  pages and sign-in calls. 240 a minute for the signed-in admin's data calls.
 - The Worker checks the session before it sends any `/admin` page. Without one you're sent to
   `/admin/login`, and before setup is finished you're sent to `/admin/setup`. Every `/api/admin` call
   checks the session again. Admin pages are never cached, can't be shown inside another site, and
@@ -127,6 +138,7 @@ belong to that Codespace's address and won't work on the real site.
 | `src/index.ts` | Router, same-origin check, list of allowed Better Auth endpoints |
 | `src/auth.ts` | Better Auth setup: passkeys, email code, Turnstile, rate limits, allowlist hooks |
 | `src/backup.ts` | Email code + recovery code sign-in, growing waits, recovery codes |
+| `src/gate.ts` | Bot check page and cookie, strikes per IP, rate limit helper, hourly code cap |
 | `src/guard.ts` | Admin session check, recent-sign-in check, setup state |
 | `src/data.ts` | Bookings and prices: field checks, booking numbers (SJ-1001 onwards), version number |
 | `src/media.ts` | Uploads (type and size checks), deletes, gallery list, file serving with ranges |

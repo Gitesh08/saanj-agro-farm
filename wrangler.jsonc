@@ -29,11 +29,21 @@
 
   "vars": {
     "MEDIA_PUBLIC_URL": "/files",
-    "SERVE_FILES": "true"
+    "SERVE_FILES": "true",
+    // Public Turnstile site key for the bot check before the admin login (not a secret).
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAG0TBPoKHiNPF3Jq"
   },
 
+  // Per-IP request limits, counted in memory at each Cloudflare location (no database work).
+  "ratelimits": [
+    // Admin pages and sign-in calls from visitors: 30 a minute.
+    { "name": "AUTH_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
+    // The signed-in admin's data calls (polling, uploads): 240 a minute.
+    { "name": "API_LIMITER", "namespace_id": "1002", "simple": { "limit": 240, "period": 60 } }
+  ],
+
   // Set in the dashboard (Settings > Variables and Secrets), never in this file:
-  //   ADMIN_EMAILS (variable), BETTER_AUTH_SECRET, RESEND_API_KEY, TURNSTILE_SECRET_KEY (secrets).
+  //   ADMIN_EMAILS, BETTER_AUTH_SECRET, RESEND_API_KEY, TURNSTILE_SECRET_KEY (all as secrets).
   // keep_vars stops deploys from wiping them.
   "keep_vars": true,
 

@@ -6,7 +6,6 @@ import AuthCard, { inputClass, labelClass, primaryButton, secondaryButton } from
 import Turnstile from "@/components/admin/Turnstile";
 import { adminToast, beginRouteTransition } from "@/lib/adminToast";
 import {
-  ApiError,
   TURNSTILE_SITE_KEY,
   backupSignIn,
   getAccount,
@@ -72,7 +71,7 @@ export default function LiveLogin() {
       setNotice(msg);
       adminToast.info("Login code sent", "Check your email inbox (valid for 10 minutes).");
     } catch (err) {
-      setError(err instanceof ApiError && err.status === 429 ? "Too many codes asked for. Wait a few minutes." : message(err));
+      setError(message(err));
     } finally {
       // Each security check token works once.
       setCaptcha("");

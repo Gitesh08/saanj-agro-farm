@@ -1269,13 +1269,6 @@ export default function PublicHomeClient({
               >
                 Privacy &amp; Cookies
               </button>
-              <span className="opacity-30">·</span>
-              <Link
-                href="/admin/login"
-                className="text-warm-khadi-ivory/80 hover:text-marigold-dusk transition-colors font-semibold"
-              >
-                Owner Login →
-              </Link>
             </div>
           </div>
         </div>

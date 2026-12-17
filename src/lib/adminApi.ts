@@ -65,6 +65,8 @@ export async function call<T>(path: string, init: RequestInit = {}): Promise<T> 
     throw new ApiError("No connection. Check the internet and try again.", 0);
   }
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  // The 2-hour bot-check pass ran out: reloading shows the check again.
+  if (res.status === 403 && data.needsGate) window.location.reload();
   if (!res.ok) {
     const message = String(data.error || data.message || `Something went wrong (${res.status}).`);
     throw new ApiError(message, res.status, data);

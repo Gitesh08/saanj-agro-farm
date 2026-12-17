@@ -1,10 +1,29 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { SHARE_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
+// Defaults for every page. Each public page adds its own canonical address and preview
+// (see pageMetadata in src/lib/site.ts).
 export const metadata: Metadata = {
-  title: "Saanj Agro Tourism Resort | Palghar, Maharashtra",
-  description:
-    "Fine and delicious home-cooked meals on the wood stove. Book our Full Day Picnic (₹650/person) or 24 Hours AC Stay (₹2,199/person) in Palghar.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Saanj Agro Tourism Resort | Palghar, Maharashtra",
+    template: "%s | Saanj Agro Tourism Resort",
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_IN",
+    images: [SHARE_IMAGE],
+  },
+  twitter: { card: "summary_large_image", images: [{ url: SHARE_IMAGE.url, alt: SHARE_IMAGE.alt }] },
   icons: {
     icon: [
       { url: "/favicon_io/favicon.ico", sizes: "any" },

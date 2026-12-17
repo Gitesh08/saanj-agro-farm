@@ -1,4 +1,4 @@
-import type { Viewport } from "next";
+import type { Metadata, Viewport } from "next";
 import AdminFeedbackHost from "@/components/admin/AdminFeedbackHost";
 
 // Edge to edge on iPhone, so the sheets' footers can pad themselves clear of the home bar with
@@ -8,6 +8,12 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: "#F7F2EA",
+};
+
+// Never indexed, never previewed as the resort's page.
+export const metadata: Metadata = {
+  title: { absolute: "Saanj Host Desk" },
+  robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
 
 export default function AdminLayout({

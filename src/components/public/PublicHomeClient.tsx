@@ -1261,7 +1261,7 @@ export default function PublicHomeClient({
             <span>
               © 2026 Saanj Agro Tourism Resort, Palghar. All rights reserved.
             </span>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
               <button
                 type="button"
                 onClick={openCookiePreferences}
@@ -1269,6 +1269,18 @@ export default function PublicHomeClient({
               >
                 Privacy &amp; Cookies
               </button>
+              <span aria-hidden className="text-warm-khadi-ivory/25">·</span>
+              <span>
+                Designed &amp; built by{" "}
+                <a
+                  href="https://gitesh.is-a.dev/"
+                  target="_blank"
+                  rel="noopener"
+                  className="text-warm-khadi-ivory/80 underline decoration-warm-khadi-ivory/25 underline-offset-4 hover:text-warm-khadi-ivory hover:decoration-warm-khadi-ivory/70 transition-colors"
+                >
+                  Gitesh
+                </a>
+              </span>
             </div>
           </div>
         </div>

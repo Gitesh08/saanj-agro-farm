@@ -28,6 +28,7 @@ import { audit } from "./audit";
 import { sendAlert } from "./email";
 import { json } from "./http";
 import { deleteFile, getGallery, putGallery, serveFile, uploadFile } from "./media";
+import { API_POLICY, BASE_HEADERS, FILE_POLICY, inlineScriptHashes, pagePolicy } from "./security";
 import * as data from "./data";
 import {
   clearStrikes,
@@ -230,15 +231,36 @@ function redirect(to: string) {
   return new Response(null, { status: 302, headers: { Location: to, "Cache-Control": "no-store" } });
 }
 
-/** Admin pages never get cached, framed or indexed. */
+/** Admin pages never get cached, framed or indexed. (harden() adds the rest.) */
 function withPageHeaders(res: Response) {
   const out = new Response(res.body, res);
   out.headers.set("Cache-Control", "no-store");
-  out.headers.set("X-Frame-Options", "DENY");
-  out.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
   out.headers.set("X-Robots-Tag", "noindex, nofollow");
   out.headers.set("Referrer-Policy", "same-origin");
-  out.headers.set("X-Content-Type-Options", "nosniff");
+  return out;
+}
+
+/**
+ * Security headers on everything the Worker sends. Pages get a Content-Security-Policy that
+ * allows exactly the inline scripts they contain (hashed here, from the page itself); the API
+ * and files get policies that let nothing run. Responses that set their own policy (the bot
+ * check page) keep it. Public pages normally skip the Worker: out/_headers covers those.
+ */
+async function harden(res: Response, pagePath: string): Promise<Response> {
+  const out = new Response(res.body, res);
+  for (const [name, value] of Object.entries(BASE_HEADERS)) {
+    if (!out.headers.has(name)) out.headers.set(name, value);
+  }
+  if (out.headers.has("Content-Security-Policy")) return out;
+  if ((out.headers.get("Content-Type") ?? "").includes("text/html")) {
+    const html = await out.text();
+    const kind = isAdminPage(pagePath) ? "admin" : "public";
+    const page = new Response(html, out);
+    page.headers.delete("Content-Length");
+    page.headers.set("Content-Security-Policy", pagePolicy(kind, await inlineScriptHashes(html)));
+    return page;
+  }
+  out.headers.set("Content-Security-Policy", pagePath.startsWith("/files/") ? FILE_POLICY : API_POLICY);
   return out;
 }
 
@@ -279,71 +301,77 @@ function isConfigured(env: Env) {
 
 const worker: ExportedHandler<Env> = {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    const path = url.pathname;
-
-    try {
-      if (path.startsWith("/files/") && (request.method === "GET" || request.method === "HEAD")) {
-        if (env.SERVE_FILES !== "true") return new Response("Not found", { status: 404 });
-        return serveFile(request, env, decodeURIComponent(path.slice("/files/".length)));
-      }
-      // Same check for /ADMIN/x, //admin/x and %-encoded variants.
-      const pagePath = safeDecode(path).replace(/\/{2,}/g, "/").toLowerCase();
-      if (isAdminPage(pagePath)) return serveAdminPage(request, env, pagePath);
-      if (!path.startsWith("/api/")) return env.ASSETS.fetch(request);
-
-      if (path === "/api/gallery" && request.method === "GET") return getGallery(env);
-      if (path === "/api/packages" && request.method === "GET") return data.publicPackages(env);
-
-      // Every change must come from this site itself (blocks cross-site requests).
-      if (!SAFE_METHODS.has(request.method)) {
-        const origin = request.headers.get("Origin");
-        const allowed = env.ALLOWED_ORIGIN || url.origin;
-        if (!origin || origin !== allowed) return json({ error: "Forbidden origin." }, 403);
-      }
-
-      // Fail closed: without a real secret and an admin email, nobody can sign in.
-      if (!isConfigured(env)) {
-        console.error("Missing BETTER_AUTH_SECRET (32+ characters) or ADMIN_EMAILS in the Worker settings.");
-        return json({ error: "Sign-in isn't set up on the server yet." }, 503);
-      }
-      const auth = createAuth(env, request);
-
-      // Sign-in surfaces: rate limit, then (unless signed in) blocked networks and the bot check.
-      if (path.startsWith("/api/auth/") || path.startsWith("/api/login/") || path === "/api/gate") {
-        if (!(await withinLimit(env.AUTH_LIMITER, `auth:${clientIp(request)}`))) {
-          return json({ error: "Too many requests. Wait a minute and try again." }, 429, { "Retry-After": "60" });
-        }
-        const signedIn = hasSessionCookie(request) && (await getAdmin(auth, env, request));
-        if (!signedIn) {
-          const wait = await ipLockedFor(env, request);
-          if (wait > 0) return json({ error: waitMessage(wait) }, 429, { "Retry-After": String(Math.ceil(wait / 1000)) });
-          if (path === "/api/gate") return request.method === "POST" ? passGate(env, request) : json({ error: "Not found." }, 404);
-          if (!(await hasGate(env, request))) {
-            return json({ error: "Your security check expired. Reload the page.", needsGate: true }, 403);
-          }
-        } else if (path === "/api/gate") {
-          return json({ ok: true });
-        }
-      }
-      if (path.startsWith("/api/admin/") && !(await withinLimit(env.API_LIMITER, `api:${clientIp(request)}`))) {
-        return json({ error: "Too many requests. Wait a minute and try again." }, 429, { "Retry-After": "60" });
-      }
-
-      if (path.startsWith("/api/auth/")) return handleAuth(request, env, auth, path);
-      if (path === "/api/login/backup" && request.method === "POST") return handleBackupSignIn(request, env, auth);
-
-      if (path.startsWith("/api/admin/")) {
-        const admin = await getAdmin(auth, env, request);
-        if (!admin) return json({ error: "Not signed in." }, 401);
-        return handleAdmin(request, env, admin, url);
-      }
-      return json({ error: "Not found." }, 404);
-    } catch (err) {
-      console.error(err);
-      return json({ error: "Something went wrong. Try again." }, 500);
-    }
+    const res = await route(request, env);
+    const pagePath = safeDecode(new URL(request.url).pathname).replace(/\/{2,}/g, "/").toLowerCase();
+    return harden(res, pagePath);
   },
 };
+
+async function route(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const path = url.pathname;
+
+  try {
+    if (path.startsWith("/files/") && (request.method === "GET" || request.method === "HEAD")) {
+      if (env.SERVE_FILES !== "true") return new Response("Not found", { status: 404 });
+      return serveFile(request, env, decodeURIComponent(path.slice("/files/".length)));
+    }
+    // Same check for /ADMIN/x, //admin/x and %-encoded variants.
+    const pagePath = safeDecode(path).replace(/\/{2,}/g, "/").toLowerCase();
+    if (isAdminPage(pagePath)) return serveAdminPage(request, env, pagePath);
+    if (!path.startsWith("/api/")) return env.ASSETS.fetch(request);
+
+    if (path === "/api/gallery" && request.method === "GET") return getGallery(env);
+    if (path === "/api/packages" && request.method === "GET") return data.publicPackages(env);
+
+    // Every change must come from this site itself (blocks cross-site requests).
+    if (!SAFE_METHODS.has(request.method)) {
+      const origin = request.headers.get("Origin");
+      const allowed = env.ALLOWED_ORIGIN || url.origin;
+      if (!origin || origin !== allowed) return json({ error: "Forbidden origin." }, 403);
+    }
+
+    // Fail closed: without a real secret and an admin email, nobody can sign in.
+    if (!isConfigured(env)) {
+      console.error("Missing BETTER_AUTH_SECRET (32+ characters) or ADMIN_EMAILS in the Worker settings.");
+      return json({ error: "Sign-in isn't set up on the server yet." }, 503);
+    }
+    const auth = createAuth(env, request);
+
+    // Sign-in surfaces: rate limit, then (unless signed in) blocked networks and the bot check.
+    if (path.startsWith("/api/auth/") || path.startsWith("/api/login/") || path === "/api/gate") {
+      if (!(await withinLimit(env.AUTH_LIMITER, `auth:${clientIp(request)}`))) {
+        return json({ error: "Too many requests. Wait a minute and try again." }, 429, { "Retry-After": "60" });
+      }
+      const signedIn = hasSessionCookie(request) && (await getAdmin(auth, env, request));
+      if (!signedIn) {
+        const wait = await ipLockedFor(env, request);
+        if (wait > 0) return json({ error: waitMessage(wait) }, 429, { "Retry-After": String(Math.ceil(wait / 1000)) });
+        if (path === "/api/gate") return request.method === "POST" ? passGate(env, request) : json({ error: "Not found." }, 404);
+        if (!(await hasGate(env, request))) {
+          return json({ error: "Your security check expired. Reload the page.", needsGate: true }, 403);
+        }
+      } else if (path === "/api/gate") {
+        return json({ ok: true });
+      }
+    }
+    if (path.startsWith("/api/admin/") && !(await withinLimit(env.API_LIMITER, `api:${clientIp(request)}`))) {
+      return json({ error: "Too many requests. Wait a minute and try again." }, 429, { "Retry-After": "60" });
+    }
+
+    if (path.startsWith("/api/auth/")) return handleAuth(request, env, auth, path);
+    if (path === "/api/login/backup" && request.method === "POST") return handleBackupSignIn(request, env, auth);
+
+    if (path.startsWith("/api/admin/")) {
+      const admin = await getAdmin(auth, env, request);
+      if (!admin) return json({ error: "Not signed in." }, 401);
+      return handleAdmin(request, env, admin, url);
+    }
+    return json({ error: "Not found." }, 404);
+  } catch (err) {
+    console.error(err);
+    return json({ error: "Something went wrong. Try again." }, 500);
+  }
+}
 
 export default worker;

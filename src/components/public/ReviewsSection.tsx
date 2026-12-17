@@ -90,43 +90,47 @@ export default function ReviewsSection() {
 
       const ratingObj = { val: 0 };
       const targetRating = Number(reviewsSummary.rating) || 4.2;
-      if (ratingRef.current) {
-        gsap.to(ratingObj, {
-          val: targetRating,
-          duration: 1.1,
-          ease: "power2.out",
-          onUpdate: () => {
-            if (ratingRef.current) {
-              ratingRef.current.textContent = ratingObj.val.toFixed(1);
-            }
-          },
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: "top 82%",
-            once: true,
-          },
-        });
-      }
-
       const countObj = { val: 0 };
       const targetCount = Number(reviewsSummary.userRatingsTotal) || 200;
-      if (totalRef.current) {
-        gsap.to(countObj, {
-          val: targetCount,
-          duration: 1.1,
-          ease: "power2.out",
-          onUpdate: () => {
-            if (totalRef.current) {
-              totalRef.current.textContent = `${Math.round(countObj.val)}`;
-            }
-          },
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: "top 82%",
-            once: true,
-          },
-        });
-      }
+
+      const runReviewCounts = () => {
+        if (ratingRef.current) {
+          gsap.killTweensOf(ratingObj);
+          ratingObj.val = 0;
+          gsap.to(ratingObj, {
+            val: targetRating,
+            duration: 1.0,
+            ease: "power2.out",
+            onUpdate: () => {
+              if (ratingRef.current) {
+                ratingRef.current.textContent = ratingObj.val.toFixed(1);
+              }
+            },
+          });
+        }
+        if (totalRef.current) {
+          gsap.killTweensOf(countObj);
+          countObj.val = 0;
+          gsap.to(countObj, {
+            val: targetCount,
+            duration: 1.0,
+            ease: "power2.out",
+            onUpdate: () => {
+              if (totalRef.current) {
+                totalRef.current.textContent = `${Math.round(countObj.val)}`;
+              }
+            },
+          });
+        }
+      };
+
+      ScrollTrigger.create({
+        trigger: sectionRef.current,
+        start: "top 90%",
+        end: "bottom 10%",
+        onEnter: runReviewCounts,
+        onEnterBack: runReviewCounts,
+      });
     }, sectionRef);
 
     return () => ctx.revert();

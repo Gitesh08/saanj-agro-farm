@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { ADMIN_EMAIL, getAdminPassword, startAdminSession } from "@/lib/adminAuth";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -22,12 +23,12 @@ export default function AdminLoginPage() {
     setLoading(true);
     setError("");
     try {
-      if (email.trim() === "sanjay@saanj.in" && password === "saanj2026") {
-        window.localStorage.setItem("saanj_demo_admin", "1");
+      if (email.trim().toLowerCase() === ADMIN_EMAIL && password === getAdminPassword()) {
+        startAdminSession();
         router.push("/admin");
         return;
       }
-      setError("Invalid demo credentials. Use sanjay@saanj.in / saanj2026.");
+      setError("Invalid email or password.");
     } finally {
       setLoading(false);
     }

@@ -18,6 +18,7 @@ import ReviewsSection from "./ReviewsSection";
 import SaanjSunDial from "./SaanjSunDial";
 import SaanjWordMark from "./SaanjWordMark";
 import TariffCards from "./TariffCards";
+import { isHomepageSpot, useResolvedMedia } from "@/lib/media";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -74,8 +75,10 @@ export default function PublicHomeClient({
   gallerySlots: initialGallerySlots,
 }: PublicHomeClientProps) {
   const [packages, setPackages] = useState<PackageRate[]>(initialPackages);
-  const [gallerySlots, setGallerySlots] =
+  const [storedSlots, setGallerySlots] =
     useState<GallerySlot[]>(initialGallerySlots);
+  // Homepage sections only use the fixed spots; the rest of the library lives on /gallery.
+  const gallerySlots = useResolvedMedia(storedSlots.filter(isHomepageSpot));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
   const [mapView, setMapView] = useState<"map" | "satellite">("map");
@@ -212,27 +215,35 @@ export default function PublicHomeClient({
         },
       });
 
-      // Story ledger numbers CountUp
+      // Story ledger numbers CountUp (replays smoothly when entering from top or bottom)
       gsap.utils.toArray<HTMLElement>("[data-count-target]").forEach((el) => {
         const target = Number(el.dataset.countTarget || 0);
         const suffix = el.dataset.countSuffix || "";
         const formatComma = el.dataset.countComma === "true";
         const counter = { val: 0 };
-        gsap.to(counter, {
-          val: target,
-          duration: 1.15,
-          ease: "power2.out",
-          onUpdate: () => {
-            const rounded = Math.round(counter.val);
-            el.textContent =
-              (formatComma ? rounded.toLocaleString("en-IN") : String(rounded)) +
-              suffix;
-          },
-          scrollTrigger: {
-            trigger: el,
-            start: "top 88%",
-            once: true,
-          },
+
+        const runCount = () => {
+          gsap.killTweensOf(counter);
+          counter.val = 0;
+          gsap.to(counter, {
+            val: target,
+            duration: 1.05,
+            ease: "power2.out",
+            onUpdate: () => {
+              const rounded = Math.round(counter.val);
+              el.textContent =
+                (formatComma ? rounded.toLocaleString("en-IN") : String(rounded)) +
+                suffix;
+            },
+          });
+        };
+
+        ScrollTrigger.create({
+          trigger: ".story-ledger",
+          start: "top 92%",
+          end: "bottom 8%",
+          onEnter: runCount,
+          onEnterBack: runCount,
         });
       });
 
@@ -668,57 +679,83 @@ export default function PublicHomeClient({
                 embers, puffed jowar bhakri, and hot farm-brewed chai.
               </p>
 
-              {/* Hairline Architectural Ledger Strip with Icons */}
-              <div className="grid grid-cols-3 border-y border-earthy-teak/15 py-4 gap-4">
-                <div className="flex items-start gap-2">
-                  <span className="material-symbols-outlined text-[18px] text-sunset-terracotta mt-0.5 shrink-0">
-                    history
-                  </span>
-                  <div>
-                    <span className="font-mono-label text-[10px] uppercase text-earthy-teak block">
+              {/* Architectural 3-Column Hairline Ledger Strip */}
+              <div className="story-ledger grid grid-cols-3 border-y border-earthy-teak/15 divide-x divide-earthy-teak/15 py-4 sm:py-5">
+                <div className="px-2 sm:px-3 flex flex-col items-center justify-center text-center gap-1.5 min-w-0">
+                  <div className="inline-flex items-center justify-center gap-1.5 text-earthy-teak">
+                    <span
+                      style={{ fontSize: 15, lineHeight: 1 }}
+                      className="material-symbols-outlined text-sunset-terracotta shrink-0"
+                    >
+                      history
+                    </span>
+                    <span className="font-mono-label text-[9.5px] sm:text-[10px] uppercase tracking-[0.06em] leading-none whitespace-nowrap">
                       Est. 2016
                     </span>
+                  </div>
+                  <div className="inline-flex items-baseline justify-center gap-1 whitespace-nowrap">
                     <span
                       data-count-target="10"
-                      data-count-suffix="+ Years"
-                      className="text-[16px] sm:text-[17px] font-semibold text-roasted-tamarind leading-snug tabular-nums"
+                      data-count-suffix="+"
+                      className="font-editorial text-[22px] sm:text-[25px] leading-none text-roasted-tamarind tabular-nums"
                     >
-                      10+ Years
+                      10+
+                    </span>
+                    <span className="text-[12px] sm:text-[13px] text-earthy-teak font-medium">
+                      Years
                     </span>
                   </div>
                 </div>
-                <div className="flex items-start gap-2">
-                  <span className="material-symbols-outlined text-[18px] text-sunset-terracotta mt-0.5 shrink-0">
-                    groups
-                  </span>
-                  <div>
-                    <span className="font-mono-label text-[10px] uppercase text-earthy-teak block">
-                      Families Hosted
+
+                <div className="px-2 sm:px-3 flex flex-col items-center justify-center text-center gap-1.5 min-w-0">
+                  <div className="inline-flex items-center justify-center gap-1.5 text-earthy-teak">
+                    <span
+                      style={{ fontSize: 15, lineHeight: 1 }}
+                      className="material-symbols-outlined text-sunset-terracotta shrink-0"
+                    >
+                      groups
                     </span>
+                    <span className="font-mono-label text-[9.5px] sm:text-[10px] uppercase tracking-[0.06em] leading-none whitespace-nowrap">
+                      Families<span className="hidden sm:inline"> Hosted</span>
+                    </span>
+                  </div>
+                  <div className="inline-flex items-baseline justify-center gap-1 whitespace-nowrap">
                     <span
                       data-count-target="12000"
                       data-count-suffix="+"
                       data-count-comma="true"
-                      className="text-[16px] sm:text-[17px] font-semibold text-roasted-tamarind leading-snug tabular-nums"
+                      className="font-editorial text-[22px] sm:text-[25px] leading-none text-roasted-tamarind tabular-nums"
                     >
                       12,000+
                     </span>
+                    <span className="hidden sm:inline text-[13px] text-earthy-teak font-medium">
+                      Guests
+                    </span>
                   </div>
                 </div>
-                <div className="flex items-start gap-2">
-                  <span className="material-symbols-outlined text-[18px] text-sunset-terracotta mt-0.5 shrink-0">
-                    beach_access
-                  </span>
-                  <div>
-                    <span className="font-mono-label text-[10px] uppercase text-earthy-teak block">
-                      Nandgaon Beach
+
+                <div className="px-2 sm:px-3 flex flex-col items-center justify-center text-center gap-1.5 min-w-0">
+                  <div className="inline-flex items-center justify-center gap-1.5 text-earthy-teak">
+                    <span
+                      style={{ fontSize: 15, lineHeight: 1 }}
+                      className="material-symbols-outlined text-sunset-terracotta shrink-0"
+                    >
+                      beach_access
                     </span>
+                    <span className="font-mono-label text-[9.5px] sm:text-[10px] uppercase tracking-[0.06em] leading-none whitespace-nowrap">
+                      Nandgaon<span className="hidden sm:inline"> Beach</span>
+                    </span>
+                  </div>
+                  <div className="inline-flex items-baseline justify-center gap-1 whitespace-nowrap">
                     <span
                       data-count-target="2"
-                      data-count-suffix=" min Walk"
-                      className="text-[16px] sm:text-[17px] font-semibold text-roasted-tamarind leading-snug tabular-nums"
+                      data-count-suffix=" min"
+                      className="font-editorial text-[22px] sm:text-[25px] leading-none text-roasted-tamarind tabular-nums"
                     >
-                      2 min Walk
+                      2 min
+                    </span>
+                    <span className="text-[12px] sm:text-[13px] text-earthy-teak font-medium">
+                      Walk
                     </span>
                   </div>
                 </div>

@@ -1,8 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import SaanjWordMark from "@/components/public/SaanjWordMark";
+import AdminSettingsPanel from "@/components/admin/AdminSettingsPanel";
+import { endAdminSession } from "@/lib/adminAuth";
 
 interface AdminShellProps {
   children: React.ReactNode;
@@ -25,6 +28,7 @@ export default function AdminShell({
 }: AdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const isDashboardActive = pathname === "/admin";
   const isBookingsActive = pathname.startsWith("/admin/bookings");
@@ -39,9 +43,8 @@ export default function AdminShell({
   };
 
   const handleLogout = async () => {
-    if (typeof window !== "undefined") {
-      window.localStorage.removeItem("saanj_demo_admin");
-    }
+    endAdminSession();
+    setSettingsOpen(false);
     router.push("/admin/login");
   };
 
@@ -117,12 +120,13 @@ export default function AdminShell({
             </div>
             <button
               type="button"
-              onClick={handleLogout}
-              title="Sign Out"
-              className="p-1.5 rounded hover:bg-white/10 text-warm-khadi-ivory/70 hover:text-white transition-colors cursor-pointer"
+              onClick={() => setSettingsOpen(true)}
+              title="Settings"
+              aria-label="Open settings"
+              className="inline-flex items-center justify-center p-1.5 rounded hover:bg-white/10 text-warm-khadi-ivory/70 hover:text-white transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[18px]">
-                logout
+              <span className="material-symbols-outlined text-[18px] leading-none">
+                settings
               </span>
             </button>
           </div>
@@ -163,12 +167,13 @@ export default function AdminShell({
 
               <button
                 type="button"
-                onClick={handleLogout}
-                title="Sign Out"
-                className="lg:hidden p-2 rounded-lg border border-earthy-teak/20 text-earthy-teak hover:text-roasted-tamarind cursor-pointer"
+                onClick={() => setSettingsOpen(true)}
+                title="Settings"
+                aria-label="Open settings"
+                className="inline-flex items-center justify-center lg:hidden p-2 rounded-lg border border-earthy-teak/20 text-earthy-teak hover:text-roasted-tamarind cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px]">
-                  logout
+                <span className="material-symbols-outlined text-[18px] leading-none">
+                  settings
                 </span>
               </button>
             </div>
@@ -207,6 +212,13 @@ export default function AdminShell({
           {children}
         </main>
       </div>
+
+      {settingsOpen && (
+        <AdminSettingsPanel
+          onClose={() => setSettingsOpen(false)}
+          onLogout={handleLogout}
+        />
+      )}
     </div>
   );
 }

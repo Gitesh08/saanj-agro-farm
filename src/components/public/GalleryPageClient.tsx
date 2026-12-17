@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
-import { readDb } from "@/lib/store";
-import type { GallerySlot } from "@/lib/types";
+import { getSlotCategory, readDb } from "@/lib/store";
+import { GALLERY_CATEGORIES } from "@/lib/types";
+import { kindOf, useResolvedMedia } from "@/lib/media";
+import type { GalleryCategory, GallerySlot } from "@/lib/types";
 import SaanjWordMark from "./SaanjWordMark";
 import CookieNotice from "./CookieNotice";
 
@@ -24,8 +26,11 @@ const PIN_ASPECTS = [
 export default function GalleryPageClient({
   initialSlots,
 }: GalleryPageClientProps) {
-  const [slots, setSlots] = useState<GallerySlot[]>(initialSlots);
+  const [storedSlots, setSlots] = useState<GallerySlot[]>(initialSlots);
+  const resolvedSlots = useResolvedMedia(storedSlots);
+  const slots = resolvedSlots.filter((s) => s.url);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [filter, setFilter] = useState<GalleryCategory | "All">("All");
   const gridRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -39,6 +44,16 @@ export default function GalleryPageClient({
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, []);
+
+  const categories = GALLERY_CATEGORIES.filter((c) =>
+    slots.some((s) => getSlotCategory(s) === c)
+  );
+  const activeFilter =
+    filter !== "All" && categories.includes(filter) ? filter : "All";
+  const visible =
+    activeFilter === "All"
+      ? slots
+      : slots.filter((s) => getSlotCategory(s) === activeFilter);
 
   useEffect(() => {
     if (!gridRef.current) return;
@@ -54,24 +69,24 @@ export default function GalleryPageClient({
       });
     }, gridRef);
     return () => ctx.revert();
-  }, [slots.length]);
+  }, [visible.length, activeFilter]);
 
   useEffect(() => {
     if (lightboxIdx === null) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setLightboxIdx(null);
       if (e.key === "ArrowRight")
-        setLightboxIdx((i) => (i === null ? null : (i + 1) % slots.length));
+        setLightboxIdx((i) => (i === null ? null : (i + 1) % visible.length));
       if (e.key === "ArrowLeft")
         setLightboxIdx((i) =>
-          i === null ? null : (i - 1 + slots.length) % slots.length
+          i === null ? null : (i - 1 + visible.length) % visible.length
         );
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [lightboxIdx, slots.length]);
+  }, [lightboxIdx, visible.length]);
 
-  const activePhoto = lightboxIdx !== null ? slots[lightboxIdx] : null;
+  const activePhoto = lightboxIdx !== null ? visible[lightboxIdx] : null;
 
   return (
     <div className="min-h-screen bg-warm-khadi-ivory text-roasted-tamarind font-jakarta">
@@ -121,31 +136,79 @@ export default function GalleryPageClient({
             </h1>
           </div>
           <span className="font-mono-label text-[11px] uppercase tracking-wider text-earthy-teak">
-            {slots.length} Photos
+            {visible.length}{" "}
+            {visible.some((s) => kindOf(s) === "video") ? "Photos & Videos" : "Photos"}
           </span>
         </div>
+
+        {categories.length > 1 && (
+          <div
+            role="group"
+            aria-label="Filter photos by category"
+            className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap mb-6 sm:mb-8"
+          >
+            {(["All", ...categories] as const).map((c) => {
+              const active = activeFilter === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setFilter(c);
+                    setLightboxIdx(null);
+                  }}
+                  className={`shrink-0 px-4 py-2 rounded-full border text-[12px] font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? "bg-roasted-tamarind border-roasted-tamarind text-warm-khadi-ivory"
+                      : "border-earthy-teak/25 text-roasted-tamarind hover:bg-sandstone-courtyard"
+                  }`}
+                >
+                  {c}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* 2-Column Pinterest Masonry (Pure Images, Zero Card Text) */}
         <div
           ref={gridRef}
           className="columns-2 gap-3.5 sm:gap-5 space-y-3.5 sm:space-y-5"
         >
-          {slots.map((slot, idx) => (
+          {visible.map((slot, idx) => (
             <button
               key={slot.id}
               type="button"
               onClick={() => setLightboxIdx(idx)}
-              aria-label={`View photo ${idx + 1}`}
+              aria-label={`Open ${kindOf(slot) === "video" ? "video" : "photo"} ${idx + 1}`}
               className={`gallery-pin group block w-full break-inside-avoid rounded-2xl overflow-hidden bg-sandstone-courtyard border border-earthy-teak/12 shadow-2xs hover:shadow-md transition-shadow cursor-pointer ${
                 PIN_ASPECTS[idx % PIN_ASPECTS.length]
               }`}
             >
-              <img
-                src={slot.url}
-                alt={slot.label}
-                loading="lazy"
-                className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-              />
+              {kindOf(slot) === "video" ? (
+                <span className="relative block w-full h-full">
+                  <video
+                    src={`${slot.url}#t=0.5`}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                  />
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-starlit-banyan-night/70 text-white">
+                      <span className="material-symbols-outlined text-[28px] leading-none">play_arrow</span>
+                    </span>
+                  </span>
+                </span>
+              ) : (
+                <img
+                  src={slot.url}
+                  alt={slot.label ?? `${getSlotCategory(slot)} at Saanj`}
+                  loading="lazy"
+                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                />
+              )}
             </button>
           ))}
         </div>
@@ -163,7 +226,7 @@ export default function GalleryPageClient({
           >
             <div className="flex items-center justify-between text-warm-khadi-ivory">
               <span className="font-mono-label text-[11px] uppercase tracking-wider text-marigold-dusk tabular-nums">
-                0{lightboxIdx + 1} / 0{slots.length}
+                {String(lightboxIdx + 1).padStart(2, "0")} / {String(visible.length).padStart(2, "0")}
               </span>
               <button
                 type="button"
@@ -178,16 +241,27 @@ export default function GalleryPageClient({
             </div>
 
             <div className="relative rounded-2xl overflow-hidden bg-black/40 border border-white/10 max-h-[78vh] flex items-center justify-center">
-              <img
-                src={activePhoto.url}
-                alt={activePhoto.label}
-                className="max-h-[78vh] w-auto max-w-full object-contain"
-              />
+              {kindOf(activePhoto) === "video" ? (
+                <video
+                  key={activePhoto.url}
+                  src={activePhoto.url}
+                  controls
+                  autoPlay
+                  playsInline
+                  className="max-h-[78vh] w-auto max-w-full object-contain"
+                />
+              ) : (
+                <img
+                  src={activePhoto.url}
+                  alt={activePhoto.label ?? `${getSlotCategory(activePhoto)} at Saanj`}
+                  className="max-h-[78vh] w-auto max-w-full object-contain"
+                />
+              )}
               <button
                 type="button"
                 aria-label="Previous photo"
                 onClick={() =>
-                  setLightboxIdx((lightboxIdx - 1 + slots.length) % slots.length)
+                  setLightboxIdx((lightboxIdx - 1 + visible.length) % visible.length)
                 }
                 className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-starlit-banyan-night/80 text-warm-khadi-ivory hover:bg-starlit-banyan-night flex items-center justify-center cursor-pointer"
               >
@@ -198,7 +272,7 @@ export default function GalleryPageClient({
               <button
                 type="button"
                 aria-label="Next photo"
-                onClick={() => setLightboxIdx((lightboxIdx + 1) % slots.length)}
+                onClick={() => setLightboxIdx((lightboxIdx + 1) % visible.length)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-starlit-banyan-night/80 text-warm-khadi-ivory hover:bg-starlit-banyan-night flex items-center justify-center cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[20px]">

@@ -1,4 +1,10 @@
-import type { Booking, GallerySlot, PackageRate, SaanjDatabase } from "./types";
+import type {
+  Booking,
+  GalleryCategory,
+  GallerySlot,
+  PackageRate,
+  SaanjDatabase,
+} from "./types";
 
 const DEMO_STORAGE_KEY = "saanj_agro_demo_db_v2";
 
@@ -55,6 +61,7 @@ export const INITIAL_DB: SaanjDatabase = {
   gallerySlots: [
     {
       id: "slot-01",
+      category: "Farm & Nature",
       slotCode: "SLOT 01",
       label: "Hero Full-Bleed Dusk",
       ratio: "16:9 Banner",
@@ -66,6 +73,7 @@ export const INITIAL_DB: SaanjDatabase = {
     },
     {
       id: "slot-02",
+      category: "Farm & Nature",
       slotCode: "SLOT 02",
       label: "PiP Inset Chulha Chai",
       ratio: "1:1 Square",
@@ -77,6 +85,7 @@ export const INITIAL_DB: SaanjDatabase = {
     },
     {
       id: "slot-03",
+      category: "Pool & Activities",
       slotCode: "SLOT 03",
       label: "Pool & Rain Dance",
       ratio: "4:3 Ratio",
@@ -88,6 +97,7 @@ export const INITIAL_DB: SaanjDatabase = {
     },
     {
       id: "slot-04",
+      category: "Cottages",
       slotCode: "SLOT 04",
       label: "Rustic AC Cottages",
       ratio: "4:3 Ratio",
@@ -99,6 +109,7 @@ export const INITIAL_DB: SaanjDatabase = {
     },
     {
       id: "slot-05",
+      category: "Food",
       slotCode: "SLOT 05",
       label: "Chulha Kitchen & Bhakri",
       ratio: "4:3 Ratio",
@@ -110,6 +121,7 @@ export const INITIAL_DB: SaanjDatabase = {
     },
     {
       id: "slot-06",
+      category: "Evenings",
       slotCode: "SLOT 06",
       label: "Twilight Bonfire & Walks",
       ratio: "4:3 Ratio",
@@ -400,6 +412,15 @@ export const INITIAL_DB: SaanjDatabase = {
     chefInCharge: "Shanti Kaki • Hearth 01 & 02 Active",
   },
 };
+
+/** Category for a photo, falling back to the default for older saved data. */
+export function getSlotCategory(slot: GallerySlot): GalleryCategory {
+  return (
+    slot.category ??
+    INITIAL_DB.gallerySlots.find((s) => s.id === slot.id)?.category ??
+    "Farm & Nature"
+  );
+}
 
 export function readDb(): SaanjDatabase {
   if (typeof window === "undefined") {

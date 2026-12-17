@@ -27,16 +27,41 @@ export interface PackageRate {
   capacityNote: string;
 }
 
+export const GALLERY_CATEGORIES = [
+  "Cottages",
+  "Food",
+  "Pool & Activities",
+  "Farm & Nature",
+  "Evenings",
+  "Events",
+] as const;
+
+export type GalleryCategory = (typeof GALLERY_CATEGORIES)[number];
+
+export type MediaKind = "image" | "video";
+
+/** One item in the website media library (max MEDIA_LIMITS.maxItems). */
 export interface GallerySlot {
   id: string;
-  slotCode: string;
-  label: string;
-  ratio: string;
-  placement: string;
-  filename: string;
-  resolution: string;
-  format: string;
+  /** Tag used to filter photos on the public gallery. */
+  category?: GalleryCategory;
+  /** Defaults to "image" for older saved data. */
+  kind?: MediaKind;
+  /** Cloudinary URL, or "idb:<key>" for files kept in this browser (demo mode). */
   url: string;
+  filename: string;
+  sizeBytes?: number;
+  width?: number;
+  height?: number;
+  durationSec?: number;
+  createdAt?: string;
+  /** Set only on the fixed homepage spots, which can be replaced but not deleted. */
+  slotCode?: string;
+  placement?: string;
+  label?: string;
+  ratio?: string;
+  resolution?: string;
+  format?: string;
 }
 
 export interface Cottage {

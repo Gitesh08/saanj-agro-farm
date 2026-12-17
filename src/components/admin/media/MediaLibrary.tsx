@@ -2,8 +2,7 @@
 
 import { useRef, useState } from "react";
 import { getSlotCategory } from "@/lib/store";
-import { GALLERY_CATEGORIES } from "@/lib/types";
-import type { GalleryCategory, GallerySlot, MediaKind } from "@/lib/types";
+import type { GallerySlot, MediaKind } from "@/lib/types";
 import {
   ACCEPT_ATTR,
   MEDIA_LIMITS,
@@ -19,20 +18,28 @@ import {
 } from "@/lib/media";
 import UploadSheet from "./UploadSheet";
 import MediaDetailSheet from "./MediaDetailSheet";
+import CategoriesSheet from "./CategoriesSheet";
 import SmartImage from "@/components/media/SmartImage";
 
 interface MediaLibraryProps {
   items: GallerySlot[];
-  onCommit: (next: GallerySlot[]) => void;
+  /** Category names in display order. */
+  categories: string[];
+  onCommit: (next: GallerySlot[], categories?: string[]) => void;
   onToast: (msg: string) => void;
 }
 
-type Filter = "All" | "Homepage" | GalleryCategory;
+/** "all", "home", or "cat:<name>": prefixed so a category can have any name. */
+type Filter = string;
+const ALL = "all";
+const HOME = "home";
+const cat = (name: string) => `cat:${name}`;
 type KindFilter = "all" | MediaKind;
 
-export default function MediaLibrary({ items, onCommit, onToast }: MediaLibraryProps) {
+export default function MediaLibrary({ items, categories, onCommit, onToast }: MediaLibraryProps) {
   const resolved = useResolvedMedia(items);
-  const [filter, setFilter] = useState<Filter>("All");
+  const [filter, setFilter] = useState<Filter>(ALL);
+  const [editingCategories, setEditingCategories] = useState(false);
   const [kindFilter, setKindFilter] = useState<KindFilter>("all");
   const [pending, setPending] = useState<CheckedFile[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -47,24 +54,24 @@ export default function MediaLibrary({ items, onCommit, onToast }: MediaLibraryP
   const videos = used - photos;
 
   const counts = (f: Filter) =>
-    f === "All"
+    f === ALL
       ? used
-      : f === "Homepage"
+      : f === HOME
       ? items.filter(isHomepageSpot).length
-      : items.filter((i) => getSlotCategory(i) === f).length;
+      : items.filter((i) => cat(getSlotCategory(i)) === f).length;
 
-  const filters: Filter[] = [
-    "All",
-    "Homepage",
-    ...GALLERY_CATEGORIES.filter((c) => counts(c) > 0),
+  const filters: { key: Filter; label: string }[] = [
+    { key: ALL, label: "All" },
+    { key: HOME, label: "On homepage" },
+    ...categories.filter((c) => counts(cat(c)) > 0).map((c) => ({ key: cat(c), label: c })),
   ];
-  const activeFilter = filters.includes(filter) ? filter : "All";
+  const activeFilter = filters.some((f) => f.key === filter) ? filter : ALL;
 
   const visible = resolved.filter((i) => {
     if (kindFilter !== "all" && kindOf(i) !== kindFilter) return false;
-    if (activeFilter === "All") return true;
-    if (activeFilter === "Homepage") return isHomepageSpot(i);
-    return getSlotCategory(i) === activeFilter;
+    if (activeFilter === ALL) return true;
+    if (activeFilter === HOME) return isHomepageSpot(i);
+    return cat(getSlotCategory(i)) === activeFilter;
   });
 
   const handleFiles = async (list: FileList | null) => {
@@ -212,7 +219,7 @@ export default function MediaLibrary({ items, onCommit, onToast }: MediaLibraryP
           aria-label="Filter by category"
           className="flex gap-1.5 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-0.5 flex-1 min-w-0"
         >
-          {filters.map((f) => {
+          {filters.map(({ key: f, label }) => {
             const active = f === activeFilter;
             return (
               <button
@@ -226,7 +233,7 @@ export default function MediaLibrary({ items, onCommit, onToast }: MediaLibraryP
                     : "bg-white/80 border-earthy-teak/20 text-roasted-tamarind hover:border-earthy-teak/45"
                 }`}
               >
-                {f === "Homepage" ? "On homepage" : f}
+                {label}
                 <span className={`tabular-nums ${active ? "text-warm-khadi-ivory/70" : "text-earthy-teak"}`}>
                   {counts(f)}
                 </span>
@@ -235,10 +242,11 @@ export default function MediaLibrary({ items, onCommit, onToast }: MediaLibraryP
           })}
         </div>
 
+        <div className="flex items-center justify-between gap-2 shrink-0">
         <div
           role="group"
           aria-label="Filter by type"
-          className="inline-flex self-start p-1 rounded-lg bg-sandstone-courtyard/80 shrink-0"
+          className="inline-flex p-1 rounded-lg bg-sandstone-courtyard/80 shrink-0"
         >
           {(
             [
@@ -260,11 +268,20 @@ export default function MediaLibrary({ items, onCommit, onToast }: MediaLibraryP
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          onClick={() => setEditingCategories(true)}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-earthy-teak/25 bg-white/80 text-[12px] font-semibold text-roasted-tamarind hover:border-earthy-teak/45 hover:bg-white transition-colors cursor-pointer shrink-0"
+        >
+          <span className="material-symbols-outlined text-[17px] leading-none">edit</span>
+          Edit categories
+        </button>
+        </div>
       </div>
 
       {/* Grid */}
       <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-        {!full && activeFilter === "All" && kindFilter === "all" && (
+        {!full && activeFilter === ALL && kindFilter === "all" && (
           <li>
             <button
               type="button"
@@ -366,7 +383,21 @@ export default function MediaLibrary({ items, onCommit, onToast }: MediaLibraryP
       )}
 
       {pending && (
-        <UploadSheet files={pending} onClose={() => setPending(null)} onUploaded={handleUploaded} />
+        <UploadSheet files={pending} categories={categories} onClose={() => setPending(null)} onUploaded={handleUploaded} />
+      )}
+
+      {editingCategories && (
+        <CategoriesSheet
+          categories={categories}
+          items={items}
+          onClose={() => setEditingCategories(false)}
+          onSave={(nextCategories, nextItems) => {
+            onCommit(nextItems, nextCategories);
+            setEditingCategories(false);
+            setFilter(ALL);
+            onToast("Categories saved");
+          }}
+        />
       )}
 
       {openItem && (
@@ -375,6 +406,7 @@ export default function MediaLibrary({ items, onCommit, onToast }: MediaLibraryP
           item={openItem}
           displayUrl={openResolved?.url ?? ""}
           posterUrl={openResolved?.posterUrl}
+          categories={categories}
           onClose={() => setOpenId(null)}
           onChange={handleChange}
           onDelete={handleDelete}

@@ -27,16 +27,19 @@ export interface PackageRate {
   capacityNote: string;
 }
 
-export const GALLERY_CATEGORIES = [
+/** Starting categories. The owner can rename, add and remove them in the admin. */
+export const DEFAULT_GALLERY_CATEGORIES = [
   "Cottages",
   "Food",
   "Pool & Activities",
   "Farm & Nature",
   "Evenings",
   "Events",
-] as const;
+];
 
-export type GalleryCategory = (typeof GALLERY_CATEGORIES)[number];
+export const CATEGORY_LIMITS = { max: 12, maxName: 30 } as const;
+
+export type GalleryCategory = string;
 
 export type MediaKind = "image" | "video";
 
@@ -130,6 +133,8 @@ export interface SaanjDatabase {
   lastSyncedAt: string;
   packages: PackageRate[];
   gallerySlots: GallerySlot[];
+  /** Gallery categories in display order. Missing in older saved data. */
+  galleryCategories?: string[];
   cottages: Cottage[];
   bookings: Booking[];
   kitchen: KitchenShiftState;

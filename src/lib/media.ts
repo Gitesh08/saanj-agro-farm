@@ -307,26 +307,34 @@ export async function processAndUpload(
 
 /* ---------- Gallery list (shared with guests when R2 is on) ---------- */
 
+export interface GalleryData {
+  items: GallerySlot[];
+  /** Saved category order, or null when none has been saved yet (use the defaults). */
+  categories: string[] | null;
+}
+
 /** Returns the live gallery from the Worker, or null in demo mode / on error. */
-export async function fetchGallery(): Promise<GallerySlot[] | null> {
+export async function fetchGallery(): Promise<GalleryData | null> {
   if (!usesR2) return null;
   try {
     const res = await fetch(`${MEDIA_API}/gallery`, { credentials: "omit" });
     if (!res.ok) return null;
     const data = await res.json();
-    return Array.isArray(data.items) && data.items.length ? data.items : null;
+    if (!Array.isArray(data.items) || !data.items.length) return null;
+    const categories = Array.isArray(data.categories) && data.categories.length ? data.categories : null;
+    return { items: data.items, categories };
   } catch {
     return null;
   }
 }
 
-export async function saveGallery(items: GallerySlot[]) {
+export async function saveGallery(items: GallerySlot[], categories: string[]) {
   if (!usesR2) return;
   const res = await fetch(`${MEDIA_API}/admin/gallery`, {
     method: "PUT",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ items }),
+    body: JSON.stringify({ items, categories }),
   });
   if (res.status === 401) throw new Error(SIGN_IN_ERROR);
   if (!res.ok) {

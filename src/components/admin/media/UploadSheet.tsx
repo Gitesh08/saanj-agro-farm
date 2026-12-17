@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { GALLERY_CATEGORIES } from "@/lib/types";
 import type { GalleryCategory, GallerySlot } from "@/lib/types";
 import {
   formatBytes,
@@ -25,11 +24,12 @@ interface Row extends CheckedFile {
 
 interface UploadSheetProps {
   files: CheckedFile[];
+  categories: string[];
   onClose: () => void;
   onUploaded: (items: GallerySlot[]) => void;
 }
 
-export default function UploadSheet({ files, onClose, onUploaded }: UploadSheetProps) {
+export default function UploadSheet({ files, categories, onClose, onUploaded }: UploadSheetProps) {
   const [rows, setRows] = useState<Row[]>(() =>
     files.map((f, i) => ({ ...f, id: `${i}-${f.file.name}` }))
   );
@@ -139,7 +139,7 @@ export default function UploadSheet({ files, onClose, onUploaded }: UploadSheetP
         <div className="mb-4 rounded-xl bg-sandstone-courtyard/70 p-3.5">
           <p className="text-[12px] font-medium text-earthy-teak mb-2">Same category for all</p>
           <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-0.5">
-            {GALLERY_CATEGORIES.map((c) => {
+            {categories.map((c) => {
               const allMatch = ready.every((r) => r.category === c);
               return (
                 <button
@@ -247,7 +247,7 @@ export default function UploadSheet({ files, onClose, onUploaded }: UploadSheetP
                       <option value="" disabled>
                         Choose a category
                       </option>
-                      {GALLERY_CATEGORIES.map((c) => (
+                      {categories.map((c) => (
                         <option key={c} value={c}>
                           {c}
                         </option>

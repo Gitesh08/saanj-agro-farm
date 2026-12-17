@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import SafariBarTint from "../SafariBarTint";
 
 interface SheetProps {
   title: string;
@@ -68,13 +69,21 @@ export default function Sheet({
             <span className="material-symbols-outlined text-[20px] leading-none">close</span>
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 sm:px-6 pb-5">{children}</div>
+        <div
+          className={`flex-1 overflow-y-auto px-5 sm:px-6 ${
+            footer ? "pb-5" : "pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+          }`}
+        >
+          {children}
+        </div>
         {footer && (
           <div className="px-5 sm:px-6 py-4 bg-sandstone-courtyard/70 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {footer}
           </div>
         )}
       </div>
+      {/* Footer colour: sandstone at 70% over ivory. */}
+      <SafariBarTint color={footer ? "#F0E8DB" : "#F7F2EA"} />
     </div>
   );
 }

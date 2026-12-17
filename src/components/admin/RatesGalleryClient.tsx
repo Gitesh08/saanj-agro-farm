@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { readDb, updatePackagesAndGallery } from "@/lib/store";
+import { readDb, resolveCategories, updatePackagesAndGallery } from "@/lib/store";
 import type { GallerySlot, PackageRate } from "@/lib/types";
 import AdminShell from "./AdminShell";
 import MediaLibrary from "./media/MediaLibrary";
@@ -24,15 +24,22 @@ export default function RatesGalleryClient({
   const dirty = draft !== null;
   const [gallerySlots, setGallerySlots] =
     useState<GallerySlot[]>(initialGallerySlots);
+  const [savedCategories, setSavedCategories] = useState<string[] | undefined>(undefined);
+  const categories = resolveCategories(savedCategories, gallerySlots);
   const [publishing, setPublishing] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => {
       const db = readDb();
       setGallerySlots(db.gallerySlots);
+      setSavedCategories(db.galleryCategories);
     }, 0);
     // With R2 connected, the shared gallery list on the server is the source of truth.
-    fetchGallery().then((items) => items && setGallerySlots(items));
+    fetchGallery().then((data) => {
+      if (!data) return;
+      setGallerySlots(data.items);
+      setSavedCategories(data.categories ?? undefined);
+    });
     return () => clearTimeout(t);
   }, []);
 
@@ -66,10 +73,11 @@ export default function RatesGalleryClient({
     }
   }
 
-  const commitGallery = (next: GallerySlot[]) => {
+  const commitGallery = (next: GallerySlot[], nextCategories = categories) => {
     setGallerySlots(next);
-    updatePackagesAndGallery({ gallerySlots: next });
-    saveGallery(next).catch((err: Error) =>
+    setSavedCategories(nextCategories);
+    updatePackagesAndGallery({ gallerySlots: next, galleryCategories: nextCategories });
+    saveGallery(next, nextCategories).catch((err: Error) =>
       adminToast.error("Gallery sync issue", err.message)
     );
   };
@@ -136,18 +144,13 @@ export default function RatesGalleryClient({
               key={pkg.id}
               className="bg-white/95 border border-earthy-teak/15 rounded-xl p-5 space-y-4"
             >
-              <div className="flex items-start justify-between gap-2 pb-3 border-b border-earthy-teak/10">
-                <div>
-                  <span className="font-mono-label text-[10px] uppercase text-paddy-olive font-semibold">
-                    {pkg.subtitle}
-                  </span>
-                  <h3 className="font-editorial text-[22px] text-roasted-tamarind leading-tight">
-                    {pkg.name}
-                  </h3>
-                </div>
-                <span className="font-mono-label text-[10px] px-2 py-0.5 rounded bg-sandstone-courtyard text-earthy-teak">
-                  {pkg.capacityNote}
-                </span>
+              <div className="pb-3 border-b border-earthy-teak/10">
+                <h3 className="font-editorial text-[22px] text-roasted-tamarind leading-tight">
+                  {pkg.name}
+                </h3>
+                {pkg.subtitle && (
+                  <p className="text-[13px] text-earthy-teak mt-0.5">{pkg.subtitle}</p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -231,6 +234,7 @@ export default function RatesGalleryClient({
       {/* Section 2: Website media library */}
       <MediaLibrary
         items={gallerySlots}
+        categories={categories}
         onCommit={commitGallery}
         onToast={(msg) => adminToast.success(msg)}
       />

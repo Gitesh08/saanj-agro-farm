@@ -99,7 +99,7 @@ export default function PublicHomeClient({
       setGallerySlots(db.gallerySlots);
     };
     syncFromStore();
-    fetchGallery().then((items) => items && setGallerySlots(items));
+    fetchGallery().then((data) => data && setGallerySlots(data.items));
     // Live site: the owner's saved prices from the database.
     fetchPublicPackages().then((p) => p && setPackages(p));
     window.addEventListener("storage", syncFromStore);

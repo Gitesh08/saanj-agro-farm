@@ -117,6 +117,42 @@ input[type="date"].date-input-clean::-webkit-calendar-picker-indicator {
   -webkit-appearance: none;
 }
 
+/*
+ * iPhone Safari draws date and time fields natively: they keep a minimum width of their own
+ * (so they spill out of narrow columns), centre the value and sit a little taller than other
+ * fields. These rules make them size like ordinary text fields. In the base layer, so width
+ * and height utilities on each field still apply.
+ */
+@layer base {
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+  }
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value,
+  input[type="datetime-local"]::-webkit-date-and-time-value {
+    text-align: left;
+    margin: 0;
+    /* keeps an empty field from collapsing on iOS */
+    min-height: 1.25em;
+  }
+}
+
+/*
+ * iPhone Safari zooms the page into any field set below 16px when it is tapped. On iOS only
+ * (-webkit-touch-callout exists only there), fields set at 10-19px get 16px instead.
+ * Unlayered on purpose, so it wins over the text-[13px]-style utilities.
+ */
+@supports (-webkit-touch-callout: none) {
+  :is(input, select, textarea)[class*="text-[1"] {
+    font-size: 16px;
+  }
+}
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;

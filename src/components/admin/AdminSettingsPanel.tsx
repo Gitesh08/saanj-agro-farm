@@ -6,6 +6,7 @@ import { adminToast } from "@/lib/adminToast";
 import ChangePasswordFlow from "@/components/admin/ChangePasswordFlow";
 import LiveAccountSettings from "@/components/admin/auth/LiveAccountSettings";
 import type { Account } from "@/lib/adminApi";
+import SafariBarTint from "@/components/admin/SafariBarTint";
 
 interface AdminSettingsPanelProps {
   /** Set in live mode (signed in through the Worker); null in the demo. */
@@ -141,7 +142,7 @@ export default function AdminSettingsPanel({
           )}
         </div>
 
-        <div className="px-6 pb-6">
+        <div className="px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6">
           <button
             type="button"
             disabled={signingOut}
@@ -159,6 +160,7 @@ export default function AdminSettingsPanel({
           </button>
         </div>
       </div>
+      <SafariBarTint color="#EDE4D5" />
     </div>
   );
 }

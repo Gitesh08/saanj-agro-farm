@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { createBooking, currentBookings, removeBooking, saveBooking } from "@/lib/liveData";
 import { buildBookingReminderUrl } from "@/lib/whatsapp";
+import SafariBarTint from "./SafariBarTint";
 import type {
   Booking,
   BookingStatus,
@@ -581,7 +582,7 @@ function BookingDrawerContent({
                     : "Check-in Date & Time"}
                 </label>
                 <div className="grid grid-cols-12 gap-2">
-                  <div className="relative col-span-7">
+                  <div className="relative col-span-7 min-w-0">
                     <input
                       type="date"
                       value={checkIn}
@@ -605,7 +606,7 @@ function BookingDrawerContent({
                       </span>
                     </button>
                   </div>
-                  <div className="col-span-5">
+                  <div className="col-span-5 min-w-0">
                     <input
                       type="time"
                       aria-label={
@@ -626,10 +627,10 @@ function BookingDrawerContent({
                     Day Picnic Exit Time
                   </label>
                   <div className="grid grid-cols-12 gap-2">
-                    <div className="col-span-7 h-11 px-3 rounded-lg border border-earthy-teak/12 bg-warm-khadi-ivory/70 flex items-center text-[12.5px] text-earthy-teak">
+                    <div className="col-span-7 min-w-0 h-11 px-3 rounded-lg border border-earthy-teak/12 bg-warm-khadi-ivory/70 flex items-center text-[12.5px] text-earthy-teak">
                       Same-Day Return
                     </div>
-                    <div className="col-span-5">
+                    <div className="col-span-5 min-w-0">
                       <input
                         type="time"
                         aria-label="Day picnic exit time"
@@ -651,7 +652,7 @@ function BookingDrawerContent({
                     </span>
                   </div>
                   <div className="grid grid-cols-12 gap-2">
-                    <div className="relative col-span-7">
+                    <div className="relative col-span-7 min-w-0">
                       <input
                         type="date"
                         value={checkOut}
@@ -676,7 +677,7 @@ function BookingDrawerContent({
                         </span>
                       </button>
                     </div>
-                    <div className="col-span-5">
+                    <div className="col-span-5 min-w-0">
                       <input
                         type="time"
                         aria-label="Check-out time"
@@ -1310,7 +1311,7 @@ function BookingDrawerContent({
         )}
 
         {/* Sticky Thumb-Friendly Footer */}
-        <div className="px-4 py-3 sm:px-6 sm:py-4 bg-white border-t border-earthy-teak/15 flex items-center justify-between gap-2.5 shrink-0">
+        <div className="px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4 bg-white border-t border-earthy-teak/15 flex items-center justify-between gap-2.5 shrink-0">
           <div className="flex items-center gap-2">
             {booking && onDeleted ? (
               confirmDelete ? (
@@ -1396,6 +1397,7 @@ function BookingDrawerContent({
           </button>
         </div>
       </form>
+      <SafariBarTint color="#ffffff" />
     </>
   );
 }

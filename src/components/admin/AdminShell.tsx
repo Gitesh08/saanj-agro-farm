@@ -120,7 +120,7 @@ export default function AdminShell({
   }
 
   return (
-    <div className="min-h-screen bg-warm-khadi-ivory font-admin text-roasted-tamarind antialiased flex">
+    <div className="min-h-screen bg-warm-khadi-ivory font-admin text-roasted-tamarind antialiased flex pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       {/* Desktop Sidebar (Clean 2-item focus) */}
       <aside className="hidden lg:flex fixed left-0 top-0 h-screen w-60 bg-starlit-banyan-night text-warm-khadi-ivory z-40 flex-col justify-between border-r border-black/10">
         <div className="flex flex-col">

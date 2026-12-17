@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { getSlotCategory } from "@/lib/store";
-import { GALLERY_CATEGORIES } from "@/lib/types";
 import type { GalleryCategory, GallerySlot } from "@/lib/types";
 import {
   ACCEPT_ATTR,
@@ -21,6 +20,7 @@ interface MediaDetailSheetProps {
   /** Same item with a displayable url. */
   displayUrl: string;
   posterUrl?: string;
+  categories: string[];
   onClose: () => void;
   /** `replaced` holds the old files to delete after a successful replace. */
   onChange: (next: GallerySlot, replaced?: GallerySlot) => void;
@@ -31,6 +31,7 @@ export default function MediaDetailSheet({
   item,
   displayUrl,
   posterUrl,
+  categories,
   onClose,
   onChange,
   onDelete,
@@ -168,7 +169,7 @@ export default function MediaDetailSheet({
           <fieldset>
             <legend className="text-[13px] font-semibold mb-2">Category</legend>
             <div className="flex flex-wrap gap-1.5">
-              {GALLERY_CATEGORIES.map((c) => {
+              {categories.map((c) => {
                 const active = c === category;
                 return (
                   <button

@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
-import { getSlotCategory, readDb } from "@/lib/store";
-import { GALLERY_CATEGORIES } from "@/lib/types";
+import { getSlotCategory, readDb, resolveCategories } from "@/lib/store";
 import { fetchGallery, kindOf, useResolvedMedia } from "@/lib/media";
 import type { GalleryCategory, GallerySlot } from "@/lib/types";
 import SaanjWordMark from "./SaanjWordMark";
@@ -28,6 +27,7 @@ export default function GalleryPageClient({
   initialSlots,
 }: GalleryPageClientProps) {
   const [storedSlots, setSlots] = useState<GallerySlot[]>(initialSlots);
+  const [savedCategories, setSavedCategories] = useState<string[] | undefined>(undefined);
   const resolvedSlots = useResolvedMedia(storedSlots);
   const slots = resolvedSlots.filter((s) => s.url);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
@@ -39,15 +39,20 @@ export default function GalleryPageClient({
       const db = readDb();
       if (db.gallerySlots?.length) {
         setSlots(db.gallerySlots);
+        setSavedCategories(db.galleryCategories);
       }
     };
     sync();
-    fetchGallery().then((items) => items && setSlots(items));
+    fetchGallery().then((data) => {
+      if (!data) return;
+      setSlots(data.items);
+      setSavedCategories(data.categories ?? undefined);
+    });
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, []);
 
-  const categories = GALLERY_CATEGORIES.filter((c) =>
+  const categories = resolveCategories(savedCategories, slots).filter((c) =>
     slots.some((s) => getSlotCategory(s) === c)
   );
   const activeFilter =

@@ -5,6 +5,7 @@ import type {
   PackageRate,
   SaanjDatabase,
 } from "./types";
+import { DEFAULT_GALLERY_CATEGORIES } from "./types";
 
 const DEMO_STORAGE_KEY = "saanj_agro_demo_db_v3";
 
@@ -184,6 +185,19 @@ export function getSlotCategory(slot: GallerySlot): GalleryCategory {
   );
 }
 
+/**
+ * The category list to show: the saved one, or the defaults. Any category still used by an
+ * item but missing from the list is added at the end, so no photo ever disappears from a filter.
+ */
+export function resolveCategories(saved: string[] | undefined, items: GallerySlot[]): string[] {
+  const list = saved?.length ? [...saved] : [...DEFAULT_GALLERY_CATEGORIES];
+  for (const item of items) {
+    const c = getSlotCategory(item);
+    if (!list.includes(c)) list.push(c);
+  }
+  return list;
+}
+
 export function readDb(): SaanjDatabase {
   if (typeof window === "undefined") {
     return INITIAL_DB;
@@ -209,6 +223,7 @@ export function writeDb(db: SaanjDatabase): void {
 export function updatePackagesAndGallery(payload: {
   packages?: PackageRate[];
   gallerySlots?: GallerySlot[];
+  galleryCategories?: string[];
   autoSync?: boolean;
 }): SaanjDatabase {
   const db = readDb();
@@ -216,6 +231,7 @@ export function updatePackagesAndGallery(payload: {
     ...db,
     packages: payload.packages ?? db.packages,
     gallerySlots: payload.gallerySlots ?? db.gallerySlots,
+    galleryCategories: payload.galleryCategories ?? db.galleryCategories,
     autoSync:
       typeof payload.autoSync === "boolean" ? payload.autoSync : db.autoSync,
     lastSyncedAt: new Date().toISOString(),

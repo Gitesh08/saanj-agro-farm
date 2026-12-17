@@ -4,7 +4,18 @@ import { json } from "./http";
 const MB = 1024 * 1024;
 export const MAX_ITEMS = 30;
 const GALLERY_KEY = "meta/gallery.json";
-const CATEGORIES = ["Cottages", "Food", "Pool & Activities", "Farm & Nature", "Evenings", "Events"];
+const DEFAULT_CATEGORIES = ["Cottages", "Food", "Pool & Activities", "Farm & Nature", "Evenings", "Events"];
+const MAX_CATEGORIES = 12;
+const MAX_CATEGORY_NAME = 30;
+
+/** Trimmed, single-spaced, 1-30 characters, no control characters or angle brackets. */
+function cleanCategoryName(v: unknown) {
+  if (typeof v !== "string") return undefined;
+  const name = v.replace(/\s+/g, " ").trim();
+  if (!name || name.length > MAX_CATEGORY_NAME || /[\u0000-\u001f\u007f<>]/.test(name)) return undefined;
+  if (name.toLowerCase() === "all") return undefined; // the guest gallery's own "All" filter
+  return name;
+}
 
 const IMAGE_TYPES: Record<string, string> = {
   "image/webp": "webp",
@@ -59,7 +70,7 @@ function cleanUrl(value: unknown, env: Env) {
 const str = (v: unknown, max: number) => (typeof v === "string" && v.length <= max ? v : undefined);
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : undefined);
 
-function cleanItem(raw: Record<string, unknown>, env: Env) {
+function cleanItem(raw: Record<string, unknown>, env: Env, categories: string[]) {
   if (!raw || typeof raw !== "object") return null;
   const url = cleanUrl(raw.url, env);
   const id = str(raw.id, 80);
@@ -68,7 +79,7 @@ function cleanItem(raw: Record<string, unknown>, env: Env) {
     id,
     url,
     kind: raw.kind === "video" ? "video" : "image",
-    category: CATEGORIES.includes(raw.category as string) ? raw.category : undefined,
+    category: categories.includes(raw.category as string) ? (raw.category as string) : undefined,
     thumbUrl: cleanUrl(raw.thumbUrl, env),
     posterUrl: cleanUrl(raw.posterUrl, env),
     filename: str(raw.filename, 200) ?? "",
@@ -89,24 +100,38 @@ function cleanItem(raw: Record<string, unknown>, env: Env) {
 
 export async function getGallery(env: Env) {
   const obj = await env.MEDIA.get(GALLERY_KEY);
-  const items = obj ? ((await obj.json()) as { items?: unknown[] }).items ?? [] : [];
-  return json({ items }, 200, {
+  const data = obj ? ((await obj.json()) as { items?: unknown[]; categories?: string[] }) : {};
+  return json({ items: data.items ?? [], categories: data.categories ?? null }, 200, {
     // Guests get a cached copy; owner edits show within about a minute.
     "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300",
   });
 }
 
 export async function putGallery(request: Request, env: Env) {
-  const body = (await request.json().catch(() => null)) as { items?: unknown[] } | null;
+  const body = (await request.json().catch(() => null)) as { items?: unknown[]; categories?: unknown } | null;
   if (!body || !Array.isArray(body.items)) return { res: json({ error: "Invalid gallery data." }, 400) };
   if (body.items.length > MAX_ITEMS) {
     return { res: json({ error: `The gallery holds at most ${MAX_ITEMS} items.` }, 400) };
   }
-  const items = body.items.map((i) => cleanItem(i as Record<string, unknown>, env)).filter(Boolean);
+  let categories = DEFAULT_CATEGORIES;
+  if (body.categories !== undefined) {
+    if (!Array.isArray(body.categories) || body.categories.length === 0 || body.categories.length > MAX_CATEGORIES) {
+      return { res: json({ error: `Keep between 1 and ${MAX_CATEGORIES} categories.` }, 400) };
+    }
+    const names = body.categories.map(cleanCategoryName);
+    if (names.some((n) => !n)) {
+      return { res: json({ error: `Category names need 1 to ${MAX_CATEGORY_NAME} characters, without < or >, and can't be "All".` }, 400) };
+    }
+    if (new Set(names.map((n) => n!.toLowerCase())).size !== names.length) {
+      return { res: json({ error: "Two categories have the same name." }, 400) };
+    }
+    categories = names as string[];
+  }
+  const items = body.items.map((i) => cleanItem(i as Record<string, unknown>, env, categories)).filter(Boolean);
   if (new Set(items.map((i) => i!.id)).size !== items.length) {
     return { res: json({ error: "Duplicate items in the gallery." }, 400) };
   }
-  await env.MEDIA.put(GALLERY_KEY, JSON.stringify({ items, savedAt: new Date().toISOString() }), {
+  await env.MEDIA.put(GALLERY_KEY, JSON.stringify({ items, categories, savedAt: new Date().toISOString() }), {
     httpMetadata: { contentType: "application/json", cacheControl: "no-store" },
   });
   return { res: json({ ok: true, count: items.length }), count: items.length };

@@ -1,8 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
 import { addBooking, deleteBooking, readDb, updateBooking } from "@/lib/store";
 import { buildBookingReminderUrl } from "@/lib/whatsapp";
+import type {
+  Booking,
+  BookingStatus,
+  Cottage,
+  PackageId,
+  PackageRate,
+} from "@/lib/types";
 
 function addDaysLocal(iso: string, days: number): string {
   const dt = new Date(`${iso}T12:00:00`);
@@ -22,7 +30,8 @@ function getOccupiedCottageIdsForRange(
   excludeBookingId?: string
 ): Set<string> {
   const occ = new Set<string>();
-  const effectiveOut = isDayVisit || checkOut <= checkIn ? addDaysLocal(checkIn, 1) : checkOut;
+  const effectiveOut =
+    isDayVisit || checkOut <= checkIn ? addDaysLocal(checkIn, 1) : checkOut;
 
   for (const b of allBookings) {
     if (b.id === excludeBookingId) continue;
@@ -40,19 +49,16 @@ function getOccupiedCottageIdsForRange(
       cottages.forEach((c) => occ.add(c.id));
     } else {
       const ids =
-        b.cottageIds && b.cottageIds.length > 0 ? b.cottageIds : [b.cottageId];
+        b.cottageIds && b.cottageIds.length > 0
+          ? b.cottageIds
+          : b.cottageId && b.cottageId !== "no-room"
+          ? [b.cottageId]
+          : [];
       ids.forEach((id) => occ.add(id));
     }
   }
   return occ;
 }
-import type {
-  Booking,
-  BookingStatus,
-  Cottage,
-  PackageId,
-  PackageRate,
-} from "@/lib/types";
 
 interface BookingDrawerProps {
   open: boolean;
@@ -67,132 +73,212 @@ interface BookingDrawerProps {
   onDeleted?: (id: string) => void;
 }
 
-export default function BookingDrawer({
+const STATUS_OPTIONS: BookingStatus[] = [
+  "Confirmed",
+  "Checked-In",
+  "Due Today",
+  "Pending",
+  "Checked-Out",
+  "Void",
+];
+
+const PAYMENT_METHODS = ["UPI / GPay", "Cash", "Prepaid Card", "Bank Transfer"];
+
+const ID_TYPES = [
+  "Aadhaar Card",
+  "PAN Card",
+  "Driving License",
+  "Passport",
+  "Voter ID",
+];
+
+export default function BookingDrawer(props: BookingDrawerProps) {
+  if (!props.open) return null;
+  const instanceKey = `${props.booking?.id ?? "new"}-${
+    props.defaultCottageId ?? ""
+  }-${props.defaultCheckIn ?? ""}`;
+  return <BookingDrawerContent key={instanceKey} {...props} />;
+}
+
+function BookingDrawerContent({
   open,
   onClose,
   booking,
   cottages,
   packages,
-  occupiedCottageIds,
   defaultCottageId,
   defaultCheckIn,
   onSaved,
   onDeleted,
 }: BookingDrawerProps) {
-  const [guestName, setGuestName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [city, setCity] = useState("Mumbai, Maharashtra");
-  const [packageId, setPackageId] = useState<PackageId>("overnight");
-  const [selectedCottageIds, setSelectedCottageIds] = useState<string[]>([
-    "cot-04",
-  ]);
-  const [checkIn, setCheckIn] = useState("2026-12-01");
-  const [checkOut, setCheckOut] = useState("2026-12-02");
-  const [adults, setAdults] = useState(2);
-  const [children, setChildren] = useState(0);
-  const [vegCount, setVegCount] = useState(2);
-  const [nonVegCount, setNonVegCount] = useState(0);
-  const [idVerified, setIdVerified] = useState(true);
-  const [idType, setIdType] = useState("Aadhaar Card");
-  const [idNumber, setIdNumber] = useState("");
-  const [paidAmount, setPaidAmount] = useState(0);
-  const [paymentMethod, setPaymentMethod] = useState("UPI / GPay");
-  const [status, setStatus] = useState<BookingStatus>("Confirmed");
-  const [saving, setSaving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const sheetRef = useRef<HTMLFormElement>(null);
 
-  useEffect(() => {
-    setConfirmDelete(false);
+  const initialPkgId: PackageId = booking?.packageId ?? "overnight";
+  const initialCi = booking ? booking.checkIn : defaultCheckIn || "2026-12-01";
+  const initialCo = booking
+    ? booking.checkOut
+    : addDaysLocal(initialCi, 1);
+
+  const initialRooms = (() => {
     if (booking) {
-      setGuestName(booking.guestName);
-      setPhone(booking.phone);
-      setEmail(booking.email);
-      setCity(booking.city);
-      setPackageId(booking.packageId);
-      setSelectedCottageIds(
-        booking.cottageIds && booking.cottageIds.length > 0
-          ? booking.cottageIds
-          : [booking.cottageId]
-      );
-      setCheckIn(booking.checkIn);
-      setCheckOut(booking.checkOut);
-      setAdults(booking.adults);
-      setChildren(booking.children);
-      const totalPax = booking.adults + booking.children;
-      if (
-        typeof booking.vegCount === "number" &&
-        typeof booking.nonVegCount === "number"
-      ) {
-        setVegCount(booking.vegCount);
-        setNonVegCount(booking.nonVegCount);
-      } else if (booking.mealPlan === "veg") {
-        setVegCount(totalPax);
-        setNonVegCount(0);
-      } else {
-        setVegCount(0);
-        setNonVegCount(totalPax);
-      }
-      setIdVerified(booking.idVerified);
-      setIdType(booking.idType || "Aadhaar Card");
-      setIdNumber(booking.idNumber || "");
-      setPaidAmount(booking.paidAmount);
-      setPaymentMethod(booking.paymentMethod);
-      setStatus(booking.status);
-    } else {
-      setGuestName("");
-      setPhone("+91 ");
-      setEmail("");
-      setCity("Mumbai, Maharashtra");
-      setPackageId("overnight");
-      const ci = defaultCheckIn || "2026-12-01";
-      const co = addDaysLocal(ci, 1);
-      setCheckIn(ci);
-      setCheckOut(co);
-      const occ = getOccupiedCottageIdsForRange(
-        readDb().bookings,
-        cottages,
-        ci,
-        co,
-        false
-      );
-      const preferred =
-        defaultCottageId && !occ.has(defaultCottageId)
-          ? defaultCottageId
-          : cottages.find((c) => !occ.has(c.id))?.id;
-      setSelectedCottageIds(preferred ? [preferred] : []);
-      setAdults(2);
-      setChildren(0);
-      setVegCount(1);
-      setNonVegCount(1);
-      setIdVerified(false);
-      setIdType("Aadhaar Card");
-      setIdNumber("");
-      setPaidAmount(3000);
-      setPaymentMethod("UPI / GPay");
-      setStatus("Confirmed");
+      if (booking.cottageIds) return booking.cottageIds;
+      return booking.cottageId && booking.cottageId !== "no-room"
+        ? [booking.cottageId]
+        : [];
     }
-  }, [booking, defaultCottageId, defaultCheckIn, open]);
-
-  useEffect(() => {
-    if (!open || booking) return;
     const occ = getOccupiedCottageIdsForRange(
       readDb().bookings,
       cottages,
-      checkIn,
-      checkOut,
-      packageId === "day"
+      initialCi,
+      initialCo,
+      initialPkgId === "day"
+    );
+    const preferred =
+      defaultCottageId && !occ.has(defaultCottageId)
+        ? defaultCottageId
+        : cottages.find((c) => !occ.has(c.id))?.id;
+    return preferred ? [preferred] : [];
+  })();
+
+  const initialMeals = (() => {
+    if (!booking) return { veg: 2, nonVeg: 0 };
+    const totalPax = booking.adults + booking.children;
+    if (
+      typeof booking.vegCount === "number" &&
+      typeof booking.nonVegCount === "number"
+    ) {
+      return { veg: booking.vegCount, nonVeg: booking.nonVegCount };
+    }
+    return booking.mealPlan === "veg"
+      ? { veg: totalPax, nonVeg: 0 }
+      : { veg: 0, nonVeg: totalPax };
+  })();
+
+  const initialPackageRate =
+    packages.find((p) => p.id === initialPkgId) || packages[0];
+  const initialNights =
+    initialPkgId === "day"
+      ? 0
+      : Math.max(
+          1,
+          Math.round(
+            (new Date(initialCo + "T00:00:00").getTime() -
+              new Date(initialCi + "T00:00:00").getTime()) /
+              86400000
+          )
+        );
+  const initialCalcTotal =
+    initialPkgId === "buyout"
+      ? initialPackageRate.weekdayTariff
+      : ((booking?.adults ?? 2) *
+          (initialPackageRate.adultBase + initialPackageRate.acAddon) +
+          (booking?.children ?? 0) * initialPackageRate.childBase +
+          initialMeals.nonVeg * initialPackageRate.mealAddon) *
+        (initialPkgId === "day" ? 1 : Math.max(1, initialNights));
+
+  const [guestName, setGuestName] = useState(booking?.guestName ?? "");
+  const [phone, setPhone] = useState(booking?.phone ?? "+91 ");
+  const [email] = useState(booking?.email ?? "");
+  const [city, setCity] = useState(booking?.city ?? "Mumbai");
+  const [packageId, setPackageId] = useState<PackageId>(initialPkgId);
+  const [selectedCottageIds, setSelectedCottageIds] =
+    useState<string[]>(initialRooms);
+  const [checkIn, setCheckIn] = useState(initialCi);
+  const [checkOut, setCheckOut] = useState(initialCo);
+  const [checkInTime, setCheckInTime] = useState(
+    booking?.checkInTime ?? (initialPkgId === "day" ? "09:00" : "13:00")
+  );
+  const [checkOutTime, setCheckOutTime] = useState(
+    booking?.checkOutTime ?? (initialPkgId === "day" ? "18:00" : "11:00")
+  );
+  const [adults, setAdults] = useState(booking?.adults ?? 2);
+  const [children, setChildren] = useState(booking?.children ?? 0);
+  const [vegCount, setVegCount] = useState(initialMeals.veg);
+  const [nonVegCount, setNonVegCount] = useState(initialMeals.nonVeg);
+  const [dietaryNotes, setDietaryNotes] = useState(
+    booking?.dietaryNotes ?? ""
+  );
+  const [showNoteInput, setShowNoteInput] = useState(
+    Boolean(booking?.dietaryNotes?.trim())
+  );
+
+  const [showIdSection, setShowIdSection] = useState(
+    Boolean(booking?.idNumber?.trim() || booking?.idVerified)
+  );
+  const [idVerified, setIdVerified] = useState(booking?.idVerified ?? false);
+  const [idType, setIdType] = useState(booking?.idType || "Aadhaar Card");
+  const [idNumber, setIdNumber] = useState(booking?.idNumber ?? "");
+
+  const [customTotalAmount, setCustomTotalAmount] = useState<number | null>(
+    booking && booking.totalAmount !== initialCalcTotal
+      ? booking.totalAmount
+      : null
+  );
+  const [paidAmount, setPaidAmount] = useState(booking?.paidAmount ?? 0);
+  const [paymentMethod, setPaymentMethod] = useState(
+    booking?.paymentMethod ?? "UPI / GPay"
+  );
+  const [status, setStatus] = useState<BookingStatus>(
+    booking?.status ?? "Confirmed"
+  );
+  const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const syncRoomsForRange = (
+    nextCi: string,
+    nextCo: string,
+    nextPkgId: PackageId
+  ) => {
+    if (booking) return;
+    const occ = getOccupiedCottageIdsForRange(
+      readDb().bookings,
+      cottages,
+      nextCi,
+      nextCo,
+      nextPkgId === "day"
     );
     setSelectedCottageIds((prev) => {
+      if (nextPkgId === "day") {
+        // Rooms are optional for day picnics; drop any occupied ones cleanly
+        return prev.filter((id) => !occ.has(id));
+      }
       const stillFree = prev.filter((id) => !occ.has(id));
       if (stillFree.length === prev.length && stillFree.length > 0) return prev;
       if (stillFree.length > 0) return stillFree;
       const fallback = cottages.find((c) => !occ.has(c.id))?.id;
       return fallback ? [fallback] : [];
     });
-  }, [open, booking, checkIn, checkOut, packageId, cottages]);
+  };
 
-  if (!open) return null;
+  // Smooth GSAP drawer/sheet entrance + Escape to close
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+
+    if (
+      sheetRef.current &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      const isDesktop = window.matchMedia("(min-width: 640px)").matches;
+      gsap.fromTo(
+        sheetRef.current,
+        isDesktop ? { x: 32, opacity: 0.9 } : { y: 36, opacity: 0.9 },
+        {
+          x: 0,
+          y: 0,
+          opacity: 1,
+          duration: 0.28,
+          ease: "power3.out",
+          clearProps: "transform",
+        }
+      );
+    }
+
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
 
   const dateOccupiedIds = getOccupiedCottageIdsForRange(
     readDb().bookings,
@@ -207,17 +293,21 @@ export default function BookingDrawer({
   const selectedCottages = cottages.filter((c) =>
     selectedCottageIds.includes(c.id)
   );
-  const primaryCottage = selectedCottages[0] || cottages[0];
+  const primaryCottage = selectedCottages[0];
   const combinedCottageName =
     selectedCottages.length > 0
       ? selectedCottages.map((c) => c.name.split(":")[0]).join(", ")
-      : primaryCottage.name;
+      : "No Room (Day Pass)";
 
   const toggleCottage = (id: string) => {
     if (dateOccupiedIds.has(id) && !selectedCottageIds.includes(id)) return;
     setSelectedCottageIds((prev) => {
       if (prev.includes(id)) {
-        return prev.length > 1 ? prev.filter((item) => item !== id) : prev;
+        // Day picnic can unselect down to 0 rooms; overnight requires at least 1 room
+        if (packageId === "day" || prev.length > 1) {
+          return prev.filter((item) => item !== id);
+        }
+        return prev;
       }
       return [...prev, id];
     });
@@ -235,14 +325,76 @@ export default function BookingDrawer({
           )
         );
 
+  const handleCheckInChange = (nextCi: string) => {
+    const nextCo =
+      packageId !== "day" && nextCi >= checkOut
+        ? addDaysLocal(nextCi, Math.max(1, nights))
+        : checkOut;
+    setCheckIn(nextCi);
+    if (nextCo !== checkOut) setCheckOut(nextCo);
+    syncRoomsForRange(nextCi, nextCo, packageId);
+  };
+
+  const handleCheckOutChange = (nextCo: string) => {
+    setCheckOut(nextCo);
+    syncRoomsForRange(checkIn, nextCo, packageId);
+  };
+
+  const handlePackageChange = (nextPkgId: PackageId) => {
+    setPackageId(nextPkgId);
+    const nextCo =
+      nextPkgId !== "day" && checkOut <= checkIn
+        ? addDaysLocal(checkIn, 1)
+        : checkOut;
+    if (nextCo !== checkOut) setCheckOut(nextCo);
+
+    if (!booking) {
+      setCheckInTime(nextPkgId === "day" ? "09:00" : "13:00");
+      setCheckOutTime(nextPkgId === "day" ? "18:00" : "11:00");
+      if (nextPkgId === "day" && !defaultCottageId) {
+        setSelectedCottageIds([]);
+        return;
+      }
+    }
+    syncRoomsForRange(checkIn, nextCo, nextPkgId);
+  };
+
+  const updateHeadcount = (nextAdults: number, nextChildren: number) => {
+    const prevTotal = adults + children;
+    const nextTotal = nextAdults + nextChildren;
+    const delta = nextTotal - prevTotal;
+    setAdults(nextAdults);
+    setChildren(nextChildren);
+
+    // Keep total plates aligned cleanly when meals match headcount
+    if (vegCount + nonVegCount === prevTotal) {
+      if (delta > 0) {
+        setVegCount((v) => v + delta);
+      } else if (delta < 0) {
+        let rem = Math.abs(delta);
+        const takeVeg = Math.min(vegCount, rem);
+        const newVeg = vegCount - takeVeg;
+        rem -= takeVeg;
+        const newNonVeg = Math.max(0, nonVegCount - rem);
+        setVegCount(newVeg);
+        setNonVegCount(newNonVeg);
+      }
+    }
+  };
+
+  const totalGuests = adults + children;
+  const recommendedRooms = Math.max(1, Math.ceil(totalGuests / 4));
+
   const perNightTotal =
     packageId === "buyout"
       ? selectedPkg.weekdayTariff
       : adults * (selectedPkg.adultBase + selectedPkg.acAddon) +
         children * selectedPkg.childBase +
         nonVegCount * selectedPkg.mealAddon;
-  const totalAmount =
+  const calculatedTotal =
     packageId === "day" ? perNightTotal : perNightTotal * Math.max(1, nights);
+  const totalAmount =
+    customTotalAmount !== null ? Math.max(0, customTotalAmount) : calculatedTotal;
   const balanceAmount = Math.max(0, totalAmount - paidAmount);
 
   const mealPlan = nonVegCount > 0 ? "mixed" : "veg";
@@ -265,12 +417,14 @@ export default function BookingDrawer({
         city: city.trim(),
         packageId,
         packageName: selectedPkg.name,
-        cottageId: primaryCottage.id,
+        cottageId: primaryCottage ? primaryCottage.id : "no-room",
         cottageIds: selectedCottageIds,
         cottageName: combinedCottageName,
         isAC: selectedCottages.some((c) => c.isAC),
         checkIn,
         checkOut: packageId === "day" ? checkIn : checkOut,
+        checkInTime,
+        checkOutTime,
         nights,
         adults,
         children,
@@ -278,6 +432,7 @@ export default function BookingDrawer({
         vegCount,
         nonVegCount,
         mealLabel,
+        dietaryNotes: dietaryNotes.trim() || undefined,
         totalAmount,
         paidAmount,
         balanceAmount,
@@ -303,132 +458,266 @@ export default function BookingDrawer({
 
   return (
     <>
+      {/* Quiet Backdrop */}
       <div
-        className="fixed inset-0 bg-inverse-surface/40 backdrop-blur-[1.5px] z-50 transition-opacity"
+        className="fixed inset-0 bg-starlit-banyan-night/45 backdrop-blur-[2px] z-50"
         onClick={onClose}
       />
 
+      {/* Mobile Bottom Sheet / Desktop Right Drawer */}
       <form
+        ref={sheetRef}
         onSubmit={handleSave}
-        className="fixed top-0 right-0 bottom-0 w-full sm:w-[520px] bg-surface-container-lowest shadow-2xl z-50 flex flex-col justify-between overflow-hidden border-l border-surface-container-high"
+        className="fixed inset-x-0 bottom-0 max-h-[93dvh] rounded-t-2xl sm:rounded-none sm:top-0 sm:right-0 sm:left-auto sm:bottom-0 sm:max-h-none sm:w-[500px] bg-warm-khadi-ivory shadow-2xl z-50 flex flex-col justify-between overflow-hidden border-t sm:border-t-0 sm:border-l border-earthy-teak/15 font-admin text-roasted-tamarind"
       >
-        {/* Header */}
-        <div className="p-4 sm:p-5 bg-surface-container-low flex items-start justify-between border-b border-surface-container-high">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-[20px]">
-                how_to_reg
-              </span>
-              <h2 className="text-[17px] font-semibold text-on-surface">
-                {booking ? `Edit Booking ${booking.ref}` : "Add New Booking"}
-              </h2>
+        {/* Top Sheet Header */}
+        <div className="px-4 pt-2.5 pb-3.5 sm:px-6 sm:py-4 bg-white border-b border-earthy-teak/12 shrink-0">
+          {/* Mobile Pull Bar */}
+          <div className="w-10 h-1 rounded-full bg-earthy-teak/20 mx-auto mb-2.5 sm:hidden" />
+
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="text-[17px] font-semibold text-roasted-tamarind truncate">
+                  {booking ? `Edit ${booking.ref}` : "New Booking"}
+                </h2>
+                {booking && (
+                  <span className="font-mono-label text-[10px] px-2 py-0.5 rounded-full bg-sandstone-courtyard text-earthy-teak">
+                    {booking.status}
+                  </span>
+                )}
+              </div>
+              <p className="text-[12px] text-earthy-teak mt-0.5">
+                Fill guest, room &amp; meal details in one pass
+              </p>
             </div>
-            <p className="text-[12px] text-on-surface-variant mt-0.5">
-              Select rooms, veg/non-veg plates, and guest details
-            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close booking form"
+              className="w-9 h-9 rounded-lg border border-earthy-teak/15 text-earthy-teak hover:text-roasted-tamarind hover:bg-sandstone-courtyard/50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              <span className="material-symbols-outlined text-[20px]">close</span>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded text-secondary hover:text-on-surface hover:bg-surface-container cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[20px]">close</span>
-          </button>
         </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-6">
-          {/* 1. Guest Info */}
-          <div>
-            <div className="flex items-center gap-1.5 font-mono-label text-[11px] uppercase tracking-wider text-secondary font-semibold mb-2.5">
-              <span className="material-symbols-outlined text-[15px]">
-                person
+        {/* Scrollable Form Body */}
+        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 space-y-5">
+          {/* Section 1: Stay Plan, Dates & Rooms */}
+          <section className="bg-white rounded-xl border border-earthy-teak/15 p-3.5 sm:p-4 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-earthy-teak">
+                1. Package &amp; Dates
               </span>
-              <span>1. Guest Details</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="col-span-2">
-                <label className="block font-mono-label text-[11px] text-on-surface-variant mb-1">
-                  Full Name *
-                </label>
-                <input
-                  required
-                  type="text"
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  placeholder="Ananya Deshmukh"
-                  className="w-full px-3 py-2 bg-surface-container-lowest text-on-surface text-[13px] rounded-lg border border-surface-container-high focus:border-primary outline-none"
-                />
-              </div>
-              <div>
-                <label className="block font-mono-label text-[11px] text-on-surface-variant mb-1">
-                  WhatsApp Mobile *
-                </label>
-                <input
-                  required
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+91 98201 44512"
-                  className="w-full px-3 py-2 bg-surface-container-lowest text-on-surface text-[13px] rounded-lg border border-surface-container-high focus:border-primary outline-none"
-                />
-              </div>
-              <div>
-                <label className="block font-mono-label text-[11px] text-on-surface-variant mb-1">
-                  City
-                </label>
-                <input
-                  type="text"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="w-full px-3 py-2 bg-surface-container-lowest text-on-surface text-[13px] rounded-lg border border-surface-container-high focus:border-primary outline-none"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* 2. Package & Multi-Room Selection */}
-          <div className="pt-4 border-t border-surface-container-high">
-            <div className="flex items-center gap-1.5 font-mono-label text-[11px] uppercase tracking-wider text-secondary font-semibold mb-2.5">
-              <span className="material-symbols-outlined text-[15px]">
-                cottage
+              <span className="font-mono-label text-[11px] font-semibold text-sunset-terracotta tabular-nums">
+                ₹{selectedPkg.weekdayTariff.toLocaleString("en-IN")}/person
               </span>
-              <span>2. Package &amp; Rooms</span>
             </div>
 
-            <div className="mb-3.5">
-              <label
-                htmlFor="drawer-pkg-select"
-                className="block font-mono-label text-[11px] text-on-surface-variant mb-1"
-              >
-                Package
-              </label>
-              <select
-                id="drawer-pkg-select"
-                value={packageId}
-                onChange={(e) => setPackageId(e.target.value as PackageId)}
-                className="w-full px-3 py-2 bg-surface-container-lowest rounded-lg border border-surface-container-high text-[13px] font-medium text-on-surface focus:border-primary outline-none"
-              >
-                {packages.map((pkg) => (
-                  <option key={pkg.id} value={pkg.id}>
-                    {pkg.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Multi-Room Selector */}
-            <div className="mb-3.5">
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="font-mono-label text-[11px] text-on-surface-variant">
-                  Select Rooms ({selectedCottageIds.length} selected)
-                </label>
-                <span className="font-mono-label text-[10px] text-secondary">
-                  Tap to select multiple
+            {/* Package Switcher Pills */}
+            {packages.length <= 3 ? (
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-warm-khadi-ivory border border-earthy-teak/12">
+                {packages.map((pkg) => {
+                  const active = pkg.id === packageId;
+                  return (
+                    <button
+                      key={pkg.id}
+                      type="button"
+                      onClick={() => handlePackageChange(pkg.id)}
+                      className={`py-2.5 px-3 rounded-lg text-left transition-all cursor-pointer ${
+                        active
+                          ? "bg-starlit-banyan-night text-warm-khadi-ivory shadow-2xs"
+                          : "text-earthy-teak hover:text-roasted-tamarind"
+                      }`}
+                    >
+                      <div className="text-[13px] font-semibold leading-tight truncate">
+                        {pkg.name}
+                      </div>
+                      <div
+                        className={`font-mono-label text-[10px] mt-0.5 truncate ${
+                          active ? "text-marigold-dusk" : "text-earthy-teak/75"
+                        }`}
+                      >
+                        {pkg.subtitle}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="relative">
+                <select
+                  value={packageId}
+                  onChange={(e) => handlePackageChange(e.target.value as PackageId)}
+                  className="w-full h-11 pl-3 pr-9 appearance-none bg-white rounded-lg border border-earthy-teak/20 text-[14px] font-medium text-roasted-tamarind focus:border-roasted-tamarind outline-none cursor-pointer"
+                >
+                  {packages.map((pkg) => (
+                    <option key={pkg.id} value={pkg.id}>
+                      {pkg.name}
+                    </option>
+                  ))}
+                </select>
+                <span className="material-symbols-outlined text-[18px] text-earthy-teak pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+                  expand_more
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-1.5">
+            )}
+
+            {/* Check-in & Check-out Dates + Timings */}
+            <div className="space-y-3">
+              {/* Row 1: Check-in / Visit Date + Time */}
+              <div>
+                <label className="block text-[12px] font-medium text-earthy-teak mb-1.5">
+                  {packageId === "day"
+                    ? "Visit Date & Arrival Time"
+                    : "Check-in Date & Time"}
+                </label>
+                <div className="grid grid-cols-12 gap-2">
+                  <div className="relative col-span-7">
+                    <input
+                      type="date"
+                      value={checkIn}
+                      onChange={(e) => handleCheckInChange(e.target.value)}
+                      className="date-input-clean w-full min-w-0 h-11 pl-3 pr-9 appearance-none bg-white rounded-lg border border-earthy-teak/20 font-mono-label text-[13px] text-roasted-tamarind focus:border-roasted-tamarind outline-none"
+                    />
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      aria-label="Pick check-in date"
+                      onClick={(e) => {
+                        const input = e.currentTarget
+                          .previousElementSibling as HTMLInputElement | null;
+                        input?.focus();
+                        input?.showPicker?.();
+                      }}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-earthy-teak hover:text-roasted-tamarind cursor-pointer flex items-center"
+                    >
+                      <span className="material-symbols-outlined text-[17px]">
+                        calendar_today
+                      </span>
+                    </button>
+                  </div>
+                  <div className="col-span-5">
+                    <input
+                      type="time"
+                      aria-label={
+                        packageId === "day" ? "Arrival time" : "Check-in time"
+                      }
+                      value={checkInTime}
+                      onChange={(e) => setCheckInTime(e.target.value)}
+                      className="w-full min-w-0 h-11 px-2.5 bg-white rounded-lg border border-earthy-teak/20 font-mono-label text-[13px] text-roasted-tamarind focus:border-roasted-tamarind outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 2: Check-out Date + Time (or Departure Time for Day Picnic) */}
+              {packageId === "day" ? (
+                <div>
+                  <label className="block text-[12px] font-medium text-earthy-teak mb-1.5">
+                    Day Picnic Exit Time
+                  </label>
+                  <div className="grid grid-cols-12 gap-2">
+                    <div className="col-span-7 h-11 px-3 rounded-lg border border-earthy-teak/12 bg-warm-khadi-ivory/70 flex items-center text-[12.5px] text-earthy-teak">
+                      Same-Day Return
+                    </div>
+                    <div className="col-span-5">
+                      <input
+                        type="time"
+                        aria-label="Day picnic exit time"
+                        value={checkOutTime}
+                        onChange={(e) => setCheckOutTime(e.target.value)}
+                        className="w-full min-w-0 h-11 px-2.5 bg-white rounded-lg border border-earthy-teak/20 font-mono-label text-[13px] text-roasted-tamarind focus:border-roasted-tamarind outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-[12px] font-medium text-earthy-teak">
+                      Check-out Date &amp; Time
+                    </label>
+                    <span className="font-mono-label text-[11px] font-semibold text-paddy-olive">
+                      {nights} {nights === 1 ? "Night" : "Nights"}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-12 gap-2">
+                    <div className="relative col-span-7">
+                      <input
+                        type="date"
+                        value={checkOut}
+                        min={addDaysLocal(checkIn, 1)}
+                        onChange={(e) => handleCheckOutChange(e.target.value)}
+                        className="date-input-clean w-full min-w-0 h-11 pl-3 pr-9 appearance-none bg-white rounded-lg border border-earthy-teak/20 font-mono-label text-[13px] text-roasted-tamarind focus:border-roasted-tamarind outline-none"
+                      />
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        aria-label="Pick check-out date"
+                        onClick={(e) => {
+                          const input = e.currentTarget
+                            .previousElementSibling as HTMLInputElement | null;
+                          input?.focus();
+                          input?.showPicker?.();
+                        }}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-earthy-teak hover:text-roasted-tamarind cursor-pointer flex items-center"
+                      >
+                        <span className="material-symbols-outlined text-[17px]">
+                          calendar_today
+                        </span>
+                      </button>
+                    </div>
+                    <div className="col-span-5">
+                      <input
+                        type="time"
+                        aria-label="Check-out time"
+                        value={checkOutTime}
+                        onChange={(e) => setCheckOutTime(e.target.value)}
+                        className="w-full min-w-0 h-11 px-2.5 bg-white rounded-lg border border-earthy-teak/20 font-mono-label text-[13px] text-roasted-tamarind focus:border-roasted-tamarind outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 4-Room Allotment Grid (Optional for Day Picnic) */}
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <label className="text-[12px] font-medium text-earthy-teak">
+                  {packageId === "day"
+                    ? `Rooms (Optional · ${
+                        selectedCottageIds.length === 0
+                          ? "No Room"
+                          : `${selectedCottageIds.length} selected`
+                      })`
+                    : `Assign Rooms (${selectedCottageIds.length} selected)`}
+                </label>
+
+                {packageId === "day" ? (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCottageIds([])}
+                    className={`px-2.5 py-1 rounded-md font-mono-label text-[10.5px] font-semibold border transition-colors cursor-pointer ${
+                      selectedCottageIds.length === 0
+                        ? "bg-starlit-banyan-night text-warm-khadi-ivory border-starlit-banyan-night"
+                        : "bg-warm-khadi-ivory text-earthy-teak border-earthy-teak/20 hover:text-roasted-tamarind"
+                    }`}
+                  >
+                    No Room (Day Pass)
+                  </button>
+                ) : (
+                  totalGuests > selectedCottages.length * 4 && (
+                    <span className="font-mono-label text-[10px] text-sunset-terracotta font-medium">
+                      Suggest {recommendedRooms} rooms ({totalGuests} guests)
+                    </span>
+                  )
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
                 {cottages.map((c) => {
                   const selected = selectedCottageIds.includes(c.id);
                   const isOcc = dateOccupiedIds.has(c.id);
@@ -439,308 +728,376 @@ export default function BookingDrawer({
                       type="button"
                       disabled={blocked}
                       onClick={() => toggleCottage(c.id)}
-                      className={`p-2 rounded-lg border text-left transition-colors flex items-center justify-between gap-1.5 ${
+                      className={`min-h-[48px] px-3 py-2 rounded-xl border text-left transition-colors flex items-center justify-between gap-2 ${
                         selected
                           ? "bg-starlit-banyan-night text-warm-khadi-ivory border-starlit-banyan-night cursor-pointer"
                           : blocked
                           ? "bg-stone-100 border-stone-200 text-stone-400 cursor-not-allowed opacity-70"
-                          : "bg-white border-surface-container-high text-on-surface hover:border-outline cursor-pointer"
+                          : "bg-warm-khadi-ivory/50 border-earthy-teak/18 text-roasted-tamarind hover:border-earthy-teak/45 cursor-pointer"
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="text-[11px] font-semibold truncate">
+                        <div className="text-[13px] font-semibold leading-tight truncate">
                           {c.name.split(":")[0]}
                         </div>
                         <div
-                          className={`font-mono-label text-[9px] truncate ${
+                          className={`font-mono-label text-[10px] mt-0.5 flex items-center gap-1 ${
                             selected
                               ? "text-marigold-dusk"
                               : isOcc
-                              ? "text-amber-700"
+                              ? "text-stone-400"
                               : "text-paddy-olive"
                           }`}
                         >
-                          {c.isAC ? "AC" : "Non-AC"} ·{" "}
-                          {isOcc ? "Occupied" : "Vacant"}
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              selected
+                                ? "bg-marigold-dusk"
+                                : isOcc
+                                ? "bg-stone-400"
+                                : "bg-paddy-olive"
+                            }`}
+                          />
+                          <span>
+                            {c.isAC ? "AC" : "Non-AC"} ·{" "}
+                            {isOcc ? "Occupied" : "Vacant"}
+                          </span>
                         </div>
                       </div>
-                      <span className="material-symbols-outlined text-[16px] shrink-0">
+                      <span className="material-symbols-outlined text-[18px] shrink-0">
                         {selected
-                          ? "check_box"
+                          ? "check_circle"
                           : blocked
                           ? "block"
-                          : "check_box_outline_blank"}
+                          : "radio_button_unchecked"}
                       </span>
                     </button>
                   );
                 })}
               </div>
-              {selectedCottageIds.length === 0 && (
-                <p className="text-[11px] text-error font-medium mt-1.5">
-                  All rooms are occupied on the selected dates. Choose another date.
+
+              {packageId !== "day" && selectedCottageIds.length === 0 && (
+                <p className="text-[12px] text-error font-medium mt-2">
+                  All 4 rooms are occupied on these dates. Choose another date.
                 </p>
               )}
             </div>
+          </section>
 
-            {/* Dates */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3.5">
-              <div className="min-w-0">
-                <label className="block font-mono-label text-[11px] text-on-surface-variant mb-1 truncate">
-                  Check-in
-                </label>
-                <div className="relative">
-                  <input
-                    type="date"
-                    value={checkIn}
-                    onChange={(e) => setCheckIn(e.target.value)}
-                    className="date-input-clean w-full min-w-0 max-w-full h-10 pl-3 pr-9 appearance-none bg-surface-container-lowest rounded-lg border border-surface-container-high font-mono-label text-[13px] text-roasted-tamarind"
-                  />
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    aria-label="Open check-in calendar"
-                    onClick={(e) => {
-                      const input = e.currentTarget
-                        .previousElementSibling as HTMLInputElement | null;
-                      input?.focus();
-                      input?.showPicker?.();
-                    }}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-earthy-teak hover:text-roasted-tamarind cursor-pointer flex items-center"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">
-                      calendar_today
-                    </span>
-                  </button>
-                </div>
-              </div>
-              <div className="min-w-0">
-                <label className="block font-mono-label text-[11px] text-on-surface-variant mb-1 truncate">
-                  Check-out ({nights} {nights === 1 ? "Night" : "Nights"})
-                </label>
-                <div className="relative">
-                  <input
-                    type="date"
-                    value={checkOut}
-                    disabled={packageId === "day"}
-                    onChange={(e) => setCheckOut(e.target.value)}
-                    className="date-input-clean w-full min-w-0 max-w-full h-10 pl-3 pr-9 appearance-none bg-surface-container-lowest rounded-lg border border-surface-container-high font-mono-label text-[13px] text-roasted-tamarind disabled:opacity-50"
-                  />
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    disabled={packageId === "day"}
-                    aria-label="Open check-out calendar"
-                    onClick={(e) => {
-                      const input = e.currentTarget
-                        .previousElementSibling as HTMLInputElement | null;
-                      input?.focus();
-                      input?.showPicker?.();
-                    }}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-earthy-teak hover:text-roasted-tamarind cursor-pointer flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">
-                      calendar_today
-                    </span>
-                  </button>
-                </div>
-              </div>
+          {/* Section 2: Guest Contact */}
+          <section className="bg-white rounded-xl border border-earthy-teak/15 p-3.5 sm:p-4 space-y-3">
+            <span className="block text-[12px] font-semibold uppercase tracking-[0.06em] text-earthy-teak">
+              2. Guest Contact
+            </span>
+
+            <div>
+              <label className="block text-[12px] font-medium text-earthy-teak mb-1">
+                Guest Full Name *
+              </label>
+              <input
+                required
+                type="text"
+                value={guestName}
+                onChange={(e) => setGuestName(e.target.value)}
+                placeholder="e.g. Ananya Deshmukh"
+                className="w-full h-11 px-3 bg-white text-roasted-tamarind text-[14px] rounded-lg border border-earthy-teak/20 focus:border-roasted-tamarind outline-none"
+              />
             </div>
 
-            {/* Adults & Children Steppers */}
-            <div className="grid grid-cols-2 gap-2.5 mb-3.5">
-              <div className="bg-surface-container-low p-2.5 rounded-lg flex items-center justify-between">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[12px] font-medium text-earthy-teak mb-1">
+                  WhatsApp Mobile *
+                </label>
+                <input
+                  required
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 98201 44512"
+                  className="w-full h-11 px-3 bg-white text-roasted-tamarind text-[14px] font-mono-label rounded-lg border border-earthy-teak/20 focus:border-roasted-tamarind outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[12px] font-medium text-earthy-teak mb-1">
+                  City / Origin
+                </label>
+                <input
+                  type="text"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="Mumbai"
+                  className="w-full h-11 px-3 bg-white text-roasted-tamarind text-[14px] rounded-lg border border-earthy-teak/20 focus:border-roasted-tamarind outline-none"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Section 3: Guests & Meal Split (Grouped Card, Tactile 40px Steppers) */}
+          <section className="bg-white rounded-xl border border-earthy-teak/15 overflow-hidden">
+            <div className="px-3.5 py-3 sm:px-4 bg-warm-khadi-ivory/50 border-b border-earthy-teak/12 flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-earthy-teak">
+                3. Guests &amp; Chulha Meals
+              </span>
+              <span className="font-mono-label text-[11px] font-semibold text-paddy-olive">
+                {totalGuests} {totalGuests === 1 ? "Guest" : "Guests"} ·{" "}
+                {mealLabel}
+              </span>
+            </div>
+
+            <div className="divide-y divide-earthy-teak/10">
+              {/* Adults Row */}
+              <div className="px-3.5 py-3 sm:px-4 flex items-center justify-between gap-3">
                 <div>
-                  <span className="font-mono-label text-[10px] text-secondary uppercase block">
+                  <div className="text-[14px] font-medium text-roasted-tamarind">
                     Adults
-                  </span>
-                  <span className="text-[11px] text-on-surface-variant">
-                    12+ yrs
-                  </span>
+                  </div>
+                  <div className="text-[11.5px] text-earthy-teak">
+                    12+ years
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2.5">
                   <button
                     type="button"
-                    onClick={() => setAdults((a) => Math.max(1, a - 1))}
-                    className="w-7 h-7 rounded bg-white flex items-center justify-center hover:bg-surface-container cursor-pointer font-semibold"
+                    aria-label="Decrease adults"
+                    onClick={() =>
+                      updateHeadcount(Math.max(1, adults - 1), children)
+                    }
+                    className="w-10 h-10 rounded-lg border border-earthy-teak/20 bg-warm-khadi-ivory/60 hover:bg-sandstone-courtyard flex items-center justify-center text-[17px] font-semibold cursor-pointer"
                   >
                     -
                   </button>
-                  <span className="font-mono-label text-[13px] font-semibold w-5 text-center">
+                  <span className="font-mono-label text-[15px] font-semibold w-7 text-center tabular-nums">
                     {adults}
                   </span>
                   <button
                     type="button"
-                    onClick={() => setAdults((a) => Math.min(50, a + 1))}
-                    className="w-7 h-7 rounded bg-white flex items-center justify-center hover:bg-surface-container cursor-pointer font-semibold"
+                    aria-label="Increase adults"
+                    onClick={() =>
+                      updateHeadcount(Math.min(50, adults + 1), children)
+                    }
+                    className="w-10 h-10 rounded-lg border border-earthy-teak/20 bg-warm-khadi-ivory/60 hover:bg-sandstone-courtyard flex items-center justify-center text-[17px] font-semibold cursor-pointer"
                   >
                     +
                   </button>
                 </div>
               </div>
 
-              <div className="bg-surface-container-low p-2.5 rounded-lg flex items-center justify-between">
+              {/* Children Row */}
+              <div className="px-3.5 py-3 sm:px-4 flex items-center justify-between gap-3">
                 <div>
-                  <span className="font-mono-label text-[10px] text-secondary uppercase block">
+                  <div className="text-[14px] font-medium text-roasted-tamarind">
                     Children
-                  </span>
-                  <span className="text-[11px] text-on-surface-variant">
-                    5–11 yrs
-                  </span>
+                  </div>
+                  <div className="text-[11.5px] text-earthy-teak">
+                    5 to 11 years
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2.5">
                   <button
                     type="button"
-                    onClick={() => setChildren((c) => Math.max(0, c - 1))}
-                    className="w-7 h-7 rounded bg-white flex items-center justify-center hover:bg-surface-container cursor-pointer font-semibold"
+                    aria-label="Decrease children"
+                    onClick={() =>
+                      updateHeadcount(adults, Math.max(0, children - 1))
+                    }
+                    className="w-10 h-10 rounded-lg border border-earthy-teak/20 bg-warm-khadi-ivory/60 hover:bg-sandstone-courtyard flex items-center justify-center text-[17px] font-semibold cursor-pointer"
                   >
                     -
                   </button>
-                  <span className="font-mono-label text-[13px] font-semibold w-5 text-center">
+                  <span className="font-mono-label text-[15px] font-semibold w-7 text-center tabular-nums">
                     {children}
                   </span>
                   <button
                     type="button"
-                    onClick={() => setChildren((c) => Math.min(30, c + 1))}
-                    className="w-7 h-7 rounded bg-white flex items-center justify-center hover:bg-surface-container cursor-pointer font-semibold"
+                    aria-label="Increase children"
+                    onClick={() =>
+                      updateHeadcount(adults, Math.min(30, children + 1))
+                    }
+                    className="w-10 h-10 rounded-lg border border-earthy-teak/20 bg-warm-khadi-ivory/60 hover:bg-sandstone-courtyard flex items-center justify-center text-[17px] font-semibold cursor-pointer"
                   >
                     +
                   </button>
                 </div>
               </div>
-            </div>
 
-            {/* Veg & Non-Veg Split Steppers */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="font-mono-label text-[11px] text-on-surface-variant">
-                  Chulha Meal Split (Veg / Non-Veg)
-                </label>
-                <span className="font-mono-label text-[10px] text-paddy-olive font-semibold">
-                  {mealLabel}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="bg-emerald-50/70 border border-emerald-200 p-2.5 rounded-lg flex items-center justify-between">
-                  <span className="font-mono-label text-[11px] text-emerald-900 uppercase font-semibold">
-                    Veg
+              {/* Meal Split Row with 1-Tap Presets */}
+              <div className="px-3.5 py-3.5 sm:px-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-medium text-roasted-tamarind">
+                    Meal Plates Split
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="inline-flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setVegCount((v) => Math.max(0, v - 1))}
-                      className="w-7 h-7 rounded bg-white flex items-center justify-center cursor-pointer font-semibold"
+                      onClick={() => {
+                        setVegCount(totalGuests);
+                        setNonVegCount(0);
+                      }}
+                      className={`px-2.5 py-1 rounded-md font-mono-label text-[10.5px] font-semibold border transition-colors cursor-pointer ${
+                        vegCount === totalGuests && nonVegCount === 0
+                          ? "bg-paddy-olive text-white border-paddy-olive"
+                          : "bg-warm-khadi-ivory text-earthy-teak border-earthy-teak/20 hover:text-roasted-tamarind"
+                      }`}
                     >
-                      -
+                      All Veg
                     </button>
-                    <span className="font-mono-label text-[13px] font-semibold w-5 text-center">
-                      {vegCount}
-                    </span>
                     <button
                       type="button"
-                      onClick={() => setVegCount((v) => Math.min(60, v + 1))}
-                      className="w-7 h-7 rounded bg-white flex items-center justify-center cursor-pointer font-semibold"
+                      onClick={() => {
+                        setVegCount(0);
+                        setNonVegCount(totalGuests);
+                      }}
+                      className={`px-2.5 py-1 rounded-md font-mono-label text-[10.5px] font-semibold border transition-colors cursor-pointer ${
+                        nonVegCount === totalGuests && vegCount === 0
+                          ? "bg-sunset-terracotta text-white border-sunset-terracotta"
+                          : "bg-warm-khadi-ivory text-earthy-teak border-earthy-teak/20 hover:text-roasted-tamarind"
+                      }`}
                     >
-                      +
+                      All Non-Veg
                     </button>
                   </div>
                 </div>
 
-                <div className="bg-amber-50/70 border border-amber-200 p-2.5 rounded-lg flex items-center justify-between">
-                  <span className="font-mono-label text-[11px] text-amber-900 uppercase font-semibold">
-                    Non-Veg
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setNonVegCount((n) => Math.max(0, n - 1))}
-                      className="w-7 h-7 rounded bg-white flex items-center justify-center cursor-pointer font-semibold"
-                    >
-                      -
-                    </button>
-                    <span className="font-mono-label text-[13px] font-semibold w-5 text-center">
-                      {nonVegCount}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setNonVegCount((n) => Math.min(60, n + 1))}
-                      className="w-7 h-7 rounded bg-white flex items-center justify-center cursor-pointer font-semibold"
-                    >
-                      +
-                    </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="rounded-xl border border-earthy-teak/15 bg-warm-khadi-ivory/45 px-3 py-2 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-paddy-olive" />
+                      <span className="text-[13px] font-medium text-roasted-tamarind">
+                        Veg
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label="Decrease veg count"
+                        onClick={() => setVegCount((v) => Math.max(0, v - 1))}
+                        className="w-9 h-9 rounded-lg border border-earthy-teak/20 bg-white flex items-center justify-center font-semibold cursor-pointer"
+                      >
+                        -
+                      </button>
+                      <span className="font-mono-label text-[14px] font-semibold w-6 text-center tabular-nums">
+                        {vegCount}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Increase veg count"
+                        onClick={() => setVegCount((v) => Math.min(60, v + 1))}
+                        className="w-9 h-9 rounded-lg border border-earthy-teak/20 bg-white flex items-center justify-center font-semibold cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-earthy-teak/15 bg-warm-khadi-ivory/45 px-3 py-2 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-sunset-terracotta" />
+                      <span className="text-[13px] font-medium text-roasted-tamarind">
+                        Non-Veg
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label="Decrease non-veg count"
+                        onClick={() =>
+                          setNonVegCount((n) => Math.max(0, n - 1))
+                        }
+                        className="w-9 h-9 rounded-lg border border-earthy-teak/20 bg-white flex items-center justify-center font-semibold cursor-pointer"
+                      >
+                        -
+                      </button>
+                      <span className="font-mono-label text-[14px] font-semibold w-6 text-center tabular-nums">
+                        {nonVegCount}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Increase non-veg count"
+                        onClick={() =>
+                          setNonVegCount((n) => Math.min(60, n + 1))
+                        }
+                        className="w-9 h-9 rounded-lg border border-earthy-teak/20 bg-white flex items-center justify-center font-semibold cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
                 </div>
+
+                {/* Optional Dietary / Special Request Note */}
+                {!showNoteInput ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowNoteInput(true)}
+                    className="inline-flex items-center gap-1 text-[12px] font-medium text-sunset-terracotta hover:underline cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">
+                      add
+                    </span>
+                    <span>Add kitchen / special request note</span>
+                  </button>
+                ) : (
+                  <div>
+                    <label className="block text-[11.5px] font-medium text-earthy-teak mb-1">
+                      Kitchen / Guest Note
+                    </label>
+                    <input
+                      type="text"
+                      value={dietaryNotes}
+                      onChange={(e) => setDietaryNotes(e.target.value)}
+                      placeholder="e.g. Jain food for 1 guest, Boisar 12:30 PM pickup"
+                      className="w-full h-10 px-3 bg-white text-roasted-tamarind text-[13px] rounded-lg border border-earthy-teak/20 focus:border-roasted-tamarind outline-none"
+                    />
+                  </div>
+                )}
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* 3. ID Verification */}
-          <div className="pt-4 border-t border-surface-container-high">
-            <div className="flex items-center gap-1.5 font-mono-label text-[11px] uppercase tracking-wider text-secondary font-semibold mb-2.5">
-              <span className="material-symbols-outlined text-[15px]">
-                badge
-              </span>
-              <span>3. ID Verification</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block font-mono-label text-[11px] text-on-surface-variant mb-1">
-                  ID Type
-                </label>
-                <select
-                  value={idType}
-                  onChange={(e) => setIdType(e.target.value)}
-                  className="w-full px-3 py-2 bg-surface-container-lowest rounded-lg border border-surface-container-high text-[13px] text-on-surface focus:border-primary outline-none"
-                >
-                  <option value="Aadhaar Card">Aadhaar Card</option>
-                  <option value="PAN Card">PAN Card</option>
-                  <option value="Driving License">Driving License</option>
-                  <option value="Passport">Passport</option>
-                  <option value="Voter ID">Voter ID</option>
-                </select>
-              </div>
-              <div>
-                <label className="block font-mono-label text-[11px] text-on-surface-variant mb-1">
-                  ID Number
-                </label>
-                <input
-                  type="text"
-                  value={idNumber}
-                  onChange={(e) => setIdNumber(e.target.value)}
-                  placeholder="XXXX-XXXX-1234"
-                  className="w-full px-3 py-2 bg-surface-container-lowest rounded-lg border border-surface-container-high text-[13px] font-mono-label text-on-surface focus:border-primary outline-none"
-                />
-              </div>
-            </div>
-
-            <label className="flex items-center gap-2 mt-3 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={idVerified}
-                onChange={(e) => setIdVerified(e.target.checked)}
-                className="w-4 h-4 rounded accent-primary"
-              />
-              <span className="text-[12px] text-on-surface">
-                Original ID physically verified at check-in
-              </span>
-            </label>
-          </div>
-
-          {/* 4. Payment & Status */}
-          <div className="pt-4 border-t border-surface-container-high bg-surface-container-low -mx-4 sm:-mx-5 p-4 sm:p-5">
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-mono-label text-[11px] uppercase tracking-wider text-secondary font-semibold">
+          {/* Section 4: Payment & Booking Status */}
+          <section className="bg-white rounded-xl border border-earthy-teak/15 p-3.5 sm:p-4 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-earthy-teak">
                 4. Payment &amp; Status
               </span>
-              <span className="font-mono-label text-[13px] font-bold text-on-surface">
-                Total: ₹{totalAmount.toLocaleString("en-IN")}
-              </span>
+              {customTotalAmount !== null ? (
+                <button
+                  type="button"
+                  onClick={() => setCustomTotalAmount(null)}
+                  className="font-mono-label text-[11px] font-semibold text-sunset-terracotta hover:underline cursor-pointer"
+                >
+                  Rate ₹{calculatedTotal.toLocaleString("en-IN")} · Reset
+                </button>
+              ) : (
+                <span className="font-mono-label text-[11px] text-earthy-teak tabular-nums">
+                  Auto Rate: ₹{calculatedTotal.toLocaleString("en-IN")}
+                </span>
+              )}
             </div>
 
-            <div className="mt-2 grid grid-cols-12 gap-2 bg-surface-container-lowest p-2.5 rounded-lg">
-              <div className="col-span-4">
-                <label className="block font-mono-label text-[10px] text-secondary uppercase mb-0.5">
-                  Paid (₹)
+            {/* Editable Final Amount & Advance Paid */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[12px] font-medium text-earthy-teak mb-1">
+                  Final Amount (₹)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={totalAmount}
+                  onChange={(e) => {
+                    const nextVal = Math.max(0, Number(e.target.value) || 0);
+                    setCustomTotalAmount(
+                      nextVal === calculatedTotal ? null : nextVal
+                    );
+                  }}
+                  className="w-full h-11 px-3 bg-white rounded-lg border border-earthy-teak/25 font-mono-label text-[14px] font-bold text-roasted-tamarind focus:border-sunset-terracotta outline-none tabular-nums"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-medium text-earthy-teak mb-1">
+                  Advance Paid (₹)
                 </label>
                 <input
                   type="number"
@@ -748,56 +1105,199 @@ export default function BookingDrawer({
                   max={totalAmount}
                   value={paidAmount}
                   onChange={(e) => setPaidAmount(Number(e.target.value) || 0)}
-                  className="w-full font-mono-label text-[12px] font-semibold text-on-surface bg-transparent outline-none"
+                  className="w-full h-11 px-3 bg-white rounded-lg border border-earthy-teak/20 font-mono-label text-[14px] font-semibold text-roasted-tamarind focus:border-roasted-tamarind outline-none tabular-nums"
                 />
               </div>
-              <div className="col-span-4">
-                <label className="block font-mono-label text-[10px] text-secondary uppercase mb-0.5">
-                  Status
-                </label>
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as BookingStatus)}
-                  className="w-full text-[11px] font-mono-label bg-surface-container-high px-1.5 py-1 rounded outline-none"
-                >
-                  <option value="Confirmed">Confirmed</option>
-                  <option value="Checked-In">Checked-In</option>
-                  <option value="Due Today">Due Today</option>
-                  <option value="Pending">Pending</option>
-                  <option value="Checked-Out">Checked-Out</option>
-                  <option value="Void">Void</option>
-                </select>
-              </div>
-              <div className="col-span-4">
-                <label className="block font-mono-label text-[10px] text-secondary uppercase mb-0.5">
+            </div>
+
+            {/* 1-Tap Payment Presets */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPaidAmount(0)}
+                className={`px-3 py-1.5 rounded-lg font-mono-label text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  paidAmount === 0
+                    ? "bg-starlit-banyan-night text-warm-khadi-ivory border-starlit-banyan-night"
+                    : "bg-warm-khadi-ivory/60 text-earthy-teak border-earthy-teak/20 hover:text-roasted-tamarind"
+                }`}
+              >
+                Unpaid (₹0)
+              </button>
+              <button
+                type="button"
+                onClick={() => setPaidAmount(Math.round(totalAmount / 2))}
+                className={`px-3 py-1.5 rounded-lg font-mono-label text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  paidAmount > 0 && paidAmount < totalAmount
+                    ? "bg-starlit-banyan-night text-warm-khadi-ivory border-starlit-banyan-night"
+                    : "bg-warm-khadi-ivory/60 text-earthy-teak border-earthy-teak/20 hover:text-roasted-tamarind"
+                }`}
+              >
+                50% Advance (₹
+                {Math.round(totalAmount / 2).toLocaleString("en-IN")})
+              </button>
+              <button
+                type="button"
+                onClick={() => setPaidAmount(totalAmount)}
+                className={`px-3 py-1.5 rounded-lg font-mono-label text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  paidAmount >= totalAmount && totalAmount > 0
+                    ? "bg-paddy-olive text-white border-paddy-olive"
+                    : "bg-warm-khadi-ivory/60 text-earthy-teak border-earthy-teak/20 hover:text-roasted-tamarind"
+                }`}
+              >
+                Full Paid (₹{totalAmount.toLocaleString("en-IN")})
+              </button>
+            </div>
+
+            {/* Method & Status */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[12px] font-medium text-earthy-teak mb-1">
                   Method
                 </label>
-                <select
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="w-full text-[11px] font-mono-label bg-surface-container-high px-1.5 py-1 rounded outline-none"
-                >
-                  <option value="UPI / GPay">UPI</option>
-                  <option value="Cash">Cash</option>
-                  <option value="Prepaid Card">Card</option>
-                  <option value="Bank Transfer">NEFT</option>
-                </select>
+                <div className="relative">
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    className="w-full h-11 pl-3 pr-9 appearance-none bg-white rounded-lg border border-earthy-teak/20 text-[13px] font-medium text-roasted-tamarind focus:border-roasted-tamarind outline-none cursor-pointer"
+                  >
+                    {PAYMENT_METHODS.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="material-symbols-outlined text-[18px] text-earthy-teak pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+                    expand_more
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[12px] font-medium text-earthy-teak mb-1">
+                  Booking Status
+                </label>
+                <div className="relative">
+                  <select
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as BookingStatus)}
+                    className="w-full h-11 pl-3 pr-9 appearance-none bg-white rounded-lg border border-earthy-teak/20 text-[13px] font-medium text-roasted-tamarind focus:border-roasted-tamarind outline-none cursor-pointer"
+                  >
+                    {STATUS_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="material-symbols-outlined text-[18px] text-earthy-teak pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+                    expand_more
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div className="mt-2.5 flex items-center justify-between p-2.5 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed-variant">
-              <span className="font-mono-label text-[11px] font-semibold">
-                Balance Due
+            {/* Balance Summary Bar */}
+            <div className="pt-2.5 border-t border-earthy-teak/12 flex items-center justify-between">
+              <span className="text-[12.5px] font-medium text-earthy-teak">
+                {balanceAmount === 0 ? "Payment Status" : "Balance Due at Desk"}
               </span>
-              <span className="font-mono-label text-[14px] font-bold">
-                ₹{balanceAmount.toLocaleString("en-IN")}
+              <span
+                className={`font-mono-label text-[15px] font-bold tabular-nums ${
+                  balanceAmount === 0
+                    ? "text-paddy-olive"
+                    : "text-sunset-terracotta"
+                }`}
+              >
+                {balanceAmount === 0
+                  ? "Settled (₹0)"
+                  : `₹${balanceAmount.toLocaleString("en-IN")}`}
               </span>
             </div>
-          </div>
+          </section>
+
+          {/* Section 5: Optional ID Verification (Collapsible on New Booking) */}
+          <section className="bg-white rounded-xl border border-earthy-teak/15 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowIdSection((prev) => !prev)}
+              aria-expanded={showIdSection}
+              className="w-full px-3.5 py-3 sm:px-4 flex items-center justify-between gap-2 text-left hover:bg-warm-khadi-ivory/40 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="material-symbols-outlined text-[18px] text-earthy-teak">
+                  badge
+                </span>
+                <span className="text-[13px] font-medium text-roasted-tamarind truncate">
+                  ID Verification
+                </span>
+                <span className="font-mono-label text-[10.5px] text-earthy-teak">
+                  {idVerified ? "· Verified" : idNumber ? "· Added" : "· Optional"}
+                </span>
+              </div>
+              <span
+                className={`material-symbols-outlined text-[19px] text-earthy-teak transition-transform duration-200 ${
+                  showIdSection ? "rotate-180" : ""
+                }`}
+              >
+                expand_more
+              </span>
+            </button>
+
+            {showIdSection && (
+              <div className="px-3.5 pb-4 pt-1 sm:px-4 space-y-3 border-t border-earthy-teak/10">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                  <div>
+                    <label className="block text-[12px] font-medium text-earthy-teak mb-1">
+                      ID Type
+                    </label>
+                    <div className="relative">
+                      <select
+                        value={idType}
+                        onChange={(e) => setIdType(e.target.value)}
+                        className="w-full h-11 pl-3 pr-9 appearance-none bg-white rounded-lg border border-earthy-teak/20 text-[13px] text-roasted-tamarind focus:border-roasted-tamarind outline-none cursor-pointer"
+                      >
+                        {ID_TYPES.map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="material-symbols-outlined text-[18px] text-earthy-teak pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+                        expand_more
+                      </span>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-medium text-earthy-teak mb-1">
+                      ID Number
+                    </label>
+                    <input
+                      type="text"
+                      value={idNumber}
+                      onChange={(e) => setIdNumber(e.target.value)}
+                      placeholder="XXXX-XXXX-1234"
+                      className="w-full h-11 px-3 bg-white rounded-lg border border-earthy-teak/20 text-[13px] font-mono-label text-roasted-tamarind focus:border-roasted-tamarind outline-none"
+                    />
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={idVerified}
+                    onChange={(e) => setIdVerified(e.target.checked)}
+                    className="w-4 h-4 rounded accent-sunset-terracotta"
+                  />
+                  <span className="text-[13px] text-roasted-tamarind">
+                    Original ID physically verified at check-in
+                  </span>
+                </label>
+              </div>
+            )}
+          </section>
         </div>
 
-        {/* Sticky Footer */}
-        <div className="p-3.5 sm:p-4 bg-surface-container-lowest border-t border-surface-container-high flex flex-wrap items-center justify-between gap-2">
+        {/* Sticky Thumb-Friendly Footer */}
+        <div className="px-4 py-3 sm:px-6 sm:py-4 bg-white border-t border-earthy-teak/15 flex items-center justify-between gap-2.5 shrink-0">
           <div className="flex items-center gap-2">
             {booking && onDeleted ? (
               confirmDelete ? (
@@ -809,7 +1309,7 @@ export default function BookingDrawer({
                       onClose();
                     }
                   }}
-                  className="px-3 py-2 rounded-lg bg-error text-white text-[12px] font-semibold cursor-pointer"
+                  className="h-11 px-3.5 rounded-lg bg-error text-white text-[12.5px] font-semibold cursor-pointer"
                 >
                   Confirm Delete
                 </button>
@@ -817,7 +1317,7 @@ export default function BookingDrawer({
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(true)}
-                  className="px-3 py-2 rounded-lg text-error hover:bg-error/10 text-[12px] font-medium cursor-pointer"
+                  className="h-11 px-3 rounded-lg text-error hover:bg-error/10 text-[12.5px] font-medium cursor-pointer"
                 >
                   Delete
                 </button>
@@ -826,7 +1326,7 @@ export default function BookingDrawer({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3 py-2 text-on-surface-variant hover:text-on-surface text-[12px] rounded hover:bg-surface-container cursor-pointer"
+                className="h-11 px-3.5 text-earthy-teak hover:text-roasted-tamarind text-[13px] font-medium rounded-lg hover:bg-sandstone-courtyard/50 cursor-pointer"
               >
                 Cancel
               </button>
@@ -837,28 +1337,32 @@ export default function BookingDrawer({
                 href={buildBookingReminderUrl(booking)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-paddy-olive/15 text-paddy-olive hover:bg-paddy-olive/25 text-[12px] font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg bg-paddy-olive/12 text-paddy-olive hover:bg-paddy-olive/20 text-[12.5px] font-semibold transition-colors"
               >
-                <span className="material-symbols-outlined text-[16px]">
+                <span className="material-symbols-outlined text-[17px]">
                   chat
                 </span>
-                <span>WhatsApp</span>
+                <span className="hidden xs:inline sm:inline">WhatsApp</span>
               </a>
             )}
           </div>
 
           <button
             type="submit"
-            disabled={saving || selectedCottageIds.length === 0}
-            className="flex items-center gap-1.5 bg-primary text-on-primary hover:bg-primary-container px-4 sm:px-5 py-2.5 rounded-lg text-[12px] font-semibold transition-colors shadow-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            disabled={
+              saving || (packageId !== "day" && selectedCottageIds.length === 0)
+            }
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-sunset-terracotta hover:bg-primary text-white text-[13px] font-semibold transition-colors shadow-xs cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
           >
-            <span className="material-symbols-outlined text-[16px]">save</span>
+            <span className="material-symbols-outlined text-[18px]">
+              check_circle
+            </span>
             <span>
               {saving
                 ? "Saving..."
                 : booking
                 ? "Update Booking"
-                : "Save Booking"}
+                : `Save · ₹${totalAmount.toLocaleString("en-IN")}`}
             </span>
           </button>
         </div>

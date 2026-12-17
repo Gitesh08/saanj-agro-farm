@@ -211,7 +211,11 @@ export default function DashboardClient({
     isFullBuyoutOnDate
       ? unitCottages.map((c) => c.id)
       : activeDateBookings.flatMap((b) =>
-          b.cottageIds && b.cottageIds.length > 0 ? b.cottageIds : [b.cottageId]
+          b.cottageIds && b.cottageIds.length > 0
+            ? b.cottageIds
+            : b.cottageId && b.cottageId !== "no-room"
+            ? [b.cottageId]
+            : []
         )
   );
   const roomsBookedCount = unitCottages.filter((c) =>
@@ -575,9 +579,15 @@ export default function DashboardClient({
                       <span>
                         {b.packageName}
                         {b.nights > 0
-                          ? ` (${formatShortDate(b.checkIn)} → ${formatShortDate(
-                              b.checkOut
-                            )})`
+                          ? ` (${formatShortDate(b.checkIn)}${
+                              b.checkInTime ? ` ${b.checkInTime}` : ""
+                            } → ${formatShortDate(b.checkOut)}${
+                              b.checkOutTime ? ` ${b.checkOutTime}` : ""
+                            })`
+                          : b.checkInTime || b.checkOutTime
+                          ? ` (${b.checkInTime || "09:00"}–${
+                              b.checkOutTime || "18:00"
+                            })`
                           : ""}
                       </span>
                       <span className="font-mono-label text-[11px]">

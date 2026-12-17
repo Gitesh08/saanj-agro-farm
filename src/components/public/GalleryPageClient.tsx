@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { readDb } from "@/lib/store";
 import type { GallerySlot } from "@/lib/types";
 import SaanjWordMark from "./SaanjWordMark";
+import CookieNotice from "./CookieNotice";
 
 interface GalleryPageClientProps {
   initialSlots: GallerySlot[];
@@ -208,6 +209,7 @@ export default function GalleryPageClient({
           </div>
         </div>
       )}
+      <CookieNotice />
     </div>
   );
 }

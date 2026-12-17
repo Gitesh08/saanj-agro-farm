@@ -6,8 +6,10 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { readDb } from "@/lib/store";
+import { openCookiePreferences } from "@/lib/consent";
 import type { GallerySlot, PackageRate } from "@/lib/types";
 import AmenitiesSection from "./AmenitiesSection";
+import CookieNotice from "./CookieNotice";
 import EventsSection from "./EventsSection";
 import FaqSection from "./FaqSection";
 import GallerySection from "./GallerySection";
@@ -330,11 +332,11 @@ export default function PublicHomeClient({
         );
       });
 
-      // Location opposing entrance (desktop horizontal, mobile vertical)
+      // Location opposing entrance (avoid scale on iframe parent so Google Maps measures 100% bounds)
       const mm = gsap.matchMedia();
       mm.add("(min-width: 1024px)", () => {
         gsap.from(".location-left", {
-          x: -20,
+          x: -18,
           duration: 0.7,
           ease: "power3.out",
           clearProps: "transform",
@@ -345,9 +347,8 @@ export default function PublicHomeClient({
           },
         });
         gsap.from(".location-right", {
-          x: 20,
-          scale: 0.98,
-          duration: 0.75,
+          x: 18,
+          duration: 0.7,
           ease: "power3.out",
           clearProps: "transform",
           scrollTrigger: {
@@ -877,112 +878,130 @@ export default function PublicHomeClient({
         {/* 10. Palghar Location */}
         <section
           id="location"
-          className="w-full max-w-6xl mx-auto px-6 lg:px-12 pb-20 lg:pb-24"
+          className="w-full max-w-6xl mx-auto px-5 sm:px-6 lg:px-12 pb-16 lg:pb-24"
         >
-          <div className="location-card bg-sandstone-courtyard/80 border border-earthy-teak/15 rounded-xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="location-left lg:col-span-5 flex flex-col gap-4">
+          <div className="location-card bg-sandstone-courtyard/80 border border-earthy-teak/15 rounded-2xl p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-x-10 lg:gap-y-6 items-center">
+            {/* Heading & Intro (1st on mobile, top-left on desktop) */}
+            <div className="location-left order-1 lg:col-span-5 lg:col-start-1 lg:row-start-1 flex flex-col gap-3">
               <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-paddy-olive flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[15px]">
                   location_on
                 </span>
                 <span>Getting Here</span>
               </p>
-              <h2 className="font-editorial text-[32px] sm:text-[38px] leading-[1.15] text-roasted-tamarind font-normal">
+              <h2 className="font-editorial text-[30px] sm:text-[38px] leading-[1.12] text-roasted-tamarind font-normal">
                 Palghar&apos;s Quiet Green Belt
               </h2>
-              <p className="text-[15px] text-earthy-teak">
+              <p className="text-[14.5px] sm:text-[15px] leading-relaxed text-earthy-teak">
                 An easy, scenic 2-hour drive from Mumbai along NH-48, or a
                 12-minute cab from Palghar Railway Station.
               </p>
-              <div className="grid grid-cols-3 border-t border-earthy-teak/15 pt-4 gap-3 text-[12px]">
-                <div className="flex items-start gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-sunset-terracotta mt-0.5">
-                    train
-                  </span>
-                  <div>
-                    <span className="font-mono-label text-[10px] text-earthy-teak block uppercase">
-                      Station
-                    </span>
-                    <span className="font-medium">12 min</span>
-                  </div>
-                </div>
-                <div className="flex items-start gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-sunset-terracotta mt-0.5">
-                    beach_access
-                  </span>
-                  <div>
-                    <span className="font-mono-label text-[10px] text-earthy-teak block uppercase">
-                      Nandgaon
-                    </span>
-                    <span className="font-medium">2 min</span>
-                  </div>
-                </div>
-                <div className="flex items-start gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-sunset-terracotta mt-0.5">
-                    directions_car
-                  </span>
-                  <div>
-                    <span className="font-mono-label text-[10px] text-earthy-teak block uppercase">
-                      Mumbai
-                    </span>
-                    <span className="font-medium">2 hrs</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <a
-                  href={SAANJ_DIRECTIONS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-starlit-banyan-night text-warm-khadi-ivory hover:bg-roasted-tamarind text-[12px] font-semibold uppercase tracking-[0.06em] transition-colors shadow-xs"
-                >
-                  <span className="material-symbols-outlined text-[17px] text-marigold-dusk">
-                    directions
-                  </span>
-                  <span>Get Directions</span>
-                </a>
-              </div>
             </div>
-            <div className="location-right lg:col-span-7 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="font-mono-label text-[10px] uppercase tracking-wider text-earthy-teak">
-                  Saanj Agro Tourism Resort · Nandgaon, Palghar
+
+            {/* Interactive Map Stage (2nd on mobile right under heading, spans right column on desktop) */}
+            <div className="location-right order-2 lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono-label text-[10.5px] uppercase tracking-wider text-earthy-teak truncate">
+                  Nandgaon · Palghar
                 </span>
-                <div className="inline-flex rounded-lg border border-earthy-teak/20 bg-white p-0.5">
+                <div className="inline-flex rounded-lg border border-earthy-teak/20 bg-white p-0.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => setMapView("map")}
-                    className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${mapView === "map"
-                      ? "bg-starlit-banyan-night text-warm-khadi-ivory"
-                      : "text-earthy-teak hover:text-roasted-tamarind"
-                      }`}
+                    className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                      mapView === "map"
+                        ? "bg-starlit-banyan-night text-warm-khadi-ivory"
+                        : "text-earthy-teak hover:text-roasted-tamarind"
+                    }`}
                   >
                     Map
                   </button>
                   <button
                     type="button"
                     onClick={() => setMapView("satellite")}
-                    className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${mapView === "satellite"
-                      ? "bg-starlit-banyan-night text-warm-khadi-ivory"
-                      : "text-earthy-teak hover:text-roasted-tamarind"
-                      }`}
+                    className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                      mapView === "satellite"
+                        ? "bg-starlit-banyan-night text-warm-khadi-ivory"
+                        : "text-earthy-teak hover:text-roasted-tamarind"
+                    }`}
                   >
                     Satellite
                   </button>
                 </div>
               </div>
 
-              <div className="w-full h-72 sm:h-80 rounded-xl border border-earthy-teak/15 overflow-hidden bg-sandstone-courtyard shadow-2xs">
+              <div className="relative w-full h-64 sm:h-80 lg:h-[340px] rounded-xl border border-earthy-teak/15 overflow-hidden bg-sandstone-courtyard shadow-2xs">
                 <iframe
+                  key={mapView}
                   title="Saanj Agro Tourism Resort Location"
-                  src={`https://maps.google.com/maps?q=${SAANJ_LAT},${SAANJ_LNG}&hl=en&z=${mapView === "satellite" ? "18" : "16"
-                    }&t=${mapView === "satellite" ? "k" : "m"}&output=embed`}
-                  className="w-full h-full border-0"
-                  loading="lazy"
+                  src={`https://maps.google.com/maps?q=${SAANJ_LAT},${SAANJ_LNG}&hl=en&z=${
+                    mapView === "satellite" ? "18" : "16"
+                  }&t=${mapView === "satellite" ? "k" : "m"}&output=embed`}
+                  width="100%"
+                  height="100%"
+                  className="absolute inset-0 block w-full h-full border-0"
                   referrerPolicy="no-referrer-when-downgrade"
                   allowFullScreen
                 />
+              </div>
+            </div>
+
+            {/* Distance Ledger & Directions CTA (3rd at bottom on mobile, bottom-left on desktop) */}
+            <div className="location-left order-3 lg:col-span-5 lg:col-start-1 lg:row-start-2 lg:self-start flex flex-col gap-5">
+              <div className="grid grid-cols-3 border-t border-earthy-teak/15 pt-4 gap-3 text-[12px]">
+                <div className="flex items-start gap-1.5">
+                  <span className="material-symbols-outlined text-[16px] text-sunset-terracotta mt-0.5 shrink-0">
+                    train
+                  </span>
+                  <div>
+                    <span className="font-mono-label text-[10px] text-earthy-teak block uppercase">
+                      Station
+                    </span>
+                    <span className="font-semibold text-roasted-tamarind">
+                      12 min
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-start gap-1.5">
+                  <span className="material-symbols-outlined text-[16px] text-sunset-terracotta mt-0.5 shrink-0">
+                    beach_access
+                  </span>
+                  <div>
+                    <span className="font-mono-label text-[10px] text-earthy-teak block uppercase">
+                      Nandgaon
+                    </span>
+                    <span className="font-semibold text-roasted-tamarind">
+                      2 min
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-start gap-1.5">
+                  <span className="material-symbols-outlined text-[16px] text-sunset-terracotta mt-0.5 shrink-0">
+                    directions_car
+                  </span>
+                  <div>
+                    <span className="font-mono-label text-[10px] text-earthy-teak block uppercase">
+                      Mumbai
+                    </span>
+                    <span className="font-semibold text-roasted-tamarind">
+                      2 hrs
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <a
+                  href={SAANJ_DIRECTIONS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-starlit-banyan-night text-warm-khadi-ivory hover:bg-roasted-tamarind text-[12px] font-semibold uppercase tracking-[0.06em] transition-colors shadow-xs"
+                >
+                  <span className="material-symbols-outlined text-[17px] text-marigold-dusk">
+                    directions
+                  </span>
+                  <span>Get Directions</span>
+                </a>
               </div>
             </div>
           </div>
@@ -1189,15 +1208,27 @@ export default function PublicHomeClient({
             <span>
               © 2026 Saanj Agro Tourism Resort, Palghar. All rights reserved.
             </span>
-            <Link
-              href="/admin/login"
-              className="text-warm-khadi-ivory/80 hover:text-marigold-dusk transition-colors font-semibold"
-            >
-              Owner Login →
-            </Link>
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={openCookiePreferences}
+                className="text-warm-khadi-ivory/65 hover:text-warm-khadi-ivory transition-colors cursor-pointer"
+              >
+                Privacy &amp; Cookies
+              </button>
+              <span className="opacity-30">·</span>
+              <Link
+                href="/admin/login"
+                className="text-warm-khadi-ivory/80 hover:text-marigold-dusk transition-colors font-semibold"
+              >
+                Owner Login →
+              </Link>
+            </div>
           </div>
         </div>
       </footer>
+
+      <CookieNotice />
     </div>
   );
 }

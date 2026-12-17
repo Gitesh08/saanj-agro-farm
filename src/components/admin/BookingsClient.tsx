@@ -146,7 +146,11 @@ export default function BookingsClient({
   );
   const occupiedCottageIds = new Set(
     activeStays.flatMap((b) =>
-      b.cottageIds && b.cottageIds.length > 0 ? b.cottageIds : [b.cottageId]
+      b.cottageIds && b.cottageIds.length > 0
+        ? b.cottageIds
+        : b.cottageId && b.cottageId !== "no-room"
+        ? [b.cottageId]
+        : []
     )
   );
   const unitCottages = cottages.filter((c) => c.id !== "buyout");

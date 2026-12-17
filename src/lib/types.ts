@@ -64,6 +64,8 @@ export interface Booking {
   isAC: boolean;
   checkIn: string; // YYYY-MM-DD
   checkOut: string; // YYYY-MM-DD
+  checkInTime?: string; // HH:MM (24h)
+  checkOutTime?: string; // HH:MM (24h)
   nights: number;
   adults: number;
   children: number;

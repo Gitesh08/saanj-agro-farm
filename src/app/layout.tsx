@@ -45,10 +45,15 @@ export const viewport: Viewport = {
   themeColor: "#F7F2EA",
 };
 
+// Runs before the first paint. The splash shows once per browser tab session, on the public
+// site only: refreshes, later pages and the admin skip it.
+const SPLASH_SCRIPT = `(function(){try{var d=document.documentElement;if(location.pathname.indexOf("/admin")===0||sessionStorage.getItem("saanj-splash"))d.classList.add("no-splash");else sessionStorage.setItem("saanj-splash","1")}catch(e){}})()`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
@@ -65,6 +70,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full flex flex-col font-jakarta bg-warm-khadi-ivory text-roasted-tamarind">
+        {/* Splash: CSS only, hides itself after 0.8s and never blocks taps or loading. */}
+        <div className="splash" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element -- must be plain HTML so it paints before any JS */}
+          <img src="/saanj-logo-splash.webp" alt="" width={240} height={240} />
+        </div>
         {children}
       </body>
     </html>

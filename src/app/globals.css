@@ -153,6 +153,51 @@ input[type="date"].date-input-clean::-webkit-calendar-picker-indicator {
   }
 }
 
+/*
+ * First-visit splash. Pure CSS: it fades out on its own after 0.8s whether or not any script
+ * has loaded, lets taps through the whole time, and is skipped (html.no-splash) on refreshes,
+ * later pages and the admin. The page loads underneath it as normal.
+ */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f7f2ea;
+  pointer-events: none;
+  animation: splash-out 0.3s ease-in 0.5s forwards;
+}
+.splash img {
+  width: 120px;
+  height: 120px;
+  animation: splash-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+html.no-splash .splash {
+  display: none;
+}
+@keyframes splash-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes splash-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash img {
+    animation: none;
+  }
+  .splash {
+    animation: splash-out 1ms linear 0.5s forwards;
+  }
+}
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;

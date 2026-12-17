@@ -57,7 +57,8 @@ export default function Turnstile({ onToken, resetKey = 0 }: TurnstileProps) {
         id = window.turnstile.render(box.current, {
           sitekey: TURNSTILE_SITE_KEY,
           theme: "light",
-          size: "flexible",
+          // The widget needs 300px; very narrow phones get the compact (square) version.
+          size: box.current.clientWidth >= 300 ? "flexible" : "compact",
           callback: (t: string) => tokenCb.current(t),
           "expired-callback": () => tokenCb.current(""),
           "error-callback": () => tokenCb.current(""),
@@ -71,5 +72,5 @@ export default function Turnstile({ onToken, resetKey = 0 }: TurnstileProps) {
   }, [resetKey]);
 
   if (!TURNSTILE_SITE_KEY) return null;
-  return <div ref={box} className="min-h-[65px]" />;
+  return <div ref={box} className="min-h-[65px] w-full" />;
 }

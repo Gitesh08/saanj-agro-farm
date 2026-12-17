@@ -181,7 +181,10 @@ export function gatePage(env: Env, message = "", status = 403) {
   const script = !message && siteKey
     ? `<script nonce="${nonce}">
 window.onTs = function () {
-  turnstile.render("#ts", { sitekey: ${JSON.stringify(siteKey)}, action: "admin-gate", theme: "light",
+  var box = document.getElementById("ts");
+  // The widget needs 300px; very narrow phones get the compact (square) version.
+  turnstile.render(box, { sitekey: ${JSON.stringify(siteKey)}, action: "admin-gate", theme: "light",
+    size: box.clientWidth >= 300 ? "flexible" : "compact",
     callback: function (token) {
       fetch("/api/gate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: token }) })
         .then(function (r) { if (r.ok) location.reload(); else return r.json().then(function (d) { throw new Error(d.error); }); })
@@ -192,9 +195,10 @@ window.onTs = function () {
     : "";
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Saanj</title>
-<style nonce="${nonce}">body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#f6f1e9;color:#2b1d14;font:16px/1.5 system-ui,sans-serif;padding:24px;box-sizing:border-box}
-main{max-width:380px;width:100%;background:#ede3d5;border:1px solid #d9cbb7;border-radius:12px;padding:28px}
-h1{font:400 26px/1.2 Georgia,serif;margin:0 0 8px}p{margin:0 0 16px;color:#5c4a3b}.msg{color:#9a3412;font-weight:600}#ts{min-height:65px}</style>
+<style nonce="${nonce}">*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#f6f1e9;color:#2b1d14;font:16px/1.5 system-ui,sans-serif;padding:16px}
+main{max-width:400px;width:100%;background:#ede3d5;border:1px solid #d9cbb7;border-radius:12px;padding:28px 20px}
+@media (min-width:480px){main{padding:28px}}
+h1{font:400 26px/1.2 Georgia,serif;margin:0 0 8px}p{margin:0 0 16px;color:#5c4a3b}.msg{color:#9a3412;font-weight:600}#ts{min-height:65px;width:100%}</style>
 </head><body><main><h1>One moment</h1>${body}</main>${script}</body></html>`;
   return new Response(html, {
     status,

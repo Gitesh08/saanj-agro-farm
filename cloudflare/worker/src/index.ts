@@ -121,7 +121,7 @@ async function handleAuth(request: Request, env: Env, auth: Auth, path: string) 
   } else if (res.ok && path === "/api/auth/passkey/verify-registration") {
     const admin = await getAdmin(auth, env, request);
     await audit(env, request, { actor: admin?.user.email, action: "passkey.added" });
-    await sendAlert(env, request, allowedEmails(env), "new passkey added", "A new passkey was added to the admin account.");
+    await sendAlert(env, request, allowedEmails(env), "new passkey added", "A new passkey was added to the admin account. It can now be used to sign in.");
   } else if (res.ok && path === "/api/auth/passkey/delete-passkey") {
     const admin = await getAdmin(auth, env, request);
     await audit(env, request, { actor: admin?.user.email, action: "passkey.removed" });
@@ -151,7 +151,7 @@ async function handleAdmin(request: Request, env: Env, admin: AdminSession, url:
     const codes = await createRecoveryCodes(env, admin.user.id);
     await audit(env, request, { actor, action: "recovery_codes.created", detail: { count: codes.length } });
     if (state.recoveryCodesTotal > 0) {
-      await sendAlert(env, request, allowedEmails(env), "new recovery codes", "New recovery codes were created. The old ones no longer work.");
+      await sendAlert(env, request, allowedEmails(env), "new recovery codes created", "A new set of 10 recovery codes was created. The old codes no longer work.");
     }
     return json({ codes });
   }

@@ -79,7 +79,7 @@ export function createAuth(env: Env, request: Request) {
         sendVerificationOTP: async ({ email, otp, type }) => {
           // Same response for every email, but only admins actually get a code.
           if (type !== "sign-in" || !isAllowedEmail(env, email)) return;
-          await sendLoginCode(env, email, otp);
+          await sendLoginCode(env, request, email, otp);
         },
       }),
       passkey({

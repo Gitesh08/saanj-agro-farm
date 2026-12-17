@@ -70,7 +70,7 @@ async function recordFailure(env: Env, request: Request, email: string) {
   await strike(env, request);
   await audit(env, request, { action: "sign_in.failed", target: email, detail: { method: "backup", failures } });
   if (failures === 5 || failures === 10) {
-    await sendAlert(env, request, allowedEmails(env), `${failures} failed sign-in attempts`, `Someone has failed to sign in to the admin ${failures} times using the email-code backup.`);
+    await sendAlert(env, request, allowedEmails(env), `${failures} failed sign-in attempts`, `Someone has tried and failed ${failures} times to sign in to the admin with an email code.`);
   }
 }
 
@@ -161,7 +161,7 @@ export async function handleBackupSignIn(request: Request, env: Env, auth: Auth)
     detail: { method: "email_code" },
   });
   if (!firstSetup) {
-    await sendAlert(env, request, allowedEmails(env), "backup sign-in used", "Someone signed in to the admin with an email code and a recovery code.");
+    await sendAlert(env, request, allowedEmails(env), "backup sign-in used", "Someone signed in to the admin with an email code and a recovery code. That recovery code can't be used again.");
   }
 
   const out = json({ ok: true, firstSetup });

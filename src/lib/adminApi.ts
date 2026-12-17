@@ -7,6 +7,7 @@
  * Live mode is on when NEXT_PUBLIC_MEDIA_API is set (the production build).
  * Without it (plain `next dev`), the admin keeps the old demo sign-in.
  */
+import { useSyncExternalStore } from "react";
 import { createAuthClient } from "better-auth/client";
 import { passkeyClient } from "@better-auth/passkey/client";
 
@@ -91,6 +92,15 @@ function errCode(error: object) {
 
 export function passkeysSupported() {
   return typeof window !== "undefined" && "PublicKeyCredential" in window;
+}
+
+const noSubscribe = () => () => {};
+/**
+ * Passkey support for use while rendering. The pre-built page assumes "yes" and the browser then
+ * gives the real answer, so the first render matches the HTML (no hydration error).
+ */
+export function usePasskeysSupported() {
+  return useSyncExternalStore(noSubscribe, passkeysSupported, () => true);
 }
 
 export async function signInWithPasskey() {

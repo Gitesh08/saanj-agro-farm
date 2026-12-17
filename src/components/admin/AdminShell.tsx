@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import gsap from "gsap";
 import SaanjWordMark from "@/components/public/SaanjWordMark";
 import AdminSettingsPanel from "@/components/admin/AdminSettingsPanel";
+import { AdminAuthSplash, AdminContentSkeleton } from "@/components/admin/AdminLoadingState";
+import { adminToast, beginRouteTransition } from "@/lib/adminToast";
 import { endAdminSession } from "@/lib/adminAuth";
 import { AUTH_LIVE, getAccount, signOut, type Account } from "@/lib/adminApi";
 import { useLiveData } from "@/lib/liveData";
@@ -36,6 +39,22 @@ export default function AdminShell({
   // Live mode: the Worker decides who is signed in. Nothing is shown until it says yes.
   const [account, setAccount] = useState<Account | null>(null);
   const [checkFailed, setCheckFailed] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const mainContentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = mainContentRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tween = gsap.fromTo(
+      el,
+      { y: 8, opacity: 0.92 },
+      { y: 0, opacity: 1, duration: 0.24, ease: "power2.out", clearProps: "transform,opacity" }
+    );
+    return () => {
+      tween.kill();
+    };
+  }, [pathname]);
 
   useEffect(() => {
     if (!AUTH_LIVE) return;
@@ -61,35 +80,42 @@ export default function AdminShell({
     if (onNewBooking) {
       onNewBooking();
     } else {
+      beginRouteTransition();
       router.push("/admin?new=1");
     }
   };
 
   const handleLogout = async () => {
-    if (AUTH_LIVE) await signOut();
-    else endAdminSession();
-    setSettingsOpen(false);
-    router.push("/admin/login");
+    if (signingOut) return;
+    setSigningOut(true);
+    const tid = adminToast.loading("Signing out…");
+    beginRouteTransition();
+    try {
+      if (AUTH_LIVE) await signOut();
+      else endAdminSession();
+      setSettingsOpen(false);
+      adminToast.update(tid, {
+        tone: "success",
+        title: "Signed out",
+        detail: "Your Host Desk session has ended safely.",
+      });
+      router.push("/admin/login");
+    } catch {
+      setSigningOut(false);
+      adminToast.update(tid, {
+        tone: "error",
+        title: "Couldn't sign out",
+        detail: "Please try again.",
+      });
+    }
   };
 
   if (AUTH_LIVE && !account) {
     return (
-      <div className="min-h-[100dvh] bg-warm-khadi-ivory font-admin text-earthy-teak flex flex-col items-center justify-center gap-3 p-6 text-center">
-        {checkFailed ? (
-          <>
-            <p className="text-[14px]">Couldn&apos;t reach the server. Check the connection.</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="px-4 py-2 rounded-lg border border-earthy-teak/25 text-[13px] font-medium text-roasted-tamarind hover:bg-sandstone-courtyard cursor-pointer"
-            >
-              Try again
-            </button>
-          </>
-        ) : (
-          <p className="text-[14px]">Checking your sign-in…</p>
-        )}
-      </div>
+      <AdminAuthSplash
+        checkFailed={checkFailed}
+        onRetry={() => window.location.reload()}
+      />
     );
   }
 
@@ -99,11 +125,14 @@ export default function AdminShell({
       <aside className="hidden lg:flex fixed left-0 top-0 h-screen w-60 bg-starlit-banyan-night text-warm-khadi-ivory z-40 flex-col justify-between border-r border-black/10">
         <div className="flex flex-col">
           <div className="px-5 pt-6 pb-4 border-b border-white/10">
-            <Link href="/" className="flex items-center gap-1.5">
+            <Link href="/" onClick={beginRouteTransition} className="flex items-center gap-1.5">
               <img
                 src="/saanj-agro-tourism-logo.webp"
                 alt="Saanj Logo"
-                className="h-11 w-auto object-contain"
+                width={512}
+                height={512}
+                decoding="async"
+                className="w-11 h-11 object-contain shrink-0"
               />
               <SaanjWordMark className="w-14 h-7 bg-warm-khadi-ivory" />
             </Link>
@@ -127,6 +156,9 @@ export default function AdminShell({
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={() => {
+                    if (!active) beginRouteTransition();
+                  }}
                   className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors ${
                     active
                       ? "bg-sunset-terracotta text-white font-medium"
@@ -146,6 +178,7 @@ export default function AdminShell({
         <div className="p-3 space-y-2 border-t border-white/10">
           <Link
             href="/"
+            onClick={beginRouteTransition}
             className="flex items-center justify-center gap-2 w-full py-2 rounded-lg bg-white/8 hover:bg-white/15 text-[12px] text-warm-khadi-ivory transition-colors"
           >
             <span className="material-symbols-outlined text-[16px]">
@@ -184,11 +217,14 @@ export default function AdminShell({
         <header className="sticky top-0 z-30 bg-warm-khadi-ivory/95 backdrop-blur-md border-b border-earthy-teak/15">
           <div className="h-14 sm:h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
-              <Link href="/" className="lg:hidden flex items-center gap-1">
+              <Link href="/" onClick={beginRouteTransition} className="lg:hidden flex items-center gap-1">
                 <img
                   src="/saanj-agro-tourism-logo.webp"
                   alt="Saanj Logo"
-                  className="h-10 w-auto object-contain"
+                  width={512}
+                  height={512}
+                  decoding="async"
+                  className="w-10 h-10 object-contain shrink-0"
                 />
                 <SaanjWordMark className="w-12 h-6 bg-roasted-tamarind" />
               </Link>
@@ -237,6 +273,9 @@ export default function AdminShell({
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={() => {
+                    if (!active) beginRouteTransition();
+                  }}
                   className={`flex items-center justify-center gap-1.5 py-2.5 text-[11px] sm:text-[12px] font-semibold border-b-2 transition-colors ${
                     active
                       ? "border-sunset-terracotta text-roasted-tamarind bg-warm-khadi-ivory/70"
@@ -255,15 +294,18 @@ export default function AdminShell({
 
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
           {live.error && (
-            <div role="status" className="mb-4 flex items-center gap-2 rounded-lg bg-marigold-dusk/15 border border-marigold-dusk/40 px-3.5 py-2.5 text-[13px] text-roasted-tamarind">
-              <span className="material-symbols-outlined text-[18px] leading-none">cloud_off</span>
-              {live.error}
+            <div role="status" className="mb-4 flex items-center gap-2 rounded-xl bg-marigold-dusk/15 border border-marigold-dusk/40 px-3.5 py-2.5 text-[13px] text-roasted-tamarind">
+              <span className="material-symbols-outlined text-[18px] leading-none text-sunset-terracotta">cloud_off</span>
+              <span>{live.error}</span>
             </div>
           )}
-          {!live.loaded && !live.error && (
-            <p role="status" className="mb-4 text-[13px] text-earthy-teak">Loading the latest bookings…</p>
-          )}
-          {children}
+          <div ref={mainContentRef}>
+            {AUTH_LIVE && !live.loaded && !live.error ? (
+              <AdminContentSkeleton />
+            ) : (
+              children
+            )}
+          </div>
         </main>
       </div>
 
@@ -273,6 +315,7 @@ export default function AdminShell({
           onAccountChange={setAccount}
           onClose={() => setSettingsOpen(false)}
           onLogout={handleLogout}
+          signingOut={signingOut}
         />
       )}
     </div>

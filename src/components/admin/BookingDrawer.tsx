@@ -1329,9 +1329,14 @@ function BookingDrawerContent({
                       setSaving(false);
                     }
                   }}
-                  className="h-11 px-3.5 rounded-lg bg-error text-white text-[12.5px] font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 h-11 px-3.5 rounded-lg bg-error text-white text-[12.5px] font-semibold cursor-pointer disabled:opacity-60"
                 >
-                  Confirm Delete
+                  {saving && (
+                    <span className="material-symbols-outlined text-[16px] leading-none animate-spin">
+                      progress_activity
+                    </span>
+                  )}
+                  <span>{saving ? "Deleting..." : "Confirm Delete"}</span>
                 </button>
               ) : (
                 <button
@@ -1374,8 +1379,12 @@ function BookingDrawerContent({
             }
             className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-sunset-terracotta hover:bg-primary text-white text-[13px] font-semibold transition-colors shadow-xs cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
           >
-            <span className="material-symbols-outlined text-[18px]">
-              check_circle
+            <span
+              className={`material-symbols-outlined text-[18px] leading-none ${
+                saving ? "animate-spin" : ""
+              }`}
+            >
+              {saving ? "progress_activity" : "check_circle"}
             </span>
             <span>
               {saving

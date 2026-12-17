@@ -461,7 +461,10 @@ export default function PublicHomeClient({
             <img
               src="/saanj-agro-tourism-logo.webp"
               alt="Saanj Agro Tourism Logo"
-              className="h-12 sm:h-14 w-auto object-contain"
+              width={512}
+              height={512}
+              decoding="async"
+              className="w-12 h-12 sm:w-14 sm:h-14 object-contain shrink-0"
             />
             <SaanjWordMark
               className={`-ml-0.5 w-16 h-8 transition-colors duration-300 ${scrolledPastHero || mobileMenuOpen
@@ -1065,7 +1068,10 @@ export default function PublicHomeClient({
                 <img
                   src="/saanj-agro-tourism-logo.webp"
                   alt="Saanj Agro Tourism Logo"
-                  className="h-14 w-auto object-contain"
+                  width={512}
+                  height={512}
+                  decoding="async"
+                  className="w-14 h-14 object-contain shrink-0"
                 />
                 <SaanjWordMark className="w-16 h-8 bg-warm-khadi-ivory" />
               </Link>

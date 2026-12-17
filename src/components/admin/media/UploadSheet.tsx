@@ -122,7 +122,11 @@ export default function UploadSheet({ files, onClose, onUploaded }: UploadSheetP
               disabled={busy || !count || missingCategory}
               className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg bg-sunset-terracotta text-white text-[13px] font-semibold hover:bg-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <span className="material-symbols-outlined text-[18px] leading-none">
+              <span
+                className={`material-symbols-outlined text-[18px] leading-none ${
+                  busy ? "animate-spin" : ""
+                }`}
+              >
                 {busy ? "progress_activity" : "cloud_upload"}
               </span>
               {busy ? "Uploading..." : failed ? "Try again" : "Upload"}

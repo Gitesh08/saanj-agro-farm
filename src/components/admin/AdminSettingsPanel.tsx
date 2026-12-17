@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ADMIN_EMAIL } from "@/lib/adminAuth";
+import { adminToast } from "@/lib/adminToast";
 import ChangePasswordFlow from "@/components/admin/ChangePasswordFlow";
 import LiveAccountSettings from "@/components/admin/auth/LiveAccountSettings";
 import type { Account } from "@/lib/adminApi";
@@ -12,6 +13,7 @@ interface AdminSettingsPanelProps {
   onAccountChange: (a: Account) => void;
   onClose: () => void;
   onLogout: () => void;
+  signingOut?: boolean;
 }
 
 const labelClass =
@@ -22,7 +24,13 @@ function maskEmail(email: string) {
   return `${name.slice(0, 2)}${"•".repeat(Math.max(name.length - 2, 3))}@${domain}`;
 }
 
-export default function AdminSettingsPanel({ account, onAccountChange, onClose, onLogout }: AdminSettingsPanelProps) {
+export default function AdminSettingsPanel({
+  account,
+  onAccountChange,
+  onClose,
+  onLogout,
+  signingOut = false,
+}: AdminSettingsPanelProps) {
   const [showEmail, setShowEmail] = useState(false);
   const [changing, setChanging] = useState(false);
   const [success, setSuccess] = useState("");
@@ -124,6 +132,7 @@ export default function AdminSettingsPanel({ account, onAccountChange, onClose, 
                     onDone={(message) => {
                       setChanging(false);
                       setSuccess(message);
+                      adminToast.success("Password updated", message);
                     }}
                   />
                 )}
@@ -135,11 +144,18 @@ export default function AdminSettingsPanel({ account, onAccountChange, onClose, 
         <div className="px-6 pb-6">
           <button
             type="button"
+            disabled={signingOut}
             onClick={onLogout}
-            className="w-full flex items-center justify-center gap-2 py-3.5 rounded-lg bg-starlit-banyan-night text-warm-khadi-ivory text-[13px] font-semibold uppercase tracking-[0.06em] hover:bg-roasted-tamarind transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 py-3.5 rounded-lg bg-starlit-banyan-night text-warm-khadi-ivory text-[13px] font-semibold uppercase tracking-[0.06em] hover:bg-roasted-tamarind transition-colors cursor-pointer disabled:opacity-60"
           >
-            <span className="material-symbols-outlined text-[18px]">logout</span>
-            Sign Out
+            <span
+              className={`material-symbols-outlined text-[18px] leading-none ${
+                signingOut ? "animate-spin" : ""
+              }`}
+            >
+              {signingOut ? "progress_activity" : "logout"}
+            </span>
+            <span>{signingOut ? "Signing Out..." : "Sign Out"}</span>
           </button>
         </div>
       </div>

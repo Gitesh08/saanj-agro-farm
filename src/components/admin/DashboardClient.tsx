@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { saveBooking, useLiveData } from "@/lib/liveData";
+import { adminToast } from "@/lib/adminToast";
 import { buildBookingReminderUrl } from "@/lib/whatsapp";
 import type { Booking, Cottage } from "@/lib/types";
 import AdminShell from "./AdminShell";
@@ -88,50 +89,61 @@ export default function DashboardClient({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
   const [defaultCottageId, setDefaultCottageId] = useState<string | undefined>();
-  const [toast, setToast] = useState<string | null>(null);
+  const [busyActionId, setBusyActionId] = useState<string | null>(null);
 
   useEffect(() => {
-    const today = getTodayLocalISO();
-    setTodayISO(today);
-    setSelectedDate(today);
-    if (
-      typeof window !== "undefined" &&
-      new URLSearchParams(window.location.search).get("new") === "1"
-    ) {
-      setDrawerOpen(true);
-    }
+    const t = setTimeout(() => {
+      const today = getTodayLocalISO();
+      setTodayISO(today);
+      setSelectedDate(today);
+      if (
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("new") === "1"
+      ) {
+        setDrawerOpen(true);
+      }
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3000);
-  };
-
   const handleSaved = (saved: Booking) => {
-    showToast(`Saved ${saved.ref} (${saved.guestName})`);
+    adminToast.success(
+      `Booking saved · ${saved.ref}`,
+      `${saved.guestName} · ${saved.cottageName}`
+    );
   };
 
   const handleDeleted = () => {
-    showToast("Booking deleted");
+    adminToast.info("Booking deleted", "Removed from the active ledger.");
   };
 
   const handleCollectBalance = async (e: React.MouseEvent, booking: Booking) => {
     e.stopPropagation();
+    const key = `collect-${booking.id}`;
+    setBusyActionId(key);
     try {
       await saveBooking(booking.id, {
         paidAmount: booking.totalAmount,
         status: "Checked-In",
       });
-      showToast(
-        `Collected ₹${booking.balanceAmount.toLocaleString("en-IN")} from ${booking.guestName}`
+      adminToast.success(
+        `Collected ₹${booking.balanceAmount.toLocaleString("en-IN")}`,
+        `${booking.guestName} (${booking.ref}) marked Checked-In`
       );
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't save. Try again.");
+      adminToast.error(
+        "Couldn't record payment",
+        err instanceof Error ? err.message : "Try again in a moment."
+      );
+    } finally {
+      setBusyActionId(null);
     }
   };
 
   const handleToggleVoid = async (e: React.MouseEvent, booking: Booking) => {
     e.stopPropagation();
+    const key = `void-${booking.id}`;
+    setBusyActionId(key);
     const isVoid = booking.status === "Void";
     const nextStatus = isVoid
       ? booking.balanceAmount > 0
@@ -140,13 +152,17 @@ export default function DashboardClient({
       : "Void";
     try {
       await saveBooking(booking.id, { status: nextStatus });
-      showToast(
-        isVoid
-          ? `Restored ${booking.ref} (${nextStatus})`
-          : `Marked ${booking.ref} as Void`
+      adminToast.info(
+        isVoid ? `Restored ${booking.ref}` : `Marked ${booking.ref} as Void`,
+        isVoid ? `Status set to ${nextStatus}` : `${booking.guestName} voided`
       );
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't save. Try again.");
+      adminToast.error(
+        "Couldn't update booking",
+        err instanceof Error ? err.message : "Try again in a moment."
+      );
+    } finally {
+      setBusyActionId(null);
     }
   };
 
@@ -218,15 +234,6 @@ export default function DashboardClient({
         setDrawerOpen(true);
       }}
     >
-      {toast && (
-        <div className="fixed bottom-5 right-4 left-4 sm:left-auto z-50 flex items-center gap-2 bg-starlit-banyan-night text-warm-khadi-ivory px-4 py-3 rounded-xl shadow-xl text-[13px]">
-          <span className="material-symbols-outlined text-marigold-dusk text-[20px]">
-            check_circle
-          </span>
-          <span>{toast}</span>
-        </div>
-      )}
-
       {/* Header + Clean Date Switcher */}
       <div className="flex flex-col gap-4 mb-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
@@ -629,28 +636,44 @@ export default function DashboardClient({
                       {b.balanceAmount > 0 && !isVoid && (
                         <button
                           type="button"
+                          disabled={busyActionId === `collect-${b.id}`}
                           title="Collect balance"
                           onClick={(e) => handleCollectBalance(e, b)}
-                          className="w-8 h-8 rounded-lg hover:bg-amber-50 flex items-center justify-center text-sunset-terracotta cursor-pointer"
+                          className="w-8 h-8 rounded-lg hover:bg-amber-50 flex items-center justify-center text-sunset-terracotta cursor-pointer disabled:opacity-50"
                         >
-                          <span className="material-symbols-outlined text-[18px]">
-                            payments
+                          <span
+                            className={`material-symbols-outlined text-[18px] ${
+                              busyActionId === `collect-${b.id}` ? "animate-spin" : ""
+                            }`}
+                          >
+                            {busyActionId === `collect-${b.id}`
+                              ? "progress_activity"
+                              : "payments"}
                           </span>
                         </button>
                       )}
 
                       <button
                         type="button"
+                        disabled={busyActionId === `void-${b.id}`}
                         title={isVoid ? "Restore booking" : "Mark void"}
                         onClick={(e) => handleToggleVoid(e, b)}
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer ${
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer disabled:opacity-50 ${
                           isVoid
                             ? "hover:bg-emerald-50 text-emerald-700"
                             : "hover:bg-red-50 text-red-700"
                         }`}
                       >
-                        <span className="material-symbols-outlined text-[18px]">
-                          {isVoid ? "restore" : "block"}
+                        <span
+                          className={`material-symbols-outlined text-[18px] ${
+                            busyActionId === `void-${b.id}` ? "animate-spin" : ""
+                          }`}
+                        >
+                          {busyActionId === `void-${b.id}`
+                            ? "progress_activity"
+                            : isVoid
+                            ? "restore"
+                            : "block"}
                         </span>
                       </button>
                     </div>

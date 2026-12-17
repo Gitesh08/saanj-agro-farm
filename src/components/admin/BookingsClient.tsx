@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { saveBooking, useLiveData } from "@/lib/liveData";
+import { adminToast } from "@/lib/adminToast";
 import { buildBookingReminderUrl } from "@/lib/whatsapp";
 import type { Booking, Cottage } from "@/lib/types";
 import AdminShell from "./AdminShell";
@@ -220,7 +221,7 @@ export default function BookingsClient({
   const [drawerOpen, setDrawerOpen] = useState(openNewOnMount);
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
   const [defaultCottageId, setDefaultCottageId] = useState<string | undefined>();
-  const [toast, setToast] = useState<string | null>(null);
+  const [busyActionId, setBusyActionId] = useState<string | null>(null);
 
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -241,11 +242,6 @@ export default function BookingsClient({
       clearTimeout(timer);
     };
   }, []);
-
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3000);
-  };
 
   const todayISO = getTodayLocalISO();
 
@@ -323,30 +319,43 @@ export default function BookingsClient({
   }, [viewMode, layoutMode, dateMode, segment]);
 
   const handleSaved = (saved: Booking) => {
-    showToast(`Saved ${saved.ref} (${saved.guestName})`);
+    adminToast.success(
+      `Booking saved · ${saved.ref}`,
+      `${saved.guestName} · ${saved.cottageName}`
+    );
   };
 
   const handleDeleted = () => {
-    showToast("Booking deleted");
+    adminToast.info("Booking deleted", "Removed from the bookings ledger.");
   };
 
   const handleCollectBalance = async (e: React.MouseEvent, booking: Booking) => {
     e.stopPropagation();
+    const key = `collect-${booking.id}`;
+    setBusyActionId(key);
     try {
       await saveBooking(booking.id, {
         paidAmount: booking.totalAmount,
         status: "Checked-In",
       });
-      showToast(
-        `Collected ₹${booking.balanceAmount.toLocaleString("en-IN")} from ${booking.guestName}`
+      adminToast.success(
+        `Collected ₹${booking.balanceAmount.toLocaleString("en-IN")}`,
+        `${booking.guestName} (${booking.ref}) marked Checked-In`
       );
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't save. Try again.");
+      adminToast.error(
+        "Couldn't record payment",
+        err instanceof Error ? err.message : "Try again in a moment."
+      );
+    } finally {
+      setBusyActionId(null);
     }
   };
 
   const handleToggleVoid = async (e: React.MouseEvent, booking: Booking) => {
     e.stopPropagation();
+    const key = `void-${booking.id}`;
+    setBusyActionId(key);
     const isVoid = booking.status === "Void";
     const nextStatus = isVoid
       ? booking.balanceAmount > 0
@@ -355,13 +364,17 @@ export default function BookingsClient({
       : "Void";
     try {
       await saveBooking(booking.id, { status: nextStatus });
-      showToast(
-        isVoid
-          ? `Restored ${booking.ref} (${nextStatus})`
-          : `Marked ${booking.ref} as Void`
+      adminToast.info(
+        isVoid ? `Restored ${booking.ref}` : `Marked ${booking.ref} as Void`,
+        isVoid ? `Status set to ${nextStatus}` : `${booking.guestName} voided`
       );
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't save. Try again.");
+      adminToast.error(
+        "Couldn't update booking",
+        err instanceof Error ? err.message : "Try again in a moment."
+      );
+    } finally {
+      setBusyActionId(null);
     }
   };
 
@@ -421,7 +434,10 @@ export default function BookingsClient({
     a.download = `saanj-bookings-${todayISO}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast(`Exported ${filtered.length} bookings to CSV`);
+    adminToast.success(
+      "CSV downloaded",
+      `Exported ${filtered.length} ${filtered.length === 1 ? "booking" : "bookings"} (${dateScopeLabel})`
+    );
   };
 
   // Room occupancy on the selected room-check date (defaults to singleDate / Today)
@@ -469,15 +485,6 @@ export default function BookingsClient({
         setDrawerOpen(true);
       }}
     >
-      {toast && (
-        <div className="fixed bottom-5 right-4 left-4 sm:left-auto z-50 flex items-center gap-2 bg-starlit-banyan-night text-warm-khadi-ivory px-4 py-3 rounded-xl shadow-xl text-[13px]">
-          <span className="material-symbols-outlined text-marigold-dusk text-[20px]">
-            check_circle
-          </span>
-          <span>{toast}</span>
-        </div>
-      )}
-
       {/* Clean Page Title & Compact Control Bar */}
       <div className="flex flex-col gap-3.5 mb-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1038,27 +1045,43 @@ export default function BookingsClient({
                       {b.balanceAmount > 0 && !isVoid && (
                         <button
                           type="button"
+                          disabled={busyActionId === `collect-${b.id}`}
                           title="Collect Balance"
                           onClick={(e) => handleCollectBalance(e, b)}
-                          className="inline-flex items-center justify-center p-2 rounded-lg bg-sunset-terracotta text-white cursor-pointer"
+                          className="inline-flex items-center justify-center p-2 rounded-lg bg-sunset-terracotta text-white cursor-pointer disabled:opacity-55"
                         >
-                          <span className="material-symbols-outlined text-[16px] leading-none">
-                            payments
+                          <span
+                            className={`material-symbols-outlined text-[16px] leading-none ${
+                              busyActionId === `collect-${b.id}` ? "animate-spin" : ""
+                            }`}
+                          >
+                            {busyActionId === `collect-${b.id}`
+                              ? "progress_activity"
+                              : "payments"}
                           </span>
                         </button>
                       )}
                       <button
                         type="button"
+                        disabled={busyActionId === `void-${b.id}`}
                         title={isVoid ? "Restore Booking" : "Void Entry"}
                         onClick={(e) => handleToggleVoid(e, b)}
-                        className={`inline-flex items-center justify-center p-2 rounded-lg cursor-pointer ${
+                        className={`inline-flex items-center justify-center p-2 rounded-lg cursor-pointer disabled:opacity-55 ${
                           isVoid
                             ? "text-emerald-800 hover:bg-emerald-100"
                             : "text-error hover:bg-error/10"
                         }`}
                       >
-                        <span className="material-symbols-outlined text-[16px] leading-none">
-                          {isVoid ? "undo" : "block"}
+                        <span
+                          className={`material-symbols-outlined text-[16px] leading-none ${
+                            busyActionId === `void-${b.id}` ? "animate-spin" : ""
+                          }`}
+                        >
+                          {busyActionId === `void-${b.id}`
+                            ? "progress_activity"
+                            : isVoid
+                            ? "undo"
+                            : "block"}
                         </span>
                       </button>
                     </div>
@@ -1214,29 +1237,49 @@ export default function BookingsClient({
                             {b.balanceAmount > 0 && !isVoid && (
                               <button
                                 type="button"
+                                disabled={busyActionId === `collect-${b.id}`}
                                 title={`Collect ₹${b.balanceAmount.toLocaleString(
                                   "en-IN"
                                 )}`}
                                 onClick={(e) => handleCollectBalance(e, b)}
-                                className="inline-flex items-center justify-center p-1.5 rounded-lg text-sunset-terracotta hover:bg-sunset-terracotta/15 cursor-pointer transition-colors"
+                                className="inline-flex items-center justify-center p-1.5 rounded-lg text-sunset-terracotta hover:bg-sunset-terracotta/15 cursor-pointer transition-colors disabled:opacity-55"
                               >
-                                <span className="material-symbols-outlined text-[17px] leading-none">
-                                  payments
+                                <span
+                                  className={`material-symbols-outlined text-[17px] leading-none ${
+                                    busyActionId === `collect-${b.id}`
+                                      ? "animate-spin"
+                                      : ""
+                                  }`}
+                                >
+                                  {busyActionId === `collect-${b.id}`
+                                    ? "progress_activity"
+                                    : "payments"}
                                 </span>
                               </button>
                             )}
                             <button
                               type="button"
+                              disabled={busyActionId === `void-${b.id}`}
                               title={isVoid ? "Restore Booking" : "Void Booking"}
                               onClick={(e) => handleToggleVoid(e, b)}
-                              className={`inline-flex items-center justify-center p-1.5 rounded-lg cursor-pointer transition-colors ${
+                              className={`inline-flex items-center justify-center p-1.5 rounded-lg cursor-pointer transition-colors disabled:opacity-55 ${
                                 isVoid
                                   ? "text-emerald-800 hover:bg-emerald-100"
                                   : "text-error hover:bg-error/10"
                               }`}
                             >
-                              <span className="material-symbols-outlined text-[17px] leading-none">
-                                {isVoid ? "undo" : "block"}
+                              <span
+                                className={`material-symbols-outlined text-[17px] leading-none ${
+                                  busyActionId === `void-${b.id}`
+                                    ? "animate-spin"
+                                    : ""
+                                }`}
+                              >
+                                {busyActionId === `void-${b.id}`
+                                  ? "progress_activity"
+                                  : isVoid
+                                  ? "undo"
+                                  : "block"}
                               </span>
                             </button>
                           </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import RecoveryCodesView from "./RecoveryCodesView";
+import { adminToast } from "@/lib/adminToast";
 import {
   addPasskey,
   createRecoveryCodes,
@@ -63,7 +64,9 @@ export default function LiveAccountSettings({
     try {
       await task();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
+      const msg = err instanceof Error ? err.message : "Something went wrong. Try again.";
+      setError(msg);
+      adminToast.error("Action failed", msg);
     } finally {
       setBusy("");
     }
@@ -104,10 +107,17 @@ export default function LiveAccountSettings({
             onClick={() => run("add", async () => {
               await addPasskey(deviceName());
               await refresh();
+              adminToast.success("Passkey added", "Saved for this device.");
             })}
             className={smallButton}
           >
-            <span className="material-symbols-outlined text-[15px] leading-none">add</span>
+            <span
+              className={`material-symbols-outlined text-[15px] leading-none ${
+                busy === "add" ? "animate-spin" : ""
+              }`}
+            >
+              {busy === "add" ? "progress_activity" : "add"}
+            </span>
             {busy === "add" ? "Waiting…" : "Add this device"}
           </button>
         </div>
@@ -128,6 +138,7 @@ export default function LiveAccountSettings({
                     onClick={() => run(`del-${p.id}`, async () => {
                       await deletePasskey(p.id);
                       await refresh();
+                      adminToast.info("Passkey removed", p.name || "Device passkey removed.");
                     })}
                     className={smallButton}
                   >
@@ -159,10 +170,17 @@ export default function LiveAccountSettings({
               setCodes(await createRecoveryCodes());
               const acc = await getAccount();
               if (acc) onAccountChange(acc);
+              adminToast.success("New recovery codes ready", "Save these codes somewhere safe.");
             })}
             className={smallButton}
           >
-            <span className="material-symbols-outlined text-[15px] leading-none">autorenew</span>
+            <span
+              className={`material-symbols-outlined text-[15px] leading-none ${
+                busy === "codes" ? "animate-spin" : ""
+              }`}
+            >
+              {busy === "codes" ? "progress_activity" : "autorenew"}
+            </span>
             {busy === "codes" ? "Creating…" : "New codes"}
           </button>
         </div>
@@ -189,6 +207,7 @@ export default function LiveAccountSettings({
                 disabled={Boolean(busy)}
                 onClick={() => run("all", async () => {
                   await signOutEverywhere();
+                  adminToast.info("Signed out everywhere", "All active sessions have been ended.");
                   onSignedOutEverywhere();
                 })}
                 className={`${smallButton} border-error/40 text-error`}

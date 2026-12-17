@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ADMIN_EMAIL, getAdminPassword, startAdminSession } from "@/lib/adminAuth";
+import { adminToast, beginRouteTransition } from "@/lib/adminToast";
 
 export default function DemoLogin() {
   const router = useRouter();
@@ -25,10 +26,13 @@ export default function DemoLogin() {
     try {
       if (email.trim().toLowerCase() === ADMIN_EMAIL && password === getAdminPassword()) {
         startAdminSession();
+        beginRouteTransition();
+        adminToast.success("Signed in", "Welcome to Saanj Host Desk.");
         router.push("/admin");
         return;
       }
       setError("Invalid email or password.");
+      adminToast.error("Sign in failed", "Check your email or password.");
     } finally {
       setLoading(false);
     }
@@ -115,9 +119,14 @@ export default function DemoLogin() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 rounded-lg bg-starlit-banyan-night text-warm-khadi-ivory text-[13px] font-semibold uppercase tracking-[0.06em] hover:bg-roasted-tamarind transition-colors cursor-pointer disabled:opacity-60"
+            className="w-full py-3.5 inline-flex items-center justify-center gap-2 rounded-lg bg-starlit-banyan-night text-warm-khadi-ivory text-[13px] font-semibold uppercase tracking-[0.06em] hover:bg-roasted-tamarind transition-colors cursor-pointer disabled:opacity-60"
           >
-            {loading ? "Signing In..." : "Sign In to Admin Portal →"}
+            {loading && (
+              <span className="material-symbols-outlined text-[18px] leading-none animate-spin">
+                progress_activity
+              </span>
+            )}
+            <span>{loading ? "Signing In..." : "Sign In to Admin Portal →"}</span>
           </button>
         </form>
 

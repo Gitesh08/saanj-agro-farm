@@ -99,7 +99,10 @@ export default function GalleryPageClient({
             <img
               src="/saanj-agro-tourism-logo.webp"
               alt="Saanj Agro Tourism Logo"
-              className="h-12 w-auto object-contain"
+              width={512}
+              height={512}
+              decoding="async"
+              className="w-12 h-12 object-contain shrink-0"
             />
             <SaanjWordMark className="-ml-0.5 w-16 h-8 bg-roasted-tamarind" />
           </Link>

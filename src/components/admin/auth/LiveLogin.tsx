@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AuthCard, { inputClass, labelClass, primaryButton, secondaryButton } from "./AuthCard";
 import Turnstile from "@/components/admin/Turnstile";
+import { adminToast, beginRouteTransition } from "@/lib/adminToast";
 import {
   ApiError,
   TURNSTILE_SITE_KEY,
   backupSignIn,
   getAccount,
-  passkeysSupported,
+  usePasskeysSupported,
   sendLoginCode,
   signInWithPasskey,
 } from "@/lib/adminApi";
@@ -32,6 +33,7 @@ export default function LiveLogin() {
   const [captchaRound, setCaptchaRound] = useState(0);
   const [otp, setOtp] = useState("");
   const [recovery, setRecovery] = useState("");
+  const supported = usePasskeysSupported();
 
   // Already signed in? Skip the form.
   useEffect(() => {
@@ -42,6 +44,8 @@ export default function LiveLogin() {
 
   const finish = async () => {
     const acc = await getAccount();
+    beginRouteTransition();
+    adminToast.success("Signed in", "Welcome back to Saanj Host Desk.");
     router.replace(acc && !acc.setupComplete ? "/admin/setup" : "/admin");
   };
 
@@ -64,7 +68,9 @@ export default function LiveLogin() {
     try {
       await sendLoginCode(email, captcha);
       setView("code");
-      setNotice("If that email belongs to the owner, a 6-digit code is on its way. It works for 10 minutes.");
+      const msg = "If that email belongs to the owner, a 6-digit code is on its way. It works for 10 minutes.";
+      setNotice(msg);
+      adminToast.info("Login code sent", "Check your email inbox (valid for 10 minutes).");
     } catch (err) {
       setError(err instanceof ApiError && err.status === 429 ? "Too many codes asked for. Wait a few minutes." : message(err));
     } finally {
@@ -81,8 +87,13 @@ export default function LiveLogin() {
     setError("");
     try {
       const out = await backupSignIn(email, otp, recovery);
-      if (out.firstSetup) router.replace("/admin/setup");
-      else await finish();
+      beginRouteTransition();
+      if (out.firstSetup) {
+        adminToast.success("Verified", "Complete your owner passkey setup next.");
+        router.replace("/admin/setup");
+      } else {
+        await finish();
+      }
     } catch (err) {
       setError(message(err));
       setBusy(false);
@@ -90,7 +101,6 @@ export default function LiveLogin() {
   };
 
   if (view === "passkey") {
-    const supported = passkeysSupported();
     return (
       <AuthCard
         title="Owner sign in"
@@ -98,7 +108,13 @@ export default function LiveLogin() {
       >
         <div className="space-y-3">
           <button type="button" onClick={passkeySignIn} disabled={busy || !supported} className={primaryButton}>
-            <span className="material-symbols-outlined text-[19px] leading-none">passkey</span>
+            <span
+              className={`material-symbols-outlined text-[19px] leading-none ${
+                busy ? "animate-spin" : ""
+              }`}
+            >
+              {busy ? "progress_activity" : "passkey"}
+            </span>
             {busy ? "Waiting for your device…" : "Sign in with passkey"}
           </button>
           {!supported && (
@@ -150,7 +166,12 @@ export default function LiveLogin() {
             disabled={busy || !email || (Boolean(TURNSTILE_SITE_KEY) && !captcha)}
             className={primaryButton}
           >
-            {busy ? "Sending…" : "Send code"}
+            {busy && (
+              <span className="material-symbols-outlined text-[18px] leading-none animate-spin">
+                progress_activity
+              </span>
+            )}
+            <span>{busy ? "Sending…" : "Send code"}</span>
           </button>
           <button type="button" onClick={() => setView("passkey")} className={secondaryButton}>
             Back to passkey
@@ -197,7 +218,12 @@ export default function LiveLogin() {
         </div>
         {error && <p role="alert" className="text-[13px] text-error font-medium">{error}</p>}
         <button type="submit" disabled={busy || otp.length !== 6} className={primaryButton}>
-          {busy ? "Checking…" : "Sign in"}
+          {busy && (
+            <span className="material-symbols-outlined text-[18px] leading-none animate-spin">
+              progress_activity
+            </span>
+          )}
+          <span>{busy ? "Checking…" : "Sign in"}</span>
         </button>
         <button
           type="button"

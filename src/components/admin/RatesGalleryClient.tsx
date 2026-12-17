@@ -8,6 +8,7 @@ import AdminShell from "./AdminShell";
 import MediaLibrary from "./media/MediaLibrary";
 import { fetchGallery, saveGallery } from "@/lib/media";
 import { savePackages, useLiveData } from "@/lib/liveData";
+import { adminToast, beginRouteTransition } from "@/lib/adminToast";
 
 interface RatesGalleryClientProps {
   initialGallerySlots: GallerySlot[];
@@ -24,19 +25,16 @@ export default function RatesGalleryClient({
   const [gallerySlots, setGallerySlots] =
     useState<GallerySlot[]>(initialGallerySlots);
   const [publishing, setPublishing] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    const db = readDb();
-    setGallerySlots(db.gallerySlots);
+    const t = setTimeout(() => {
+      const db = readDb();
+      setGallerySlots(db.gallerySlots);
+    }, 0);
     // With R2 connected, the shared gallery list on the server is the source of truth.
     fetchGallery().then((items) => items && setGallerySlots(items));
+    return () => clearTimeout(t);
   }, []);
-
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3500);
-  };
 
   const updatePkgField = (
     idx: number,
@@ -48,12 +46,21 @@ export default function RatesGalleryClient({
 
   async function handlePublish() {
     setPublishing(true);
+    const tid = adminToast.loading("Saving package prices…");
     try {
       await savePackages(packages);
       setDraft(null);
-      showToast("Prices saved");
+      adminToast.update(tid, {
+        tone: "success",
+        title: "Package prices saved",
+        detail: "Updated tariff cards are live on the website.",
+      });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Couldn't save prices. Try again.");
+      adminToast.update(tid, {
+        tone: "error",
+        title: "Couldn't save prices",
+        detail: err instanceof Error ? err.message : "Try again in a moment.",
+      });
     } finally {
       setPublishing(false);
     }
@@ -62,23 +69,15 @@ export default function RatesGalleryClient({
   const commitGallery = (next: GallerySlot[]) => {
     setGallerySlots(next);
     updatePackagesAndGallery({ gallerySlots: next });
-    saveGallery(next).catch((err: Error) => showToast(err.message));
+    saveGallery(next).catch((err: Error) =>
+      adminToast.error("Gallery sync issue", err.message)
+    );
   };
-
 
   return (
     <AdminShell
       pageTitle="Pricing & Photos"
     >
-      {toast && (
-        <div className="fixed bottom-5 right-5 left-5 sm:left-auto z-[60] flex items-center gap-2 bg-starlit-banyan-night text-warm-khadi-ivory px-4 py-3 rounded-xl shadow-xl text-[13px]">
-          <span className="material-symbols-outlined text-marigold-dusk text-[20px]">
-            check_circle
-          </span>
-          <span>{toast}</span>
-        </div>
-      )}
-
       {/* Header & Save Button */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-earthy-teak/15 mb-6">
         <div>
@@ -93,6 +92,7 @@ export default function RatesGalleryClient({
         <div className="flex items-center gap-2.5">
           <Link
             href="/"
+            onClick={beginRouteTransition}
             className="px-3.5 py-2.5 rounded-lg bg-white border border-earthy-teak/20 text-[12px] font-medium text-roasted-tamarind hover:bg-sandstone-courtyard/50"
           >
             View Site
@@ -101,14 +101,18 @@ export default function RatesGalleryClient({
             type="button"
             disabled={publishing}
             onClick={() => handlePublish()}
-            className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
+            className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-70 ${
               dirty
                 ? "bg-sunset-terracotta text-white hover:bg-primary"
                 : "bg-starlit-banyan-night text-warm-khadi-ivory hover:bg-roasted-tamarind"
             }`}
           >
-            <span className="material-symbols-outlined text-[18px]">
-              cloud_done
+            <span
+              className={`material-symbols-outlined text-[18px] leading-none ${
+                publishing ? "animate-spin" : ""
+              }`}
+            >
+              {publishing ? "progress_activity" : "cloud_done"}
             </span>
             <span>{publishing ? "Saving..." : dirty ? "Save prices" : "Prices saved"}</span>
           </button>
@@ -225,7 +229,11 @@ export default function RatesGalleryClient({
       </section>
 
       {/* Section 2: Website media library */}
-      <MediaLibrary items={gallerySlots} onCommit={commitGallery} onToast={showToast} />
+      <MediaLibrary
+        items={gallerySlots}
+        onCommit={commitGallery}
+        onToast={(msg) => adminToast.success(msg)}
+      />
 
     </AdminShell>
   );

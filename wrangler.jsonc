@@ -1,27 +1,40 @@
 {
-  // One Worker serves the static site (out/) and the media API.
+  // One Worker serves the static site (out/), the media API and admin sign-in.
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "saanj-agro",
-  "main": "cloudflare/media-worker/src/index.js",
+  "name": "saanj-agro-farm",
+  "main": "cloudflare/worker/src/index.ts",
   "compatibility_date": "2026-12-01",
+  // Better Auth uses AsyncLocalStorage from Node's built-ins.
+  "compatibility_flags": ["nodejs_compat"],
 
   "assets": {
     "directory": "./out",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     // Static files are served directly; only these paths run the code.
-    "run_worker_first": ["/api/*", "/files/*"]
+    // /admin pages run it too, so they are only sent to a signed-in admin.
+    "run_worker_first": ["/api/*", "/files/*", "/admin", "/admin.html", "/admin.txt", "/admin/*"]
   },
 
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "saanj-media" }],
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "saanj-db",
+      "database_id": "616f4645-eef5-4a48-8fe0-dc424b1959a8",
+      "migrations_dir": "cloudflare/worker/migrations"
+    }
+  ],
 
   "vars": {
     "MEDIA_PUBLIC_URL": "/files",
     "SERVE_FILES": "true"
   },
 
-  // ACCESS_TEAM_DOMAIN and ACCESS_AUD are set in the dashboard
-  // (Settings > Variables and Secrets); keep_vars stops deploys from wiping them.
+  // Set in the dashboard (Settings > Variables and Secrets), never in this file:
+  //   ADMIN_EMAILS (variable), BETTER_AUTH_SECRET, RESEND_API_KEY, TURNSTILE_SECRET_KEY (secrets).
+  // keep_vars stops deploys from wiping them.
   "keep_vars": true,
 
   "observability": { "enabled": true }

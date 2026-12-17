@@ -1,16 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { readDb, updateBooking } from "@/lib/store";
+import { saveBooking, useLiveData } from "@/lib/liveData";
 import { buildBookingReminderUrl } from "@/lib/whatsapp";
-import type { Booking, Cottage, PackageRate } from "@/lib/types";
+import type { Booking, Cottage } from "@/lib/types";
 import AdminShell from "./AdminShell";
 import BookingDrawer from "./BookingDrawer";
 
 interface DashboardClientProps {
-  initialBookings: Booking[];
   cottages: Cottage[];
-  packages: PackageRate[];
 }
 
 function getTodayLocalISO(): string {
@@ -82,11 +80,9 @@ function statusPillClass(status: Booking["status"]): string {
 }
 
 export default function DashboardClient({
-  initialBookings,
   cottages,
-  packages,
 }: DashboardClientProps) {
-  const [bookings, setBookings] = useState<Booking[]>(initialBookings);
+  const { bookings, packages } = useLiveData();
   const [todayISO, setTodayISO] = useState<string>(getTodayLocalISO);
   const [selectedDate, setSelectedDate] = useState<string>(getTodayLocalISO);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -98,8 +94,6 @@ export default function DashboardClient({
     const today = getTodayLocalISO();
     setTodayISO(today);
     setSelectedDate(today);
-    const db = readDb();
-    setBookings(db.bookings);
     if (
       typeof window !== "undefined" &&
       new URLSearchParams(window.location.search).get("new") === "1"
@@ -114,36 +108,29 @@ export default function DashboardClient({
   };
 
   const handleSaved = (saved: Booking) => {
-    setBookings((prev) => {
-      const exists = prev.some((b) => b.id === saved.id);
-      return exists
-        ? prev.map((b) => (b.id === saved.id ? saved : b))
-        : [saved, ...prev];
-    });
     showToast(`Saved ${saved.ref} (${saved.guestName})`);
   };
 
-  const handleDeleted = (id: string) => {
-    setBookings((prev) => prev.filter((b) => b.id !== id));
+  const handleDeleted = () => {
     showToast("Booking deleted");
   };
 
-  const handleCollectBalance = (e: React.MouseEvent, booking: Booking) => {
+  const handleCollectBalance = async (e: React.MouseEvent, booking: Booking) => {
     e.stopPropagation();
-    const updated = updateBooking(booking.id, {
-      paidAmount: booking.totalAmount,
-      balanceAmount: 0,
-      status: "Checked-In",
-    });
-    if (updated) {
-      handleSaved(updated);
+    try {
+      await saveBooking(booking.id, {
+        paidAmount: booking.totalAmount,
+        status: "Checked-In",
+      });
       showToast(
         `Collected ₹${booking.balanceAmount.toLocaleString("en-IN")} from ${booking.guestName}`
       );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Couldn't save. Try again.");
     }
   };
 
-  const handleToggleVoid = (e: React.MouseEvent, booking: Booking) => {
+  const handleToggleVoid = async (e: React.MouseEvent, booking: Booking) => {
     e.stopPropagation();
     const isVoid = booking.status === "Void";
     const nextStatus = isVoid
@@ -151,21 +138,18 @@ export default function DashboardClient({
         ? "Due Today"
         : "Confirmed"
       : "Void";
-    const updated = updateBooking(booking.id, { status: nextStatus });
-    if (updated) {
-      handleSaved(updated);
+    try {
+      await saveBooking(booking.id, { status: nextStatus });
       showToast(
         isVoid
           ? `Restored ${booking.ref} (${nextStatus})`
           : `Marked ${booking.ref} as Void`
       );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Couldn't save. Try again.");
     }
   };
 
-  // Live guests overall (for sidebar badge)
-  const liveGuestsCount = bookings
-    .filter((b) => b.status !== "Checked-Out" && b.status !== "Void")
-    .reduce((s, b) => s + b.adults + b.children, 0);
 
   // Date-filtered bookings
   const dateBookings = bookings.filter((b) =>
@@ -227,7 +211,6 @@ export default function DashboardClient({
 
   return (
     <AdminShell
-      liveGuestsCount={liveGuestsCount}
       pageTitle="Dashboard"
       onNewBooking={() => {
         setEditingBooking(null);

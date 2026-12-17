@@ -7,30 +7,27 @@ import type { GallerySlot, PackageRate } from "@/lib/types";
 import AdminShell from "./AdminShell";
 import MediaLibrary from "./media/MediaLibrary";
 import { fetchGallery, saveGallery } from "@/lib/media";
+import { savePackages, useLiveData } from "@/lib/liveData";
 
 interface RatesGalleryClientProps {
-  initialPackages: PackageRate[];
   initialGallerySlots: GallerySlot[];
-  initialAutoSync: boolean;
-  liveGuestsCount: number;
 }
 
 export default function RatesGalleryClient({
-  initialPackages,
   initialGallerySlots,
-  initialAutoSync,
-  liveGuestsCount,
 }: RatesGalleryClientProps) {
-  const [packages, setPackages] = useState<PackageRate[]>(initialPackages);
+  // Saved prices come from the database; edits stay in `draft` until "Save prices".
+  const live = useLiveData();
+  const [draft, setDraft] = useState<PackageRate[] | null>(null);
+  const packages = draft ?? live.packages;
+  const dirty = draft !== null;
   const [gallerySlots, setGallerySlots] =
     useState<GallerySlot[]>(initialGallerySlots);
-  const [dirty, setDirty] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     const db = readDb();
-    setPackages(db.packages);
     setGallerySlots(db.gallerySlots);
     // With R2 connected, the shared gallery list on the server is the source of truth.
     fetchGallery().then((items) => items && setGallerySlots(items));
@@ -46,18 +43,17 @@ export default function RatesGalleryClient({
     field: keyof PackageRate,
     value: number | boolean
   ) => {
-    setPackages((prev) =>
-      prev.map((p, i) => (i === idx ? { ...p, [field]: value } : p))
-    );
-    setDirty(true);
+    setDraft(packages.map((p, i) => (i === idx ? { ...p, [field]: value } : p)));
   };
 
   async function handlePublish() {
     setPublishing(true);
     try {
-      updatePackagesAndGallery({ packages, autoSync: initialAutoSync });
-      setDirty(false);
+      await savePackages(packages);
+      setDraft(null);
       showToast("Prices saved");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Couldn't save prices. Try again.");
     } finally {
       setPublishing(false);
     }
@@ -72,7 +68,6 @@ export default function RatesGalleryClient({
 
   return (
     <AdminShell
-      liveGuestsCount={liveGuestsCount}
       pageTitle="Pricing & Photos"
     >
       {toast && (

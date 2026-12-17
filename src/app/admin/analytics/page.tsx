@@ -6,9 +6,6 @@ export default function AdminAnalyticsPage() {
   const totalRevenue = db.bookings.reduce((s, b) => s + b.totalAmount, 0);
   const collected = db.bookings.reduce((s, b) => s + b.paidAmount, 0);
   const outstanding = db.bookings.reduce((s, b) => s + b.balanceAmount, 0);
-  const liveGuestsCount = db.bookings
-    .filter((b) => b.status !== "Checked-Out")
-    .reduce((s, b) => s + b.adults + b.children, 0);
 
   const byPackage = db.packages.map((pkg) => {
     const items = db.bookings.filter((b) => b.packageId === pkg.id);
@@ -21,7 +18,6 @@ export default function AdminAnalyticsPage() {
 
   return (
     <AdminShell
-      liveGuestsCount={liveGuestsCount}
       pageTitle="Analytics & Reports"
     >
       <div className="mb-6">

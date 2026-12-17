@@ -3,12 +3,9 @@ import AdminShell from "@/components/admin/AdminShell";
 
 export default function AdminSettingsPage() {
   const db = INITIAL_DB;
-  const liveGuestsCount = db.bookings
-    .filter((b) => b.status !== "Checked-Out")
-    .reduce((s, b) => s + b.adults + b.children, 0);
 
   return (
-    <AdminShell liveGuestsCount={liveGuestsCount} pageTitle="Settings">
+    <AdminShell pageTitle="Settings">
       <div className="mb-6">
         <span className="font-mono-label text-[11px] uppercase tracking-wider text-primary font-semibold">
           Estate Configuration

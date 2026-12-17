@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import { addBooking, deleteBooking, readDb, updateBooking } from "@/lib/store";
+import { createBooking, currentBookings, removeBooking, saveBooking } from "@/lib/liveData";
 import { buildBookingReminderUrl } from "@/lib/whatsapp";
 import type {
   Booking,
@@ -11,6 +11,11 @@ import type {
   PackageId,
   PackageRate,
 } from "@/lib/types";
+
+function todayLocal(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 function addDaysLocal(iso: string, days: number): string {
   const dt = new Date(`${iso}T12:00:00`);
@@ -114,7 +119,7 @@ function BookingDrawerContent({
   const sheetRef = useRef<HTMLFormElement>(null);
 
   const initialPkgId: PackageId = booking?.packageId ?? "overnight";
-  const initialCi = booking ? booking.checkIn : defaultCheckIn || "2026-12-01";
+  const initialCi = booking ? booking.checkIn : defaultCheckIn || todayLocal();
   const initialCo = booking
     ? booking.checkOut
     : addDaysLocal(initialCi, 1);
@@ -127,7 +132,7 @@ function BookingDrawerContent({
         : [];
     }
     const occ = getOccupiedCottageIdsForRange(
-      readDb().bookings,
+      currentBookings(),
       cottages,
       initialCi,
       initialCo,
@@ -223,6 +228,7 @@ function BookingDrawerContent({
   );
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const syncRoomsForRange = (
     nextCi: string,
@@ -231,7 +237,7 @@ function BookingDrawerContent({
   ) => {
     if (booking) return;
     const occ = getOccupiedCottageIdsForRange(
-      readDb().bookings,
+      currentBookings(),
       cottages,
       nextCi,
       nextCo,
@@ -281,7 +287,7 @@ function BookingDrawerContent({
   }, [open, onClose]);
 
   const dateOccupiedIds = getOccupiedCottageIdsForRange(
-    readDb().bookings,
+    currentBookings(),
     cottages,
     checkIn,
     checkOut,
@@ -408,6 +414,7 @@ function BookingDrawerContent({
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
+    setSaveError("");
     try {
       const payload: Omit<Booking, "id" | "ref" | "createdAt"> = {
         source: booking?.source || "Walk-in Direct",
@@ -445,12 +452,12 @@ function BookingDrawerContent({
       };
 
       const saved = booking
-        ? updateBooking(booking.id, payload)
-        : addBooking(payload);
-      if (saved) {
-        onSaved(saved);
-        onClose();
-      }
+        ? await saveBooking(booking.id, payload)
+        : await createBooking(payload);
+      onSaved(saved);
+      onClose();
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Couldn't save. Try again.");
     } finally {
       setSaving(false);
     }
@@ -1296,6 +1303,12 @@ function BookingDrawerContent({
           </section>
         </div>
 
+        {saveError && (
+          <p role="alert" className="px-4 sm:px-6 py-2 bg-error/10 text-error text-[13px] font-medium shrink-0">
+            {saveError}
+          </p>
+        )}
+
         {/* Sticky Thumb-Friendly Footer */}
         <div className="px-4 py-3 sm:px-6 sm:py-4 bg-white border-t border-earthy-teak/15 flex items-center justify-between gap-2.5 shrink-0">
           <div className="flex items-center gap-2">
@@ -1303,10 +1316,17 @@ function BookingDrawerContent({
               confirmDelete ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (deleteBooking(booking.id)) {
+                  disabled={saving}
+                  onClick={async () => {
+                    setSaving(true);
+                    setSaveError("");
+                    try {
+                      await removeBooking(booking.id);
                       onDeleted(booking.id);
                       onClose();
+                    } catch (err) {
+                      setSaveError(err instanceof Error ? err.message : "Couldn't delete. Try again.");
+                      setSaving(false);
                     }
                   }}
                   className="h-11 px-3.5 rounded-lg bg-error text-white text-[12.5px] font-semibold cursor-pointer"

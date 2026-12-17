@@ -13,7 +13,6 @@ export default function AdminKitchenPage() {
 
   return (
     <AdminShell
-      liveGuestsCount={vegCount + mixedCount}
       pageTitle="Kitchen & Chulha Counter"
     >
       <div className="mb-6">

@@ -1,15 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import SaanjWordMark from "@/components/public/SaanjWordMark";
 import AdminSettingsPanel from "@/components/admin/AdminSettingsPanel";
 import { endAdminSession } from "@/lib/adminAuth";
+import { AUTH_LIVE, getAccount, signOut, type Account } from "@/lib/adminApi";
+import { useLiveData } from "@/lib/liveData";
 
 interface AdminShellProps {
   children: React.ReactNode;
-  liveGuestsCount?: number;
   pageTitle?: string;
   onNewBooking?: () => void;
 }
@@ -22,13 +23,35 @@ const NAV_ITEMS = [
 
 export default function AdminShell({
   children,
-  liveGuestsCount = 0,
   pageTitle = "Dashboard",
   onNewBooking,
 }: AdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const live = useLiveData();
+  const liveGuestsCount = live.bookings
+    .filter((b) => b.status !== "Checked-Out" && b.status !== "Void")
+    .reduce((s, b) => s + b.adults + b.children, 0);
+  // Live mode: the Worker decides who is signed in. Nothing is shown until it says yes.
+  const [account, setAccount] = useState<Account | null>(null);
+  const [checkFailed, setCheckFailed] = useState(false);
+
+  useEffect(() => {
+    if (!AUTH_LIVE) return;
+    let gone = false;
+    getAccount()
+      .then((acc) => {
+        if (gone) return;
+        if (!acc) router.replace("/admin/login");
+        else if (!acc.setupComplete) router.replace("/admin/setup");
+        else setAccount(acc);
+      })
+      .catch(() => !gone && setCheckFailed(true));
+    return () => {
+      gone = true;
+    };
+  }, [router]);
 
   const isDashboardActive = pathname === "/admin";
   const isBookingsActive = pathname.startsWith("/admin/bookings");
@@ -43,10 +66,32 @@ export default function AdminShell({
   };
 
   const handleLogout = async () => {
-    endAdminSession();
+    if (AUTH_LIVE) await signOut();
+    else endAdminSession();
     setSettingsOpen(false);
     router.push("/admin/login");
   };
+
+  if (AUTH_LIVE && !account) {
+    return (
+      <div className="min-h-[100dvh] bg-warm-khadi-ivory font-admin text-earthy-teak flex flex-col items-center justify-center gap-3 p-6 text-center">
+        {checkFailed ? (
+          <>
+            <p className="text-[14px]">Couldn&apos;t reach the server. Check the connection.</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 rounded-lg border border-earthy-teak/25 text-[13px] font-medium text-roasted-tamarind hover:bg-sandstone-courtyard cursor-pointer"
+            >
+              Try again
+            </button>
+          </>
+        ) : (
+          <p className="text-[14px]">Checking your sign-in…</p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-warm-khadi-ivory font-admin text-roasted-tamarind antialiased flex">
@@ -209,12 +254,23 @@ export default function AdminShell({
         </header>
 
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
+          {live.error && (
+            <div role="status" className="mb-4 flex items-center gap-2 rounded-lg bg-marigold-dusk/15 border border-marigold-dusk/40 px-3.5 py-2.5 text-[13px] text-roasted-tamarind">
+              <span className="material-symbols-outlined text-[18px] leading-none">cloud_off</span>
+              {live.error}
+            </div>
+          )}
+          {!live.loaded && !live.error && (
+            <p role="status" className="mb-4 text-[13px] text-earthy-teak">Loading the latest bookings…</p>
+          )}
           {children}
         </main>
       </div>
 
       {settingsOpen && (
         <AdminSettingsPanel
+          account={account}
+          onAccountChange={setAccount}
           onClose={() => setSettingsOpen(false)}
           onLogout={handleLogout}
         />

@@ -54,6 +54,10 @@ const MEDIA_API = process.env.NEXT_PUBLIC_MEDIA_API;
 export const MEDIA_CDN = process.env.NEXT_PUBLIC_MEDIA_CDN;
 export const usesR2 = Boolean(MEDIA_API && MEDIA_CDN);
 
+/** Shown when the Worker says the session has ended (signed out elsewhere, or 7 days passed). */
+const SIGN_IN_ERROR = "You've been signed out. Reload the page and sign in again.";
+const SETUP_ERROR = "Finish setting up your sign-in first (passkey and recovery codes).";
+
 /* ---------- Validation ---------- */
 
 export interface CheckedFile {
@@ -192,7 +196,7 @@ function uploadToR2(blob: Blob, role: Role, onProgress: (pct: number) => void) {
   return new Promise<string>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${MEDIA_API}/admin/media?role=${role}`);
-    xhr.withCredentials = true; // sends the Cloudflare Access cookie
+    xhr.withCredentials = true; // the session cookie
     xhr.setRequestHeader("Content-Type", blob.type || "application/octet-stream");
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress((e.loaded / e.total) * 100);
     xhr.onload = () => {
@@ -203,9 +207,8 @@ function uploadToR2(blob: Blob, role: Role, onProgress: (pct: number) => void) {
         /* non-JSON error page */
       }
       if (xhr.status < 300 && res.url) return resolve(res.url);
-      if (xhr.status === 401 || xhr.status === 403) {
-        return reject(new Error("Your admin sign-in has expired. Reload the page and sign in again."));
-      }
+      if (xhr.status === 401) return reject(new Error(SIGN_IN_ERROR));
+      if (xhr.status === 403 && /setting up/.test(res.error ?? "")) return reject(new Error(SETUP_ERROR));
       reject(new Error(res.error || `Upload failed (${xhr.status}).`));
     };
     xhr.onerror = () => reject(new Error("Network error. Check the connection and try again."));
@@ -228,7 +231,10 @@ async function removeUrl(url?: string) {
   }
   if (usesR2 && MEDIA_CDN && url.startsWith(MEDIA_CDN)) {
     const key = url.slice(MEDIA_CDN.length).replace(/^\//, "");
-    await fetch(`${MEDIA_API}/admin/media/${key}`, { method: "DELETE", credentials: "include" });
+    await fetch(`${MEDIA_API}/admin/media/${key}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
   }
   // Older Cloudinary files are left alone (deleting needs a signed server call).
 }
@@ -322,6 +328,7 @@ export async function saveGallery(items: GallerySlot[]) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ items }),
   });
+  if (res.status === 401) throw new Error(SIGN_IN_ERROR);
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new Error(data.error || `Couldn't save the gallery (${res.status}).`);

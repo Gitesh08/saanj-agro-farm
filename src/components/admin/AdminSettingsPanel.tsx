@@ -3,8 +3,13 @@
 import { useEffect, useState } from "react";
 import { ADMIN_EMAIL } from "@/lib/adminAuth";
 import ChangePasswordFlow from "@/components/admin/ChangePasswordFlow";
+import LiveAccountSettings from "@/components/admin/auth/LiveAccountSettings";
+import type { Account } from "@/lib/adminApi";
 
 interface AdminSettingsPanelProps {
+  /** Set in live mode (signed in through the Worker); null in the demo. */
+  account: Account | null;
+  onAccountChange: (a: Account) => void;
   onClose: () => void;
   onLogout: () => void;
 }
@@ -17,7 +22,7 @@ function maskEmail(email: string) {
   return `${name.slice(0, 2)}${"•".repeat(Math.max(name.length - 2, 3))}@${domain}`;
 }
 
-export default function AdminSettingsPanel({ onClose, onLogout }: AdminSettingsPanelProps) {
+export default function AdminSettingsPanel({ account, onAccountChange, onClose, onLogout }: AdminSettingsPanelProps) {
   const [showEmail, setShowEmail] = useState(false);
   const [changing, setChanging] = useState(false);
   const [success, setSuccess] = useState("");
@@ -60,61 +65,71 @@ export default function AdminSettingsPanel({ onClose, onLogout }: AdminSettingsP
         </div>
 
         <div className="px-6 py-5 space-y-4">
-          {/* Email */}
-          <div className="rounded-lg bg-warm-khadi-ivory/80 border border-earthy-teak/15 p-4">
-            <span className={labelClass}>Host Email</span>
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-mono-label text-[13px] text-roasted-tamarind truncate">
-                {showEmail ? ADMIN_EMAIL : maskEmail(ADMIN_EMAIL)}
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowEmail((v) => !v)}
-                className="flex items-center gap-1 px-2.5 py-1 rounded border border-earthy-teak/25 text-[11px] font-medium text-roasted-tamarind hover:bg-sandstone-courtyard cursor-pointer shrink-0"
-              >
-                <span className="material-symbols-outlined text-[15px]">
-                  {showEmail ? "visibility_off" : "visibility"}
-                </span>
-                {showEmail ? "Hide" : "Show"}
-              </button>
-            </div>
-          </div>
-
-          {/* Password */}
-          <div className="rounded-lg bg-warm-khadi-ivory/80 border border-earthy-teak/15 p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <span className={labelClass}>Password</span>
-                <span className="font-mono-label text-[13px] tracking-widest">••••••••</span>
+          {account ? (
+            <LiveAccountSettings
+              account={account}
+              onAccountChange={onAccountChange}
+              onSignedOutEverywhere={() => window.location.assign("/admin/login")}
+            />
+          ) : (
+            <>
+              {/* Email */}
+              <div className="rounded-lg bg-warm-khadi-ivory/80 border border-earthy-teak/15 p-4">
+                <span className={labelClass}>Host Email</span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-mono-label text-[13px] text-roasted-tamarind truncate">
+                    {showEmail ? ADMIN_EMAIL : maskEmail(ADMIN_EMAIL)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowEmail((v) => !v)}
+                    className="flex items-center gap-1 px-2.5 py-1 rounded border border-earthy-teak/25 text-[11px] font-medium text-roasted-tamarind hover:bg-sandstone-courtyard cursor-pointer shrink-0"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">
+                      {showEmail ? "visibility_off" : "visibility"}
+                    </span>
+                    {showEmail ? "Hide" : "Show"}
+                  </button>
+                </div>
               </div>
-              {!changing && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setChanging(true);
-                    setSuccess("");
-                  }}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded border border-earthy-teak/25 text-[11px] font-medium text-roasted-tamarind hover:bg-sandstone-courtyard cursor-pointer shrink-0"
-                >
-                  <span className="material-symbols-outlined text-[15px]">lock_reset</span>
-                  Change Password
-                </button>
-              )}
-            </div>
 
-            {success && <p className="mt-3 text-[13px] text-paddy-olive font-medium">{success}</p>}
+              {/* Password */}
+              <div className="rounded-lg bg-warm-khadi-ivory/80 border border-earthy-teak/15 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <span className={labelClass}>Password</span>
+                    <span className="font-mono-label text-[13px] tracking-widest">••••••••</span>
+                  </div>
+                  {!changing && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setChanging(true);
+                        setSuccess("");
+                      }}
+                      className="flex items-center gap-1 px-2.5 py-1 rounded border border-earthy-teak/25 text-[11px] font-medium text-roasted-tamarind hover:bg-sandstone-courtyard cursor-pointer shrink-0"
+                    >
+                      <span className="material-symbols-outlined text-[15px]">lock_reset</span>
+                      Change Password
+                    </button>
+                  )}
+                </div>
 
-            {changing && (
-              <ChangePasswordFlow
-                email={ADMIN_EMAIL}
-                onCancel={() => setChanging(false)}
-                onDone={(message) => {
-                  setChanging(false);
-                  setSuccess(message);
-                }}
-              />
-            )}
-          </div>
+                {success && <p className="mt-3 text-[13px] text-paddy-olive font-medium">{success}</p>}
+
+                {changing && (
+                  <ChangePasswordFlow
+                    email={ADMIN_EMAIL}
+                    onCancel={() => setChanging(false)}
+                    onDone={(message) => {
+                      setChanging(false);
+                      setSuccess(message);
+                    }}
+                  />
+                )}
+              </div>
+            </>
+          )}
         </div>
 
         <div className="px-6 pb-6">

@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { readDb } from "@/lib/store";
+import { fetchPublicPackages } from "@/lib/publicData";
 import { openCookiePreferences } from "@/lib/consent";
 import type { GallerySlot, PackageRate } from "@/lib/types";
 import AmenitiesSection from "./AmenitiesSection";
@@ -99,6 +100,8 @@ export default function PublicHomeClient({
     };
     syncFromStore();
     fetchGallery().then((items) => items && setGallerySlots(items));
+    // Live site: the owner's saved prices from the database.
+    fetchPublicPackages().then((p) => p && setPackages(p));
     window.addEventListener("storage", syncFromStore);
     return () => window.removeEventListener("storage", syncFromStore);
   }, []);

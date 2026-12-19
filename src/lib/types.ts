@@ -120,6 +120,9 @@ export interface Booking {
   idFrontUrl?: string;
   idBackUrl?: string;
   createdAt: string;
+  /** When the guest was really marked in and out (ISO time, set by the server). */
+  checkedInAt?: string;
+  checkedOutAt?: string;
 }
 
 export interface KitchenShiftState {

@@ -6,9 +6,12 @@ import { saveBooking, useLiveData } from "@/lib/liveData";
 import { adminToast } from "@/lib/adminToast";
 import { buildBookingReminderUrl } from "@/lib/whatsapp";
 import { csvCell } from "@/lib/csv";
+import { groupOn, isOverdue, localISO, ROOM_LABEL, roomOn, shortDate } from "@/lib/stay";
+import { useNow } from "@/lib/useNow";
 import type { Booking, Cottage } from "@/lib/types";
 import AdminShell from "./AdminShell";
 import BookingDrawer from "./BookingDrawer";
+import { StayButton, useStayActions } from "./useStayActions";
 
 interface BookingsClientProps {
   cottages: Cottage[];
@@ -21,18 +24,13 @@ type SegmentFilter =
   | "all"
   | "confirmed"
   | "checked-in"
+  | "checked-out"
   | "pending"
   | "day"
   | "overnight"
   | "void";
 
-function getTodayLocalISO(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
+const getTodayLocalISO = () => localISO(Date.now());
 
 function getCurrentMonthLocal(): string {
   const now = new Date();
@@ -56,14 +54,7 @@ function getMonthBounds(yyyyMm: string): { start: string; end: string } {
   };
 }
 
-function formatShortDate(iso: string): string {
-  if (!iso) return "";
-  const dt = new Date(`${iso}T12:00:00`);
-  return dt.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-  });
-}
+const formatShortDate = (iso: string) => (iso ? shortDate(iso) : "");
 
 function formatMonthLabel(yyyyMm: string): string {
   const [yStr, mStr] = yyyyMm.split("-");
@@ -89,14 +80,6 @@ function bookingMatchesRange(
   }
   // Overnight stay overlaps [from, to] if it arrives on/before `to` and checks out after `from`
   return b.checkIn <= to && b.checkOut > from;
-}
-
-function bookingUsesCottage(b: Booking, cottageId: string): boolean {
-  if (b.packageId === "buyout" || b.cottageId === "buyout") return true;
-  if (b.cottageIds && b.cottageIds.length > 0) {
-    return b.cottageIds.includes(cottageId);
-  }
-  return b.cottageId === cottageId;
 }
 
 function statusPillClass(status: Booking["status"]): string {
@@ -244,18 +227,18 @@ export default function BookingsClient({
     };
   }, []);
 
-  const todayISO = getTodayLocalISO();
+  const now = useNow();
+  const todayISO = localISO(now);
+  const stay = useStayActions();
 
   // First filter by Date / Period so segment counts reflect the selected date scope
   const dateScopedBookings = useMemo(() => {
     if (dateMode === "all") return bookings;
     if (dateMode === "today") {
-      return bookings.filter((b) => bookingMatchesRange(b, todayISO, todayISO));
+      return bookings.filter((b) => groupOn(b, todayISO, todayISO) !== null);
     }
     if (dateMode === "date") {
-      return bookings.filter((b) =>
-        bookingMatchesRange(b, singleDate, singleDate)
-      );
+      return bookings.filter((b) => groupOn(b, singleDate, todayISO) !== null);
     }
     if (dateMode === "month") {
       const { start, end } = getMonthBounds(monthValue);
@@ -270,6 +253,8 @@ export default function BookingsClient({
       confirmed: dateScopedBookings.filter((b) => b.status === "Confirmed")
         .length,
       "checked-in": dateScopedBookings.filter((b) => b.status === "Checked-In")
+        .length,
+      "checked-out": dateScopedBookings.filter((b) => b.status === "Checked-Out")
         .length,
       pending: dateScopedBookings.filter(
         (b) => b.status === "Due Today" || b.status === "Pending"
@@ -286,6 +271,7 @@ export default function BookingsClient({
     return dateScopedBookings.filter((b) => {
       if (segment === "confirmed" && b.status !== "Confirmed") return false;
       if (segment === "checked-in" && b.status !== "Checked-In") return false;
+      if (segment === "checked-out" && b.status !== "Checked-Out") return false;
       if (
         segment === "pending" &&
         b.status !== "Due Today" &&
@@ -328,29 +314,6 @@ export default function BookingsClient({
 
   const handleDeleted = () => {
     adminToast.info("Booking deleted", "Removed from the bookings ledger.");
-  };
-
-  const handleCollectBalance = async (e: React.MouseEvent, booking: Booking) => {
-    e.stopPropagation();
-    const key = `collect-${booking.id}`;
-    setBusyActionId(key);
-    try {
-      await saveBooking(booking.id, {
-        paidAmount: booking.totalAmount,
-        status: "Checked-In",
-      });
-      adminToast.success(
-        `Collected ₹${booking.balanceAmount.toLocaleString("en-IN")}`,
-        `${booking.guestName} (${booking.ref}) marked Checked-In`
-      );
-    } catch (err) {
-      adminToast.error(
-        "Couldn't record payment",
-        err instanceof Error ? err.message : "Try again in a moment."
-      );
-    } finally {
-      setBusyActionId(null);
-    }
   };
 
   const handleToggleVoid = async (e: React.MouseEvent, booking: Booking) => {
@@ -443,19 +406,9 @@ export default function BookingsClient({
       : dateMode === "custom"
       ? customFrom
       : todayISO;
-  const activeOnRoomDate = bookings.filter(
-    (b) =>
-      b.status !== "Void" &&
-      b.status !== "Checked-Out" &&
-      bookingMatchesRange(b, roomCheckDate, roomCheckDate)
-  );
   const unitCottages = cottages.filter((c) => c.id !== "buyout");
-  const occupiedCottageIds = new Set(
-    unitCottages
-      .filter((c) => activeOnRoomDate.some((b) => bookingUsesCottage(b, c.id)))
-      .map((c) => c.id)
-  );
-  const vacantCount = unitCottages.length - occupiedCottageIds.size;
+  const rooms = unitCottages.map((room) => ({ room, ...roomOn(bookings, room.id, roomCheckDate, now) }));
+  const vacantCount = rooms.filter((r) => r.state === "free").length;
 
 
   const dateScopeLabel =
@@ -499,7 +452,7 @@ export default function BookingsClient({
             </p>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
             <div className="inline-flex h-10 bg-white border border-earthy-teak/20 rounded-xl p-0.5">
               <button
                 type="button"
@@ -629,6 +582,9 @@ export default function BookingsClient({
                       </option>
                       <option value="checked-in">
                         Checked-In ({counts["checked-in"]})
+                      </option>
+                      <option value="checked-out">
+                        Checked-Out ({counts["checked-out"]})
                       </option>
                       <option value="pending">
                         Due / Pending ({counts.pending})
@@ -828,10 +784,7 @@ export default function BookingsClient({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-              {unitCottages.map((cot) => {
-                const activeBooking = activeOnRoomDate.find((b) =>
-                  bookingUsesCottage(b, cot.id)
-                );
+              {rooms.map(({ room: cot, state, booking: activeBooking, next }) => {
                 const isOccupied = Boolean(activeBooking);
 
                 return (
@@ -864,12 +817,14 @@ export default function BookingsClient({
                       </div>
                       <span
                         className={`px-2.5 py-0.5 rounded-full font-mono-label text-[10px] uppercase font-semibold shrink-0 border ${
-                          isOccupied
+                          state === "overdue"
+                            ? "bg-error text-white border-error"
+                            : isOccupied
                             ? "bg-amber-50 text-amber-900 border-amber-200"
                             : "bg-emerald-50 text-emerald-900 border-emerald-200"
                         }`}
                       >
-                        {isOccupied ? "Occupied" : "Vacant"}
+                        {ROOM_LABEL[state]}
                       </span>
                     </div>
 
@@ -888,6 +843,9 @@ export default function BookingsClient({
                                   activeBooking.checkIn
                                 )} · Day Pass`}
                           </div>
+                          {next && (
+                            <div className="text-[11px] text-earthy-teak mt-0.5 truncate">Next: {next.guestName}</div>
+                          )}
                         </div>
                         <a
                           href={buildBookingReminderUrl(activeBooking)}
@@ -995,7 +953,7 @@ export default function BookingsClient({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="text-[12px] tabular-nums">
                       <span className="font-mono-label font-semibold text-roasted-tamarind">
                         ₹{b.totalAmount.toLocaleString("en-IN")}
@@ -1041,17 +999,20 @@ export default function BookingsClient({
                       {b.balanceAmount > 0 && !isVoid && (
                         <button
                           type="button"
-                          disabled={busyActionId === `collect-${b.id}`}
+                          disabled={stay.busyId === b.id}
                           title="Collect Balance"
-                          onClick={(e) => handleCollectBalance(e, b)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            stay.collect(b);
+                          }}
                           className="inline-flex items-center justify-center p-2 rounded-lg bg-sunset-terracotta text-white cursor-pointer disabled:opacity-55"
                         >
                           <span
                             className={`material-symbols-outlined text-[16px] leading-none ${
-                              busyActionId === `collect-${b.id}` ? "animate-spin" : ""
+                              stay.busyId === b.id ? "animate-spin" : ""
                             }`}
                           >
-                            {busyActionId === `collect-${b.id}`
+                            {stay.busyId === b.id
                               ? "progress_activity"
                               : "payments"}
                           </span>
@@ -1082,6 +1043,7 @@ export default function BookingsClient({
                       </button>
                     </div>
                   </div>
+                  <StayButton booking={b} today={todayISO} actions={stay} className="w-full" />
                 </div>
               );
             })}
@@ -1099,15 +1061,12 @@ export default function BookingsClient({
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-earthy-teak/15 text-earthy-teak text-[12px] font-medium">
-                    <th className="py-3 px-4">Booking ID</th>
-                    <th className="py-3 px-4">Guest</th>
-                    <th className="py-3 px-4">Room · Plan</th>
-                    <th className="py-3 px-4">Schedule</th>
-                    <th className="py-3 px-4 text-center">Pax</th>
-                    <th className="py-3 px-4 text-right">Total</th>
-                    <th className="py-3 px-4 text-right">Balance</th>
-                    <th className="py-3 px-4 text-center">Status</th>
-                    <th className="py-3 px-4 text-right">Action</th>
+                    <th className="py-3 px-3">Guest</th>
+                    <th className="py-3 px-3">Room · Plan</th>
+                    <th className="py-3 px-3">Schedule</th>
+                    <th className="py-3 px-3 text-right">Amount</th>
+                    <th className="py-3 px-3 text-center">Status</th>
+                    <th className="py-3 px-3 text-right sticky right-0 bg-white">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-earthy-teak/10 text-[13px]">
@@ -1126,33 +1085,37 @@ export default function BookingsClient({
                             : "hover:bg-warm-khadi-ivory/60"
                         }`}
                       >
-                        <td className="py-3 px-4 whitespace-nowrap font-mono-label text-[12px] font-semibold text-sunset-terracotta">
-                          {b.ref}
-                        </td>
-                        <td className="py-3 px-4">
+                        <td className="py-3 px-3">
                           <div className="font-medium text-roasted-tamarind flex items-center gap-1 whitespace-nowrap">
-                            <span className={isVoid ? "line-through" : ""}>
+                            {/* Opens the booking, like the rest of the row, for keyboards too. */}
+                            <button
+                              type="button"
+                              title={`Open ${b.guestName}'s booking`}
+                              className={`max-w-[200px] truncate text-left cursor-pointer hover:underline underline-offset-2 ${
+                                isVoid ? "line-through" : ""
+                              }`}
+                            >
                               {b.guestName}
-                            </span>
+                            </button>
                             {b.idVerified && (
                               <span className="material-symbols-outlined text-paddy-olive text-[15px]">
                                 verified
                               </span>
                             )}
                           </div>
-                          <div className="font-mono-label text-[11px] text-earthy-teak">
-                            {b.phone}
+                          <div className="font-mono-label text-[11px] text-earthy-teak whitespace-nowrap">
+                            <span className="font-semibold text-sunset-terracotta">{b.ref}</span> · {b.phone}
                           </div>
                         </td>
-                        <td className="py-3 px-4 whitespace-nowrap">
+                        <td className="py-3 px-3 whitespace-nowrap">
                           <div className="font-medium text-roasted-tamarind">
                             {b.cottageName}
                           </div>
                           <div className="text-[11px] text-earthy-teak">
-                            {b.packageName}
+                            {b.packageName} · {b.adults}A{b.children > 0 ? `+${b.children}C` : ""}
                           </div>
                         </td>
-                        <td className="py-3 px-4 font-mono-label text-[11px] whitespace-nowrap">
+                        <td className="py-3 px-3 font-mono-label text-[11px] whitespace-nowrap">
                           {b.nights > 0 ? (
                             <>
                               <div className="text-roasted-tamarind">
@@ -1176,24 +1139,23 @@ export default function BookingsClient({
                             </>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-center font-mono-label text-[12px] whitespace-nowrap tabular-nums">
-                          {b.adults}A{b.children > 0 ? `+${b.children}C` : ""}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono-label tabular-nums text-roasted-tamarind">
-                          ₹{b.totalAmount.toLocaleString("en-IN")}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono-label tabular-nums">
-                          <span
-                            className={
+                        <td className="py-3 px-3 text-right whitespace-nowrap tabular-nums">
+                          <div className="text-roasted-tamarind">₹{b.totalAmount.toLocaleString("en-IN")}</div>
+                          <div
+                            className={`text-[11px] ${
                               b.balanceAmount > 0 && !isVoid
                                 ? "text-sunset-terracotta font-semibold"
                                 : "text-earthy-teak"
-                            }
+                            }`}
                           >
-                            ₹{b.balanceAmount.toLocaleString("en-IN")}
-                          </span>
+                            {isVoid
+                              ? "Voided"
+                              : b.balanceAmount > 0
+                              ? `₹${b.balanceAmount.toLocaleString("en-IN")} due`
+                              : "Paid"}
+                          </div>
                         </td>
-                        <td className="py-3 px-4 text-center whitespace-nowrap">
+                        <td className="py-3 px-3 text-center whitespace-nowrap">
                           <span
                             className={`px-2 py-0.5 rounded-full border font-mono-label text-[10px] uppercase font-semibold ${statusPillClass(
                               b.status
@@ -1201,30 +1163,20 @@ export default function BookingsClient({
                           >
                             {b.status}
                           </span>
+                          {isOverdue(b, now) && (
+                            <div className="text-[11px] font-semibold text-error mt-1">Late checkout</div>
+                          )}
                         </td>
-                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <td className="py-3 px-3 text-right whitespace-nowrap sticky right-0 bg-white">
                           <div className="inline-flex items-center gap-1">
-                            <button
-                              type="button"
-                              title="Edit Booking"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setEditingBooking(b);
-                                setDrawerOpen(true);
-                              }}
-                              className="inline-flex items-center justify-center p-1.5 rounded-lg text-roasted-tamarind hover:bg-sandstone-courtyard cursor-pointer transition-colors"
-                            >
-                              <span className="material-symbols-outlined text-[17px] leading-none">
-                                edit
-                              </span>
-                            </button>
+                            <StayButton booking={b} today={todayISO} actions={stay} compact className="mr-1" />
                             <a
                               href={buildBookingReminderUrl(b)}
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={(e) => e.stopPropagation()}
                               title="Send WhatsApp Reminder"
-                              className="inline-flex items-center justify-center p-1.5 rounded-lg text-paddy-olive hover:bg-paddy-olive/15 transition-colors"
+                              className="inline-flex items-center justify-center p-1 rounded-lg text-paddy-olive hover:bg-paddy-olive/15 transition-colors"
                             >
                               <span className="material-symbols-outlined text-[17px] leading-none">
                                 chat
@@ -1233,21 +1185,24 @@ export default function BookingsClient({
                             {b.balanceAmount > 0 && !isVoid && (
                               <button
                                 type="button"
-                                disabled={busyActionId === `collect-${b.id}`}
+                                disabled={stay.busyId === b.id}
                                 title={`Collect ₹${b.balanceAmount.toLocaleString(
                                   "en-IN"
                                 )}`}
-                                onClick={(e) => handleCollectBalance(e, b)}
-                                className="inline-flex items-center justify-center p-1.5 rounded-lg text-sunset-terracotta hover:bg-sunset-terracotta/15 cursor-pointer transition-colors disabled:opacity-55"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  stay.collect(b);
+                                }}
+                                className="inline-flex items-center justify-center p-1 rounded-lg text-sunset-terracotta hover:bg-sunset-terracotta/15 cursor-pointer transition-colors disabled:opacity-55"
                               >
                                 <span
                                   className={`material-symbols-outlined text-[17px] leading-none ${
-                                    busyActionId === `collect-${b.id}`
+                                    stay.busyId === b.id
                                       ? "animate-spin"
                                       : ""
                                   }`}
                                 >
-                                  {busyActionId === `collect-${b.id}`
+                                  {stay.busyId === b.id
                                     ? "progress_activity"
                                     : "payments"}
                                 </span>
@@ -1258,7 +1213,7 @@ export default function BookingsClient({
                               disabled={busyActionId === `void-${b.id}`}
                               title={isVoid ? "Restore Booking" : "Void Booking"}
                               onClick={(e) => handleToggleVoid(e, b)}
-                              className={`inline-flex items-center justify-center p-1.5 rounded-lg cursor-pointer transition-colors disabled:opacity-55 ${
+                              className={`inline-flex items-center justify-center p-1 rounded-lg cursor-pointer transition-colors disabled:opacity-55 ${
                                 isVoid
                                   ? "text-emerald-800 hover:bg-emerald-100"
                                   : "text-error hover:bg-error/10"
@@ -1286,7 +1241,7 @@ export default function BookingsClient({
                   {filtered.length === 0 && (
                     <tr>
                       <td
-                        colSpan={9}
+                        colSpan={6}
                         className="py-10 text-center text-earthy-teak text-[13px]"
                       >
                         No bookings found for {dateScopeLabel}.
@@ -1300,13 +1255,13 @@ export default function BookingsClient({
         )}
       </div>
 
+      {stay.dialog}
       <BookingDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         booking={editingBooking}
         cottages={cottages}
         packages={packages}
-        occupiedCottageIds={occupiedCottageIds}
         defaultCottageId={defaultCottageId}
         defaultCheckIn={dateMode === "date" ? singleDate : todayISO}
         onSaved={handleSaved}

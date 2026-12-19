@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { createBooking, currentBookings, removeBooking, saveBooking } from "@/lib/liveData";
 import { buildBookingReminderUrl } from "@/lib/whatsapp";
+import { addDays, freeFrom, localISO } from "@/lib/stay";
 import SafariBarTint from "./SafariBarTint";
 import type {
   Booking,
@@ -13,19 +14,8 @@ import type {
   PackageRate,
 } from "@/lib/types";
 
-function todayLocal(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-function addDaysLocal(iso: string, days: number): string {
-  const dt = new Date(`${iso}T12:00:00`);
-  dt.setDate(dt.getDate() + days);
-  const y = dt.getFullYear();
-  const m = String(dt.getMonth() + 1).padStart(2, "0");
-  const d = String(dt.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
+const todayLocal = () => localISO(Date.now());
+const addDaysLocal = addDays;
 
 function getOccupiedCottageIdsForRange(
   allBookings: Booking[],
@@ -43,10 +33,8 @@ function getOccupiedCottageIdsForRange(
     if (b.id === excludeBookingId) continue;
     if (b.status === "Void" || b.status === "Checked-Out") continue;
 
-    const bOut =
-      b.packageId === "day" || b.nights === 0 || b.checkOut <= b.checkIn
-        ? addDaysLocal(b.checkIn, 1)
-        : b.checkOut;
+    // Includes guests who stayed past their checkout day and are still in the room.
+    const bOut = freeFrom(b, todayLocal());
 
     const overlaps = b.checkIn < effectiveOut && checkIn < bOut;
     if (!overlaps) continue;
@@ -72,7 +60,6 @@ interface BookingDrawerProps {
   booking: Booking | null;
   cottages: Cottage[];
   packages: PackageRate[];
-  occupiedCottageIds?: Set<string>;
   defaultCottageId?: string;
   defaultCheckIn?: string;
   onSaved: (saved: Booking) => void;
@@ -691,7 +678,7 @@ function BookingDrawerContent({
               )}
             </div>
 
-            {/* 4-Room Allotment Grid (Optional for Day Picnic) */}
+            {/* Room Allotment Grid (Optional for Day Picnic) */}
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <label className="text-[12px] font-medium text-earthy-teak">
@@ -786,7 +773,7 @@ function BookingDrawerContent({
 
               {packageId !== "day" && selectedCottageIds.length === 0 && (
                 <p className="text-[12px] text-error font-medium mt-2">
-                  All 4 rooms are occupied on these dates. Choose another date.
+                  All {cottages.length} rooms are occupied on these dates. Choose another date.
                 </p>
               )}
             </div>

@@ -1,32 +1,35 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  addDays,
+  clock,
+  eatsOn,
+  groupOn,
+  guestCount,
+  howLong,
+  isHere,
+  isOverdue,
+  leaveDate,
+  leaveTime,
+  localISO,
+  ROOM_LABEL,
+  roomOn,
+  shortDate,
+  type DayGroup,
+  type RoomState,
+} from "@/lib/stay";
+import { useNow } from "@/lib/useNow";
 import { saveBooking, useLiveData } from "@/lib/liveData";
 import { adminToast } from "@/lib/adminToast";
 import { buildBookingReminderUrl } from "@/lib/whatsapp";
 import type { Booking, Cottage } from "@/lib/types";
 import AdminShell from "./AdminShell";
 import BookingDrawer from "./BookingDrawer";
+import { StayButton, useStayActions } from "./useStayActions";
 
 interface DashboardClientProps {
   cottages: Cottage[];
-}
-
-function getTodayLocalISO(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function shiftDateISO(iso: string, deltaDays: number): string {
-  const dt = new Date(`${iso}T12:00:00`);
-  dt.setDate(dt.getDate() + deltaDays);
-  const y = dt.getFullYear();
-  const m = String(dt.getMonth() + 1).padStart(2, "0");
-  const d = String(dt.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
 }
 
 function formatReadableDate(iso: string): string {
@@ -40,27 +43,23 @@ function formatReadableDate(iso: string): string {
   });
 }
 
-function formatShortDate(iso: string): string {
-  if (!iso) return "";
-  const dt = new Date(`${iso}T12:00:00`);
-  return dt.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-  });
-}
+const formatShortDate = shortDate;
 
-function bookingMatchesDate(b: Booking, dateISO: string): boolean {
-  if (b.packageId === "day" || b.nights === 0 || b.checkOut <= b.checkIn) {
-    return b.checkIn === dateISO;
-  }
-  return b.checkIn <= dateISO && dateISO < b.checkOut;
-}
+const GROUPS: { key: DayGroup; title: string }[] = [
+  { key: "leaving", title: "Leaving" },
+  { key: "arriving", title: "Arriving" },
+  { key: "staying", title: "Staying" },
+  { key: "done", title: "Checked out or cancelled" },
+];
 
-function getDateRoleLabel(b: Booking, dateISO: string): string {
-  if (b.packageId === "day" || b.nights === 0) return "Day Visit";
-  if (b.checkIn === dateISO) return "Check-in";
-  return "Staying";
-}
+const ROOM_STYLE: Record<RoomState, { tile: string; pill: string }> = {
+  free: { tile: "bg-white/95 border-earthy-teak/15 hover:border-paddy-olive/50", pill: "bg-emerald-100 text-emerald-900" },
+  expected: { tile: "bg-sky-50/70 border-sky-200 hover:border-sky-400", pill: "bg-sky-100 text-sky-900" },
+  booked: { tile: "bg-sky-50/70 border-sky-200 hover:border-sky-400", pill: "bg-sky-100 text-sky-900" },
+  here: { tile: "bg-stone-100/80 border-stone-300 hover:border-stone-400", pill: "bg-starlit-banyan-night text-warm-khadi-ivory" },
+  leaving: { tile: "bg-amber-50/70 border-amber-200 hover:border-amber-400", pill: "bg-amber-100 text-amber-900" },
+  overdue: { tile: "bg-red-50/70 border-red-200 hover:border-red-400", pill: "bg-error text-white" },
+};
 
 function statusPillClass(status: Booking["status"]): string {
   switch (status) {
@@ -84,8 +83,13 @@ export default function DashboardClient({
   cottages,
 }: DashboardClientProps) {
   const { bookings, packages } = useLiveData();
-  const [todayISO, setTodayISO] = useState<string>(getTodayLocalISO);
-  const [selectedDate, setSelectedDate] = useState<string>(getTodayLocalISO);
+  const now = useNow();
+  const todayISO = localISO(now);
+  // null = follow today, so a dashboard left open overnight moves on by itself.
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const selectedDate = pickedDate ?? todayISO;
+  const setSelectedDate = (iso: string) => setPickedDate(iso === todayISO ? null : iso);
+  const stay = useStayActions();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
   const [defaultCottageId, setDefaultCottageId] = useState<string | undefined>();
@@ -93,9 +97,6 @@ export default function DashboardClient({
 
   useEffect(() => {
     const t = setTimeout(() => {
-      const today = getTodayLocalISO();
-      setTodayISO(today);
-      setSelectedDate(today);
       if (
         typeof window !== "undefined" &&
         new URLSearchParams(window.location.search).get("new") === "1"
@@ -115,29 +116,6 @@ export default function DashboardClient({
 
   const handleDeleted = () => {
     adminToast.info("Booking deleted", "Removed from the active ledger.");
-  };
-
-  const handleCollectBalance = async (e: React.MouseEvent, booking: Booking) => {
-    e.stopPropagation();
-    const key = `collect-${booking.id}`;
-    setBusyActionId(key);
-    try {
-      await saveBooking(booking.id, {
-        paidAmount: booking.totalAmount,
-        status: "Checked-In",
-      });
-      adminToast.success(
-        `Collected ₹${booking.balanceAmount.toLocaleString("en-IN")}`,
-        `${booking.guestName} (${booking.ref}) marked Checked-In`
-      );
-    } catch (err) {
-      adminToast.error(
-        "Couldn't record payment",
-        err instanceof Error ? err.message : "Try again in a moment."
-      );
-    } finally {
-      setBusyActionId(null);
-    }
   };
 
   const handleToggleVoid = async (e: React.MouseEvent, booking: Booking) => {
@@ -167,11 +145,17 @@ export default function DashboardClient({
   };
 
 
-  // Date-filtered bookings
-  const dateBookings = bookings.filter((b) =>
-    bookingMatchesDate(b, selectedDate)
-  );
-  const activeDateBookings = dateBookings.filter((b) => b.status !== "Void");
+  // Everything that happens on the chosen day, grouped by what the owner has to do.
+  const grouped = GROUPS.map((g) => ({
+    ...g,
+    items: bookings
+      .filter((b) => groupOn(b, selectedDate, todayISO) === g.key)
+      .sort((a, b) => leaveTime(a).localeCompare(leaveTime(b))),
+  })).filter((g) => g.items.length > 0);
+  const dateBookings = grouped.flatMap((g) => g.items);
+  const countIn = (key: DayGroup) => grouped.find((g) => g.key === key)?.items.length ?? 0;
+  const activeDateBookings = bookings.filter((b) => eatsOn(b, selectedDate, todayISO));
+  const guestsHere = bookings.filter(isHere).reduce((s, b) => s + guestCount(b), 0);
 
   const dateGuestsCount = activeDateBookings.reduce(
     (s, b) => s + b.adults + b.children,
@@ -198,32 +182,16 @@ export default function DashboardClient({
     0
   );
 
-  const dateBalanceDue = activeDateBookings.reduce(
-    (s, b) => s + b.balanceAmount,
-    0
-  );
+  const dateBalanceDue = dateBookings
+    .filter((b) => b.status !== "Void")
+    .reduce((s, b) => s + b.balanceAmount, 0);
 
   const unitCottages = cottages.filter((c) => c.id !== "buyout");
-  const isFullBuyoutOnDate = activeDateBookings.some(
-    (b) => b.packageId === "buyout" || b.cottageId === "buyout"
-  );
-  const occupiedOnDateIds = new Set(
-    isFullBuyoutOnDate
-      ? unitCottages.map((c) => c.id)
-      : activeDateBookings.flatMap((b) =>
-          b.cottageIds && b.cottageIds.length > 0
-            ? b.cottageIds
-            : b.cottageId && b.cottageId !== "no-room"
-            ? [b.cottageId]
-            : []
-        )
-  );
-  const roomsBookedCount = unitCottages.filter((c) =>
-    occupiedOnDateIds.has(c.id)
-  ).length;
+  const rooms = unitCottages.map((room) => ({ room, ...roomOn(bookings, room.id, selectedDate, now) }));
+  const roomsBookedCount = rooms.filter((r) => r.state !== "free").length;
 
   const isToday = selectedDate === todayISO;
-  const isTomorrow = selectedDate === shiftDateISO(todayISO, 1);
+  const isTomorrow = selectedDate === addDays(todayISO, 1);
 
   return (
     <AdminShell
@@ -259,7 +227,7 @@ export default function DashboardClient({
           <div className="flex items-center gap-1.5 flex-1 min-w-0">
             <button
               type="button"
-              onClick={() => setSelectedDate((d) => shiftDateISO(d, -1))}
+              onClick={() => setSelectedDate(addDays(selectedDate, -1))}
               aria-label="Previous day"
               className="w-10 h-10 shrink-0 rounded-lg border border-earthy-teak/20 bg-warm-khadi-ivory/60 hover:bg-sandstone-courtyard flex items-center justify-center text-roasted-tamarind cursor-pointer transition-colors"
             >
@@ -298,7 +266,7 @@ export default function DashboardClient({
 
             <button
               type="button"
-              onClick={() => setSelectedDate((d) => shiftDateISO(d, 1))}
+              onClick={() => setSelectedDate(addDays(selectedDate, 1))}
               aria-label="Next day"
               className="w-10 h-10 shrink-0 rounded-lg border border-earthy-teak/20 bg-warm-khadi-ivory/60 hover:bg-sandstone-courtyard flex items-center justify-center text-roasted-tamarind cursor-pointer transition-colors"
             >
@@ -322,7 +290,7 @@ export default function DashboardClient({
             </button>
             <button
               type="button"
-              onClick={() => setSelectedDate(shiftDateISO(todayISO, 1))}
+              onClick={() => setSelectedDate(addDays(todayISO, 1))}
               className={`flex-1 sm:flex-none h-10 px-3.5 rounded-lg text-[12px] font-semibold transition-colors cursor-pointer ${
                 isTomorrow
                   ? "bg-starlit-banyan-night text-warm-khadi-ivory"
@@ -339,15 +307,13 @@ export default function DashboardClient({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-6">
         <div className="bg-white/95 border border-earthy-teak/15 rounded-xl p-3.5 sm:p-4">
           <span className="font-mono-label text-[10px] uppercase text-earthy-teak block">
-            Bookings
+            {isToday ? "Guests Here Now" : "Bookings"}
           </span>
           <span className="font-editorial text-[26px] sm:text-[30px] text-roasted-tamarind leading-tight block mt-0.5">
-            {activeDateBookings.length}
+            {isToday ? guestsHere : dateBookings.filter((b) => b.status !== "Void").length}
           </span>
           <span className="text-[11px] text-earthy-teak">
-            {dateBookings.length - activeDateBookings.length > 0
-              ? `${dateBookings.length - activeDateBookings.length} voided`
-              : "Active parties"}
+            {countIn("arriving")} arriving · {countIn("leaving")} leaving
           </span>
         </div>
 
@@ -394,7 +360,7 @@ export default function DashboardClient({
         </div>
       </div>
 
-      {/* 4-Room Quick Status for Selected Date */}
+      {/* Room Quick Status for Selected Date */}
       <div className="mb-6">
         <div className="flex items-center justify-between mb-2.5">
           <h2 className="font-mono-label text-[11px] uppercase tracking-[0.1em] text-earthy-teak font-semibold">
@@ -405,56 +371,27 @@ export default function DashboardClient({
           </span>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-          {unitCottages.map((cot) => {
-            const match = activeDateBookings.find(
-              (b) =>
-                b.packageId === "buyout" ||
-                b.cottageId === "buyout" ||
-                b.cottageId === cot.id ||
-                (b.cottageIds && b.cottageIds.includes(cot.id))
-            );
-            const occupied = Boolean(match);
-            return (
-              <button
-                key={cot.id}
-                type="button"
-                onClick={() => {
-                  if (match) {
-                    setEditingBooking(match);
-                    setDefaultCottageId(undefined);
-                    setDrawerOpen(true);
-                  } else {
-                    setEditingBooking(null);
-                    setDefaultCottageId(cot.id);
-                    setDrawerOpen(true);
-                  }
-                }}
-                className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                  occupied
-                    ? "bg-amber-50/70 border-amber-200 hover:border-sunset-terracotta/50"
-                    : "bg-white/95 border-earthy-teak/15 hover:border-paddy-olive/50"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="text-[13px] font-semibold text-roasted-tamarind truncate">
-                    {cot.name.replace(/\s*\(.*\)/, "")}
-                  </span>
-                  <span
-                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
-                      occupied
-                        ? "bg-amber-100 text-amber-900"
-                        : "bg-emerald-100 text-emerald-900"
-                    }`}
-                  >
-                    {occupied ? "Booked" : "Free"}
-                  </span>
-                </div>
-                <p className="text-[12px] text-earthy-teak mt-1 truncate">
-                  {match ? match.guestName : "+ Tap to book"}
-                </p>
-              </button>
-            );
-          })}
+          {rooms.map(({ room, state, booking: match, next }) => (
+            <button
+              key={room.id}
+              type="button"
+              onClick={() => {
+                setEditingBooking(match ?? null);
+                setDefaultCottageId(match ? undefined : room.id);
+                setDrawerOpen(true);
+              }}
+              className={`flex flex-col justify-start p-3 rounded-xl border text-left transition-colors cursor-pointer ${ROOM_STYLE[state].tile}`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="text-[13px] font-semibold text-roasted-tamarind truncate">{room.name}</span>
+                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${ROOM_STYLE[state].pill}`}>
+                  {ROOM_LABEL[state]}
+                </span>
+              </div>
+              <p className="text-[12px] text-earthy-teak mt-1 truncate">{match ? match.guestName : "+ Tap to book"}</p>
+              {next && <p className="text-[11px] text-earthy-teak truncate">Next: {next.guestName}</p>}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -487,7 +424,7 @@ export default function DashboardClient({
               No bookings for {formatReadableDate(selectedDate)}
             </h3>
             <p className="text-[13px] text-earthy-teak mt-1 mb-4">
-              All 4 cottages and day-picnic slots are open on this date.
+              All {unitCottages.length} rooms and day-picnic slots are open on this date.
             </p>
             <button
               type="button"
@@ -503,10 +440,23 @@ export default function DashboardClient({
             </button>
           </div>
         ) : (
+          <div className="space-y-5">
+          {grouped.map((group) => (
+          <section key={group.key} aria-label={group.title}>
+          <h3 className="text-[14px] font-semibold text-roasted-tamarind mb-2">
+            {group.title} <span className="font-normal text-earthy-teak">({group.items.length})</span>
+          </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {dateBookings.map((b) => {
+            {group.items.map((b) => {
               const isVoid = b.status === "Void";
-              const roleLabel = getDateRoleLabel(b, selectedDate);
+              const overdue = isOverdue(b, now);
+              const roleLabel = overdue
+                ? `${howLong(now - new Date(`${leaveDate(b)}T${leaveTime(b)}:00`).getTime())} late`
+                : group.key === "leaving"
+                ? `By ${clock(leaveTime(b))}`
+                : b.nights === 0
+                ? "Day visit"
+                : `${b.nights} ${b.nights === 1 ? "night" : "nights"}`;
               return (
                 <div
                   key={b.id}
@@ -527,7 +477,9 @@ export default function DashboardClient({
                       <span className="font-mono-label text-[12px] font-semibold text-sunset-terracotta">
                         {b.ref}
                       </span>
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-sandstone-courtyard text-roasted-tamarind">
+                      <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                          overdue ? "bg-error text-white" : "bg-sandstone-courtyard text-roasted-tamarind"
+                        }`}>
                         {roleLabel}
                       </span>
                     </div>
@@ -587,7 +539,7 @@ export default function DashboardClient({
                   </div>
 
                   {/* Bottom Row: Amount + 1-Tap Actions */}
-                  <div className="pt-2.5 border-t border-earthy-teak/10 flex items-center justify-between gap-2">
+                  <div className="pt-2.5 border-t border-earthy-teak/10 flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <span className="text-[14px] font-semibold text-roasted-tamarind tabular-nums">
                         ₹{b.totalAmount.toLocaleString("en-IN")}
@@ -603,7 +555,7 @@ export default function DashboardClient({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
                       <button
                         type="button"
                         title="Edit booking"
@@ -636,17 +588,20 @@ export default function DashboardClient({
                       {b.balanceAmount > 0 && !isVoid && (
                         <button
                           type="button"
-                          disabled={busyActionId === `collect-${b.id}`}
+                          disabled={stay.busyId === b.id}
                           title="Collect balance"
-                          onClick={(e) => handleCollectBalance(e, b)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            stay.collect(b);
+                          }}
                           className="w-8 h-8 rounded-lg hover:bg-amber-50 flex items-center justify-center text-sunset-terracotta cursor-pointer disabled:opacity-50"
                         >
                           <span
                             className={`material-symbols-outlined text-[18px] ${
-                              busyActionId === `collect-${b.id}` ? "animate-spin" : ""
+                              stay.busyId === b.id ? "animate-spin" : ""
                             }`}
                           >
-                            {busyActionId === `collect-${b.id}`
+                            {stay.busyId === b.id
                               ? "progress_activity"
                               : "payments"}
                           </span>
@@ -676,22 +631,26 @@ export default function DashboardClient({
                             : "block"}
                         </span>
                       </button>
+                      <StayButton booking={b} today={todayISO} actions={stay} className="ml-1" />
                     </div>
                   </div>
                 </div>
               );
             })}
           </div>
+          </section>
+          ))}
+          </div>
         )}
       </div>
 
+      {stay.dialog}
       <BookingDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         booking={editingBooking}
         cottages={cottages}
         packages={packages}
-        occupiedCottageIds={occupiedOnDateIds}
         defaultCottageId={defaultCottageId}
         defaultCheckIn={selectedDate}
         onSaved={handleSaved}

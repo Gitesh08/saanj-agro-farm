@@ -110,6 +110,21 @@ function withBalance(b: Record<string, unknown>): Record<string, unknown> & { to
   return { ...b, totalAmount: total, paidAmount: paid, balanceAmount: Math.max(0, total - paid) };
 }
 
+/**
+ * Records when a guest was really marked in and out. Set here, never by the browser. Moving a
+ * booking back (Undo) clears the later time and keeps the first check-in time.
+ */
+function withStayTimes<T extends Record<string, unknown>>(next: T, before: Record<string, unknown> | null, now: number): T {
+  if (before?.status === next.status) return next;
+  const { checkedInAt, checkedOutAt: _old, ...rest } = next;
+  const time = new Date(now).toISOString();
+  if (next.status === "Checked-In") {
+    return { ...rest, checkedInAt: (before?.status === "Checked-Out" && checkedInAt) || time } as unknown as T;
+  }
+  if (next.status === "Checked-Out") return { ...rest, ...(checkedInAt ? { checkedInAt } : {}), checkedOutAt: time } as unknown as T;
+  return rest as unknown as T;
+}
+
 const bumpVersion = (env: Env, now: number) =>
   env.DB.prepare(
     `INSERT INTO app_setting (key, value, updated_at) VALUES ('version', '1', ?1)
@@ -170,7 +185,11 @@ export async function createBooking(request: Request, env: Env) {
        RETURNING CAST(value AS INTEGER) AS n`
     ).bind(String(FIRST_REF), now).first<{ n: number }>();
     const id = `bk-${crypto.randomUUID()}`;
-    const booking = withBalance({ ...fields, id, ref: `SJ-${counter!.n}`, createdAt: new Date(now).toISOString() });
+    const booking = withStayTimes(
+      withBalance({ ...fields, id, ref: `SJ-${counter!.n}`, createdAt: new Date(now).toISOString() }),
+      null,
+      now
+    );
     const [, bumped] = await env.DB.batch<{ version: number }>([
       env.DB.prepare(
         "INSERT INTO booking (id, ref, check_in, status, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
@@ -190,8 +209,12 @@ export async function updateBooking(request: Request, env: Env, id: string) {
     if (!row) return { res: json({ error: "This booking no longer exists. It may have been deleted on another device." }, 404) };
     const current = JSON.parse(row.data) as Record<string, unknown>;
     // id, ref and createdAt never change.
-    const booking = withBalance({ ...current, ...patch, id: current.id, ref: current.ref, createdAt: current.createdAt });
     const now = Date.now();
+    const booking = withStayTimes(
+      withBalance({ ...current, ...patch, id: current.id, ref: current.ref, createdAt: current.createdAt }),
+      current,
+      now
+    );
     const [, bumped] = await env.DB.batch<{ version: number }>([
       env.DB.prepare("UPDATE booking SET check_in = ?, status = ?, data = ?, updated_at = ? WHERE id = ?")
         .bind(booking.checkIn, booking.status, JSON.stringify(booking), now, id),

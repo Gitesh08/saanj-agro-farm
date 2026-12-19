@@ -106,6 +106,17 @@
   font-family: var(--font-jetbrains-mono), monospace;
 }
 
+/* One icon wide, even before the icon font loads: until then an icon is laid out as its name
+   ("notifications"), which made phone pages wider than the screen. */
+@layer base {
+  .material-symbols-outlined {
+    display: inline-block;
+    width: 1em;
+    overflow: clip;
+    white-space: nowrap;
+  }
+}
+
 .material-symbols-outlined {
   font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
   user-select: none;

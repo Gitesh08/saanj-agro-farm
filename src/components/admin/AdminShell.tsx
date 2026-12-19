@@ -11,6 +11,13 @@ import { adminToast, beginRouteTransition } from "@/lib/adminToast";
 import { endAdminSession } from "@/lib/adminAuth";
 import { AUTH_LIVE, getAccount, signOut, type Account } from "@/lib/adminApi";
 import { useLiveData } from "@/lib/liveData";
+import { guestCount, isHere } from "@/lib/stay";
+import { INITIAL_DB } from "@/lib/store";
+import { useNow } from "@/lib/useNow";
+import type { Booking } from "@/lib/types";
+import BookingDrawer from "@/components/admin/BookingDrawer";
+import NotificationBell from "@/components/admin/NotificationBell";
+import { useStayActions } from "@/components/admin/useStayActions";
 
 interface AdminShellProps {
   children: React.ReactNode;
@@ -33,9 +40,12 @@ export default function AdminShell({
   const router = useRouter();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const live = useLiveData();
-  const liveGuestsCount = live.bookings
-    .filter((b) => b.status !== "Checked-Out" && b.status !== "Void")
-    .reduce((s, b) => s + b.adults + b.children, 0);
+  const now = useNow();
+  const stay = useStayActions();
+  // A booking opened from the notifications, on whichever page the owner is.
+  const [openBooking, setOpenBooking] = useState<Booking | null>(null);
+  // Only guests who are checked in right now.
+  const liveGuestsCount = live.bookings.filter(isHere).reduce((s, b) => s + guestCount(b), 0);
   // Live mode: the Worker decides who is signed in. Nothing is shown until it says yes.
   const [account, setAccount] = useState<Account | null>(null);
   const [checkFailed, setCheckFailed] = useState(false);
@@ -137,9 +147,9 @@ export default function AdminShell({
               <SaanjWordMark className="w-14 h-7 bg-warm-khadi-ivory" />
             </Link>
             <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/5 rounded border border-white/10">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              <span className={`w-1.5 h-1.5 rounded-full ${liveGuestsCount ? "bg-emerald-400" : "bg-warm-khadi-ivory/35"}`} />
               <span className="font-mono-label text-[11px] text-warm-khadi-ivory/90">
-                {liveGuestsCount} Active Guests
+                {liveGuestsCount} Active {liveGuestsCount === 1 ? "Guest" : "Guests"}
               </span>
             </div>
           </div>
@@ -226,7 +236,7 @@ export default function AdminShell({
                   decoding="async"
                   className="w-10 h-10 object-contain shrink-0"
                 />
-                <SaanjWordMark className="w-12 h-6 bg-roasted-tamarind" />
+                <SaanjWordMark className="w-12 h-6 bg-roasted-tamarind max-[339px]:hidden" />
               </Link>
               <span className="hidden lg:inline font-mono-label text-[11px] uppercase tracking-wider text-earthy-teak">
                 Saanj Host Desk ·{" "}
@@ -243,8 +253,17 @@ export default function AdminShell({
                 <span className="material-symbols-outlined text-[17px]">
                   add
                 </span>
-                <span>New Booking</span>
+                <span>
+                  New<span className="hidden min-[380px]:inline"> Booking</span>
+                </span>
               </button>
+
+              <NotificationBell
+                bookings={live.bookings}
+                now={now}
+                actions={stay}
+                onOpenBooking={setOpenBooking}
+              />
 
               <button
                 type="button"
@@ -308,6 +327,17 @@ export default function AdminShell({
           </div>
         </main>
       </div>
+
+      {stay.dialog}
+      <BookingDrawer
+        open={Boolean(openBooking)}
+        onClose={() => setOpenBooking(null)}
+        booking={openBooking}
+        cottages={INITIAL_DB.cottages}
+        packages={live.packages}
+        onSaved={(b) => adminToast.success(`Booking saved · ${b.ref}`, `${b.guestName} · ${b.cottageName}`)}
+        onDeleted={() => adminToast.info("Booking deleted", "Removed from the bookings list.")}
+      />
 
       {settingsOpen && (
         <AdminSettingsPanel

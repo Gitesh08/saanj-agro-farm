@@ -9,6 +9,12 @@ export interface AdminToastItem {
   tone: ToastTone;
   title: string;
   detail?: string;
+  action?: ToastAction;
+}
+
+export interface ToastAction {
+  label: string;
+  run: () => void;
 }
 
 const MAX_TOASTS = 3;
@@ -60,10 +66,12 @@ function pushToast(
   tone: ToastTone,
   title: string,
   detail?: string,
-  durationMs = DEFAULT_DURATIONS[tone]
+  // Longer with a button, so there is time to reach it.
+  durationMs = DEFAULT_DURATIONS[tone],
+  action?: ToastAction
 ): string {
   const id = `t-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-  const next = [...toasts, { id, tone, title, detail }];
+  const next = [...toasts, { id, tone, title, detail, action }];
   if (next.length > MAX_TOASTS) {
     const dropped = next.shift();
     if (dropped) {
@@ -94,7 +102,8 @@ export function updateToast(
 }
 
 export const adminToast = {
-  success: (title: string, detail?: string) => pushToast("success", title, detail),
+  success: (title: string, detail?: string, action?: ToastAction) =>
+    pushToast("success", title, detail, action ? 8000 : undefined, action),
   error: (title: string, detail?: string) => pushToast("error", title, detail),
   info: (title: string, detail?: string) => pushToast("info", title, detail),
   loading: (title: string, detail?: string) => pushToast("loading", title, detail, 0),

@@ -75,6 +75,19 @@ function ToastCard({ item }: { item: AdminToastItem }) {
         )}
       </div>
 
+      {item.action && (
+        <button
+          type="button"
+          onClick={() => {
+            dismissToast(item.id);
+            item.action?.run();
+          }}
+          className="self-center shrink-0 -my-1 min-h-9 px-2.5 rounded-md text-[13px] font-semibold text-marigold-dusk hover:bg-white/10 cursor-pointer transition-colors"
+        >
+          {item.action.label}
+        </button>
+      )}
+
       {item.tone !== "loading" && (
         <button
           type="button"

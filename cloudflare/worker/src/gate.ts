@@ -8,7 +8,7 @@
  *    a signed cookie for 2 hours.
  */
 import type { Env } from "./env";
-import { clientIp } from "./env";
+import { clientIp, clientNetwork } from "./env";
 
 export const GATE_TTL_MS = 2 * 60 * 60 * 1000;
 const FREE_STRIKES = 5;
@@ -32,7 +32,7 @@ export async function withinLimit(limiter: RateLimit | undefined, key: string) {
 
 /* ---------- strikes per IP ---------- */
 
-const ipKey = (request: Request) => `ip:${clientIp(request) || "unknown"}`;
+const ipKey = (request: Request) => `ip:${clientNetwork(request) || "unknown"}`;
 
 /** How long this IP must still wait, in ms (0 = free to go). */
 export async function ipLockedFor(env: Env, request: Request) {
@@ -67,19 +67,25 @@ export async function strike(env: Env, request: Request) {
 export const clearStrikes = (env: Env, request: Request) =>
   env.DB.prepare("DELETE FROM login_attempt WHERE email = ?").bind(ipKey(request)).run();
 
-/** Counts sign-in codes sent to one email in the last hour (all IPs together). */
+/** Sign-in codes sent to one email in the last hour (all IPs together). */
+export async function codesSent(env: Env, email: string) {
+  const row = await env.DB.prepare("SELECT failures FROM login_attempt WHERE email = ? AND updated_at >= ?")
+    .bind(`otp:${email}`, Date.now() - 3600000)
+    .first<{ failures: number }>();
+  return row?.failures ?? 0;
+}
+
+/** Counts one sent code. Called only after a code went out, so failed captchas can't use up the limit. */
 export async function countCodeSent(env: Env, email: string) {
   const now = Date.now();
-  const row = await env.DB.prepare(
+  await env.DB.prepare(
     `INSERT INTO login_attempt (email, failures, locked_until, updated_at) VALUES (?1, 1, 0, ?2)
      ON CONFLICT(email) DO UPDATE SET
        failures = CASE WHEN updated_at < ?2 - 3600000 THEN 1 ELSE failures + 1 END,
-       updated_at = CASE WHEN updated_at < ?2 - 3600000 THEN ?2 ELSE updated_at END
-     RETURNING failures`
+       updated_at = CASE WHEN updated_at < ?2 - 3600000 THEN ?2 ELSE updated_at END`
   )
     .bind(`otp:${email}`, now)
-    .first<{ failures: number }>();
-  return row?.failures ?? 1;
+    .run();
 }
 
 export function waitMessage(ms: number) {

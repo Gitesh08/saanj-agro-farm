@@ -15,7 +15,7 @@ export const BASE_HEADERS: Record<string, string> = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   // Features this site never uses are switched off for it and for anything it embeds.
   "Permissions-Policy":
-    "accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), usb=(), browsing-topics=()",
+    "accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), usb=()",
   // Pages opened from this site (WhatsApp, Instagram links) can't reach back into it.
   "Cross-Origin-Opener-Policy": "same-origin",
   // No other site can show these pages in a frame (clickjacking). CSP frame-ancestors says

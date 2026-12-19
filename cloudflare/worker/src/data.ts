@@ -33,7 +33,9 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
   throw new BadInput("Invalid data.");
 }
 
-function str(v: unknown, name: string, opts: { required?: boolean; pattern?: RegExp; oneOf?: Set<string> } = {}) {
+function str(v: unknown, name: string, opts: { required?: boolean; clearable?: boolean; pattern?: RegExp; oneOf?: Set<string> } = {}) {
+  // Editing a booking: an emptied field is really erased, not left as it was.
+  if (v === "" && opts.clearable) return "";
   if (v === undefined || v === null || v === "") {
     if (opts.required) throw new BadInput(`${name} is missing.`);
     return undefined;
@@ -62,6 +64,7 @@ const drop = <T extends Record<string, unknown>>(o: T) =>
 /** Keeps only known booking fields, with checked types. `partial` allows missing required fields. */
 function cleanBooking(input: Record<string, unknown>, partial: boolean) {
   const req = !partial;
+  const clearable = partial;
   const cottageIds = input.cottageIds;
   if (cottageIds !== undefined && (!Array.isArray(cottageIds) || cottageIds.length > 30 || cottageIds.some((c) => typeof c !== "string" || c.length > 60))) {
     throw new BadInput("Rooms are not valid.");
@@ -69,9 +72,9 @@ function cleanBooking(input: Record<string, unknown>, partial: boolean) {
   return drop({
     source: str(input.source, "Source"),
     guestName: str(input.guestName, "Guest name", { required: req }),
-    phone: str(input.phone, "Phone"),
-    email: str(input.email, "Email"),
-    city: str(input.city, "City"),
+    phone: str(input.phone, "Phone", { clearable }),
+    email: str(input.email, "Email", { clearable }),
+    city: str(input.city, "City", { clearable }),
     packageId: str(input.packageId, "Package", { required: req, oneOf: PACKAGE_IDS }),
     packageName: str(input.packageName, "Package name"),
     cottageId: str(input.cottageId, "Room"),
@@ -89,15 +92,15 @@ function cleanBooking(input: Record<string, unknown>, partial: boolean) {
     vegCount: num(input.vegCount, "Veg count", 1000),
     nonVegCount: num(input.nonVegCount, "Non-veg count", 1000),
     mealLabel: str(input.mealLabel, "Meal label"),
-    dietaryNotes: str(input.dietaryNotes, "Notes"),
+    dietaryNotes: str(input.dietaryNotes, "Notes", { clearable }),
     totalAmount: num(input.totalAmount, "Total"),
     paidAmount: num(input.paidAmount, "Paid"),
     paymentMethod: str(input.paymentMethod, "Payment method"),
-    paymentRef: str(input.paymentRef, "Payment reference"),
+    paymentRef: str(input.paymentRef, "Payment reference", { clearable }),
     status: str(input.status, "Status", { required: req, oneOf: STATUSES }),
     idVerified: bool(input.idVerified),
     idType: str(input.idType, "ID type"),
-    idNumber: str(input.idNumber, "ID number"),
+    idNumber: str(input.idNumber, "ID number", { clearable }),
   });
 }
 

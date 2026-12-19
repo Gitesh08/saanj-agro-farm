@@ -20,7 +20,7 @@
  *   GET  /api/packages                    package prices for the website
  */
 import type { Env } from "./env";
-import { allowedEmails, clientIp, isAllowedEmail } from "./env";
+import { allowedEmails, clientNetwork, isAllowedEmail } from "./env";
 import { createAuth, type Auth } from "./auth";
 import { accountState, getAdmin, isFresh, type AdminSession } from "./guard";
 import { createRecoveryCodes, handleBackupSignIn } from "./backup";
@@ -32,6 +32,7 @@ import { API_POLICY, BASE_HEADERS, FILE_POLICY, inlineScriptHashes, pagePolicy }
 import * as data from "./data";
 import {
   clearStrikes,
+  codesSent,
   countCodeSent,
   gatePage,
   hasGate,
@@ -70,6 +71,7 @@ async function readJson(res: Response) {
 async function handleAuth(request: Request, env: Env, auth: Auth, path: string) {
   if (!AUTH_ALLOWED.has(path)) return json({ error: "Not found." }, 404);
 
+  let codeFor = "";
   // Codes go to the admin email only. Any other email is refused here and counts as a strike.
   if (path === "/api/auth/email-otp/send-verification-otp") {
     const body = (await request.clone().json().catch(() => null)) as { email?: unknown } | null;
@@ -79,9 +81,10 @@ async function handleAuth(request: Request, env: Env, auth: Auth, path: string) 
       await audit(env, request, { action: "sign_in.failed", detail: { method: "email_code", reason: "not_admin_email" } });
       return json({ error: "This email can't sign in here." }, 403);
     }
-    if ((await countCodeSent(env, email)) > 8) {
+    if ((await codesSent(env, email)) >= 8) {
       return json({ error: "Too many codes were sent to this email in the last hour. Try again later." }, 429);
     }
+    codeFor = email;
   }
 
   // Adding a passkey: needs a signed-in admin, and a recent sign-in once one passkey exists,
@@ -95,10 +98,14 @@ async function handleAuth(request: Request, env: Env, auth: Auth, path: string) 
     }
   }
 
-  // Removing a passkey: never the last one, or the owner could lock themselves out.
+  // Removing a passkey: needs a recent sign-in too, and never the last one, or the owner could
+  // lock themselves out.
   if (path === "/api/auth/passkey/delete-passkey") {
     const admin = await getAdmin(auth, env, request);
     if (!admin) return json({ error: "Sign in first." }, 401);
+    if (!isFresh(admin)) {
+      return json({ error: "For safety, sign out and sign in again before removing a passkey.", needsFreshSignIn: true }, 403);
+    }
     const state = await accountState(env, admin.user.id);
     if (state.passkeys <= 1) return json({ error: "You can't remove your only passkey. Add another one first." }, 400);
   }
@@ -110,6 +117,7 @@ async function handleAuth(request: Request, env: Env, auth: Auth, path: string) 
       : null;
 
   const res = await auth.handler(request);
+  if (codeFor && res.ok) await countCodeSent(env, codeFor);
 
   if (path === "/api/auth/passkey/verify-authentication") {
     const body = res.ok ? await readJson(res) : null;
@@ -126,6 +134,7 @@ async function handleAuth(request: Request, env: Env, auth: Auth, path: string) 
   } else if (res.ok && path === "/api/auth/passkey/delete-passkey") {
     const admin = await getAdmin(auth, env, request);
     await audit(env, request, { actor: admin?.user.email, action: "passkey.removed" });
+    await sendAlert(env, request, allowedEmails(env), "passkey removed", "A passkey was removed from the admin account. It can no longer be used to sign in.");
   } else if (res.ok && path === "/api/auth/sign-out") {
     await audit(env, request, { actor: before?.user.email, action: "sign_out" });
   } else if (res.ok && path === "/api/auth/revoke-sessions") {
@@ -214,10 +223,13 @@ async function handleAdmin(request: Request, env: Env, admin: AdminSession, url:
 const isAdminPage = (path: string) =>
   path === "/admin" || path === "/admin.html" || path === "/admin.txt" || path.startsWith("/admin/");
 
+/** "/admin/login/../bookings" in any encoding isn't the login page. */
+const hasDots = (path: string) => /(^|[/\\])\.\.([/\\]|$)/.test(path);
+
 /** /admin/login and its files (page, data, router payloads), open to everyone. */
-const isLoginPage = (path: string) => /^\/admin\/login(\.html|\.txt|\/.*)?$/.test(path);
+const isLoginPage = (path: string) => !hasDots(path) && /^\/admin\/login(\.html|\.txt|\/.*)?$/.test(path);
 /** /admin/setup: any signed-in admin, before setup is finished. */
-const isSetupPage = (path: string) => /^\/admin\/setup(\.html|\.txt|\/.*)?$/.test(path);
+const isSetupPage = (path: string) => !hasDots(path) && /^\/admin\/setup(\.html|\.txt|\/.*)?$/.test(path);
 
 function safeDecode(path: string) {
   try {
@@ -234,6 +246,9 @@ function redirect(to: string) {
 /** Admin pages never get cached, framed or indexed. (harden() adds the rest.) */
 function withPageHeaders(res: Response) {
   const out = new Response(res.body, res);
+  // ASSETS responses arrive with the public pages' policy from out/_headers, which blocks this
+  // page's own scripts and Turnstile. Drop it so harden() sets the admin one.
+  out.headers.delete("Content-Security-Policy");
   out.headers.set("Cache-Control", "no-store");
   out.headers.set("X-Robots-Tag", "noindex, nofollow");
   out.headers.set("Referrer-Policy", "same-origin");
@@ -251,6 +266,8 @@ async function harden(res: Response, pagePath: string): Promise<Response> {
   for (const [name, value] of Object.entries(BASE_HEADERS)) {
     if (!out.headers.has(name)) out.headers.set(name, value);
   }
+  // Other sites can't load admin pages or API answers as images, scripts or frames.
+  if (isAdminPage(pagePath) || pagePath.startsWith("/api/")) out.headers.set("Cross-Origin-Resource-Policy", "same-origin");
   if (out.headers.has("Content-Security-Policy")) return out;
   if ((out.headers.get("Content-Type") ?? "").includes("text/html")) {
     const html = await out.text();
@@ -270,7 +287,7 @@ async function harden(res: Response, pagePath: string): Promise<Response> {
  * checks the session too.)
  */
 async function serveAdminPage(request: Request, env: Env, path: string) {
-  if (!(await withinLimit(env.AUTH_LIMITER, `page:${clientIp(request)}`))) {
+  if (!(await withinLimit(env.AUTH_LIMITER, `page:${clientNetwork(request)}`))) {
     return gatePage(env, "Too many requests. Wait a minute and try again.", 429);
   }
   if (!isConfigured(env)) return gatePage(env, "Sign-in isn't available right now.", 503);
@@ -299,10 +316,51 @@ function isConfigured(env: Env) {
   return (env.BETTER_AUTH_SECRET ?? "").length >= 32 && allowedEmails(env).length > 0;
 }
 
+/** Biggest accepted request, except photo and video uploads (they have their own limits). */
+const MAX_PUBLIC_BODY = 16 * 1024;
+const MAX_ADMIN_BODY = 256 * 1024;
+
+/** The request with its body read into memory, or null once it goes over the limit. */
+async function capBody(request: Request, max: number): Promise<Request | null> {
+  if (!request.body) return request;
+  if (Number(request.headers.get("Content-Length") ?? 0) > max) return null;
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = (request.body as ReadableStream<Uint8Array>).getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    body.set(c, at);
+    at += c.byteLength;
+  }
+  return new Request(request.url, { method: request.method, headers: request.headers, body, cf: request.cf } as RequestInit);
+}
+
 const worker: ExportedHandler<Env> = {
   async fetch(request, env) {
-    const res = await route(request, env);
-    const pagePath = safeDecode(new URL(request.url).pathname).replace(/\/{2,}/g, "/").toLowerCase();
+    const url = new URL(request.url);
+    if (url.protocol === "http:" && url.hostname !== "localhost") {
+      url.protocol = "https:";
+      return new Response(null, { status: 308, headers: { Location: url.href } });
+    }
+    let res: Response;
+    try {
+      res = await route(request, env);
+    } catch (err) {
+      console.error(err);
+      res = json({ error: "Something went wrong. Try again." }, 500);
+    }
+    const pagePath = safeDecode(url.pathname).replace(/\/{2,}/g, "/").toLowerCase();
     return harden(res, pagePath);
   },
 };
@@ -311,67 +369,67 @@ async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
 
-  try {
-    if (path.startsWith("/files/") && (request.method === "GET" || request.method === "HEAD")) {
-      if (env.SERVE_FILES !== "true") return new Response("Not found", { status: 404 });
-      return serveFile(request, env, decodeURIComponent(path.slice("/files/".length)));
-    }
-    // Same check for /ADMIN/x, //admin/x and %-encoded variants.
-    const pagePath = safeDecode(path).replace(/\/{2,}/g, "/").toLowerCase();
-    if (isAdminPage(pagePath)) return serveAdminPage(request, env, pagePath);
-    if (!path.startsWith("/api/")) return env.ASSETS.fetch(request);
+  if (path.startsWith("/files/") && (request.method === "GET" || request.method === "HEAD")) {
+    if (env.SERVE_FILES !== "true") return new Response("Not found", { status: 404 });
+    return serveFile(request, env, decodeURIComponent(path.slice("/files/".length)));
+  }
+  // Same check for /ADMIN/x, //admin/x and %-encoded variants.
+  const pagePath = safeDecode(path).replace(/\/{2,}/g, "/").toLowerCase();
+  if (isAdminPage(pagePath)) return serveAdminPage(request, env, pagePath);
+  if (!path.startsWith("/api/")) return env.ASSETS.fetch(request);
 
-    if (path === "/api/gallery" && request.method === "GET") return getGallery(env);
-    if (path === "/api/packages" && request.method === "GET") return data.publicPackages(env);
+  if (path === "/api/gallery" && request.method === "GET") return getGallery(env);
+  if (path === "/api/packages" && request.method === "GET") return data.publicPackages(env);
 
-    // Every change must come from this site itself (blocks cross-site requests).
-    if (!SAFE_METHODS.has(request.method)) {
-      const origin = request.headers.get("Origin");
-      const allowed = env.ALLOWED_ORIGIN || url.origin;
-      if (!origin || origin !== allowed) return json({ error: "Forbidden origin." }, 403);
+  // Every change must come from this site itself (blocks cross-site requests).
+  if (!SAFE_METHODS.has(request.method)) {
+    const origin = request.headers.get("Origin");
+    const allowed = env.ALLOWED_ORIGIN || url.origin;
+    if (!origin || origin !== allowed) return json({ error: "Forbidden origin." }, 403);
+    if (path !== "/api/admin/media") {
+      const capped = await capBody(request, path.startsWith("/api/admin/") ? MAX_ADMIN_BODY : MAX_PUBLIC_BODY);
+      if (!capped) return json({ error: "Too much data." }, 413);
+      request = capped;
     }
+  }
 
-    // Fail closed: without a real secret and an admin email, nobody can sign in.
-    if (!isConfigured(env)) {
-      console.error("Missing BETTER_AUTH_SECRET (32+ characters) or ADMIN_EMAILS in the Worker settings.");
-      return json({ error: "Sign-in isn't set up on the server yet." }, 503);
-    }
-    const auth = createAuth(env, request);
+  // Fail closed: without a real secret and an admin email, nobody can sign in.
+  if (!isConfigured(env)) {
+    console.error("Missing BETTER_AUTH_SECRET (32+ characters) or ADMIN_EMAILS in the Worker settings.");
+    return json({ error: "Sign-in isn't set up on the server yet." }, 503);
+  }
+  const auth = createAuth(env, request);
 
-    // Sign-in surfaces: rate limit, then (unless signed in) blocked networks and the bot check.
-    if (path.startsWith("/api/auth/") || path.startsWith("/api/login/") || path === "/api/gate") {
-      if (!(await withinLimit(env.AUTH_LIMITER, `auth:${clientIp(request)}`))) {
-        return json({ error: "Too many requests. Wait a minute and try again." }, 429, { "Retry-After": "60" });
-      }
-      const signedIn = hasSessionCookie(request) && (await getAdmin(auth, env, request));
-      if (!signedIn) {
-        const wait = await ipLockedFor(env, request);
-        if (wait > 0) return json({ error: waitMessage(wait) }, 429, { "Retry-After": String(Math.ceil(wait / 1000)) });
-        if (path === "/api/gate") return request.method === "POST" ? passGate(env, request) : json({ error: "Not found." }, 404);
-        if (!(await hasGate(env, request))) {
-          return json({ error: "Your security check expired. Reload the page.", needsGate: true }, 403);
-        }
-      } else if (path === "/api/gate") {
-        return json({ ok: true });
-      }
-    }
-    if (path.startsWith("/api/admin/") && !(await withinLimit(env.API_LIMITER, `api:${clientIp(request)}`))) {
+  // Sign-in surfaces: rate limit, then (unless signed in) blocked networks and the bot check.
+  if (path.startsWith("/api/auth/") || path.startsWith("/api/login/") || path === "/api/gate") {
+    if (!(await withinLimit(env.AUTH_LIMITER, `auth:${clientNetwork(request)}`))) {
       return json({ error: "Too many requests. Wait a minute and try again." }, 429, { "Retry-After": "60" });
     }
-
-    if (path.startsWith("/api/auth/")) return handleAuth(request, env, auth, path);
-    if (path === "/api/login/backup" && request.method === "POST") return handleBackupSignIn(request, env, auth);
-
-    if (path.startsWith("/api/admin/")) {
-      const admin = await getAdmin(auth, env, request);
-      if (!admin) return json({ error: "Not signed in." }, 401);
-      return handleAdmin(request, env, admin, url);
+    const signedIn = hasSessionCookie(request) && (await getAdmin(auth, env, request));
+    if (!signedIn) {
+      const wait = await ipLockedFor(env, request);
+      if (wait > 0) return json({ error: waitMessage(wait) }, 429, { "Retry-After": String(Math.ceil(wait / 1000)) });
+      if (path === "/api/gate") return request.method === "POST" ? passGate(env, request) : json({ error: "Not found." }, 404);
+      if (!(await hasGate(env, request))) {
+        return json({ error: "Your security check expired. Reload the page.", needsGate: true }, 403);
+      }
+    } else if (path === "/api/gate") {
+      return json({ ok: true });
     }
-    return json({ error: "Not found." }, 404);
-  } catch (err) {
-    console.error(err);
-    return json({ error: "Something went wrong. Try again." }, 500);
   }
+  if (path.startsWith("/api/admin/") && !(await withinLimit(env.API_LIMITER, `api:${clientNetwork(request)}`))) {
+    return json({ error: "Too many requests. Wait a minute and try again." }, 429, { "Retry-After": "60" });
+  }
+
+  if (path.startsWith("/api/auth/")) return handleAuth(request, env, auth, path);
+  if (path === "/api/login/backup" && request.method === "POST") return handleBackupSignIn(request, env, auth);
+
+  if (path.startsWith("/api/admin/")) {
+    const admin = await getAdmin(auth, env, request);
+    if (!admin) return json({ error: "Not signed in." }, 401);
+    return handleAdmin(request, env, admin, url);
+  }
+  return json({ error: "Not found." }, 404);
 }
 
 export default worker;

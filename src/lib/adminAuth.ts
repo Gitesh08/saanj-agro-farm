@@ -1,7 +1,8 @@
-// Demo-only owner auth, kept in localStorage. Replace with a real backend before going live.
+// Demo-only owner auth for `next dev`, kept in localStorage. The live site signs in through the
+// Worker (adminApi.ts); production builds leave the demo password out.
 
 export const ADMIN_EMAIL = "sanjay@saanj.in";
-const DEFAULT_PASSWORD = "saanj2026";
+export const DEFAULT_PASSWORD = process.env.NODE_ENV === "production" ? "" : "saanj2026";
 const SESSION_KEY = "saanj_demo_admin";
 const PASSWORD_KEY = "saanj_demo_admin_password";
 

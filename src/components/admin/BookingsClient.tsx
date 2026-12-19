@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { saveBooking, useLiveData } from "@/lib/liveData";
 import { adminToast } from "@/lib/adminToast";
 import { buildBookingReminderUrl } from "@/lib/whatsapp";
+import { csvCell } from "@/lib/csv";
 import type { Booking, Cottage } from "@/lib/types";
 import AdminShell from "./AdminShell";
 import BookingDrawer from "./BookingDrawer";
@@ -398,11 +399,6 @@ export default function BookingsClient({
       "Status",
     ];
 
-    const escapeCell = (val: string | number | undefined) => {
-      const s = String(val ?? "");
-      return `"${s.replace(/"/g, '""')}"`;
-    };
-
     const rows = filtered.map((b) =>
       [
         b.ref,
@@ -422,7 +418,7 @@ export default function BookingsClient({
         b.balanceAmount,
         b.status,
       ]
-        .map(escapeCell)
+        .map(csvCell)
         .join(",")
     );
 

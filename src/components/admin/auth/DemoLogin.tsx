@@ -3,19 +3,19 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ADMIN_EMAIL, getAdminPassword, startAdminSession } from "@/lib/adminAuth";
+import { ADMIN_EMAIL, DEFAULT_PASSWORD, getAdminPassword, startAdminSession } from "@/lib/adminAuth";
 import { adminToast, beginRouteTransition } from "@/lib/adminToast";
 
 export default function DemoLogin() {
   const router = useRouter();
   const [email, setEmail] = useState("sanjay@saanj.in");
-  const [password, setPassword] = useState("saanj2026");
+  const [password, setPassword] = useState(DEFAULT_PASSWORD);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const fillDemo = () => {
     setEmail("sanjay@saanj.in");
-    setPassword("saanj2026");
+    setPassword(DEFAULT_PASSWORD);
     setError("");
   };
 
@@ -24,7 +24,7 @@ export default function DemoLogin() {
     setLoading(true);
     setError("");
     try {
-      if (email.trim().toLowerCase() === ADMIN_EMAIL && password === getAdminPassword()) {
+      if (password && email.trim().toLowerCase() === ADMIN_EMAIL && password === getAdminPassword()) {
         startAdminSession();
         beginRouteTransition();
         adminToast.success("Signed in", "Welcome to Saanj Host Desk.");
@@ -102,7 +102,7 @@ export default function DemoLogin() {
                 Demo Credentials
               </span>
               <span className="font-mono-label text-[11px] text-roasted-tamarind">
-                sanjay@saanj.in / saanj2026
+                {ADMIN_EMAIL} / {DEFAULT_PASSWORD}
               </span>
             </div>
             <button

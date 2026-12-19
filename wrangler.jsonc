@@ -16,6 +16,9 @@
     "run_worker_first": ["/api/*", "/files/*", "/admin", "/admin.html", "/admin.txt", "/admin/*"]
   },
 
+  // Old versions must not stay reachable at their own address with the live data behind them.
+  "preview_urls": false,
+
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "saanj-media" }],
 
   "d1_databases": [

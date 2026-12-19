@@ -440,7 +440,7 @@ function BookingDrawerContent({
         vegCount,
         nonVegCount,
         mealLabel,
-        dietaryNotes: dietaryNotes.trim() || undefined,
+        dietaryNotes: dietaryNotes.trim(),
         totalAmount,
         paidAmount,
         balanceAmount,

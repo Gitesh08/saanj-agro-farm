@@ -27,8 +27,6 @@ export interface Env {
   AUTH_LIMITER?: RateLimit;
   API_LIMITER?: RateLimit;
 
-  /** Local development only (ignored unless the host is localhost). */
-  DEV_SKIP_AUTH?: string;
   ALLOWED_ORIGIN?: string;
 }
 
@@ -46,4 +44,18 @@ export function isAllowedEmail(env: Env, email?: string | null) {
 export function clientIp(request: Request) {
   // Set by Cloudflare's edge; a visitor can't fake it.
   return request.headers.get("cf-connecting-ip") ?? "";
+}
+
+/**
+ * The visitor's network, for limits and lockouts. One IPv6 connection owns a whole /64 (billions
+ * of addresses), so counting single addresses would let an attacker start fresh on every try.
+ */
+export function clientNetwork(request: Request) {
+  const ip = clientIp(request);
+  if (!ip.includes(":")) return ip;
+  const [head, tail] = ip.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const groups = [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  return `${groups.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(":")}::/64`;
 }

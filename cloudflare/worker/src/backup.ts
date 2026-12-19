@@ -69,7 +69,8 @@ async function recordFailure(env: Env, request: Request, email: string) {
   }
   await strike(env, request);
   await audit(env, request, { action: "sign_in.failed", target: email, detail: { method: "backup", failures } });
-  if (failures === 5 || failures === 10) {
+  // Only for the real admin email: made-up ones must not be able to flood the owner with alerts.
+  if (isAllowedEmail(env, email) && (failures === 5 || failures === 10)) {
     await sendAlert(env, request, allowedEmails(env), `${failures} failed sign-in attempts`, `Someone has tried and failed ${failures} times to sign in to the admin with an email code.`);
   }
 }
@@ -78,6 +79,9 @@ const clearFailures = (env: Env, email: string) =>
   env.DB.prepare("DELETE FROM login_attempt WHERE email = ?").bind(email).run();
 
 /* ---------- backup sign-in: email code + recovery code ---------- */
+
+/** A plain email address. No ":" allowed, so it can never match the "ip:" or "otp:" rows. */
+const EMAIL = /^[^\s@:]{1,64}@[^\s@:]{1,190}$/;
 
 const GENERIC_FAIL = "That didn't work. Check the code from your email and your recovery code.";
 
@@ -95,7 +99,7 @@ export async function handleBackupSignIn(request: Request, env: Env, auth: Auth)
   const email = String(body?.email ?? "").trim().toLowerCase();
   const otp = String(body?.otp ?? "").trim();
   const recovery = String(body?.recoveryCode ?? "").trim();
-  if (!email || !/^\d{6}$/.test(otp)) return json({ error: GENERIC_FAIL }, 400);
+  if (!EMAIL.test(email) || !/^\d{6}$/.test(otp)) return json({ error: GENERIC_FAIL }, 400);
 
   const wait = await lockedFor(env, email);
   if (wait > 0) {

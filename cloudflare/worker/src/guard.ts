@@ -5,12 +5,16 @@ import { isAllowedEmail } from "./env";
 /** Sensitive changes (adding a passkey, new recovery codes) need a recent sign-in. */
 export const FRESH_SESSION_MS = 15 * 60 * 1000;
 
+/** Sessions renew while in use, but never past this, so a stolen cookie can't live forever. */
+const MAX_SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+
 export type AdminSession = NonNullable<Awaited<ReturnType<Auth["api"]["getSession"]>>>;
 
 /** The signed-in admin, or null. Re-checks the email allowlist on every call. */
 export async function getAdmin(auth: Auth, env: Env, request: Request): Promise<AdminSession | null> {
   const res = await auth.api.getSession({ headers: request.headers });
   if (!res || !isAllowedEmail(env, res.user.email)) return null;
+  if (Date.now() - new Date(res.session.createdAt).getTime() > MAX_SESSION_MS) return null;
   return res;
 }
 

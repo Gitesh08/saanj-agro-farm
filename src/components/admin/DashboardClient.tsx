@@ -394,7 +394,7 @@ export default function DashboardClient({
         </div>
       </div>
 
-      {/* 4-Room Quick Status for Selected Date */}
+      {/* Room Quick Status for Selected Date */}
       <div className="mb-6">
         <div className="flex items-center justify-between mb-2.5">
           <h2 className="font-mono-label text-[11px] uppercase tracking-[0.1em] text-earthy-teak font-semibold">
@@ -487,7 +487,7 @@ export default function DashboardClient({
               No bookings for {formatReadableDate(selectedDate)}
             </h3>
             <p className="text-[13px] text-earthy-teak mt-1 mb-4">
-              All 4 cottages and day-picnic slots are open on this date.
+              All {unitCottages.length} rooms and day-picnic slots are open on this date.
             </p>
             <button
               type="button"

@@ -230,7 +230,7 @@ export default function TariffCards({ packages }: TariffCardsProps) {
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`group w-full py-3.5 px-6 rounded-xl text-[13px] font-semibold uppercase tracking-[0.06em] transition-colors flex items-center justify-center gap-2 ${
+                  className={`group w-full py-3.5 px-6 rounded-lg text-[13px] font-semibold uppercase tracking-[0.06em] transition-colors flex items-center justify-center gap-2 ${
                     isFeatured
                       ? "bg-sunset-terracotta text-white hover:bg-primary"
                       : "bg-starlit-banyan-night text-warm-khadi-ivory hover:bg-roasted-tamarind"

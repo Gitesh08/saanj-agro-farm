@@ -33,6 +33,26 @@ const SAANJ_LAT = "19.7523666";
 const SAANJ_LNG = "72.6871944";
 const SAANJ_DIRECTIONS_URL = `https://www.google.com/maps/dir/?api=1&destination=${SAANJ_LAT},${SAANJ_LNG}`;
 
+function WhatsAppBrandIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="currentColor"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5L2 22l5.156-1.344a9.927 9.927 0 0 0 4.875 1.281h.004c5.512 0 9.965-4.453 9.965-9.969C22 6.453 17.547 2 12.031 2zm0 18.281h-.004a8.26 8.26 0 0 1-4.219-1.156l-.301-.18-3.133.82.836-3.055-.195-.312a8.265 8.265 0 0 1-1.266-4.43c0-4.578 3.727-8.305 8.313-8.305 2.219 0 4.305.863 5.871 2.434a8.248 8.248 0 0 1 2.434 5.871c0 4.582-3.73 8.313-8.336 8.313z"
+      />
+      <path d="M16.586 14.07c-.25-.125-1.477-.73-1.707-.812-.23-.082-.398-.125-.563.125-.168.25-.645.813-.789.98-.145.164-.289.188-.539.063-.25-.125-1.055-.391-2.008-1.242-.742-.66-1.242-1.477-1.387-1.727-.145-.25-.016-.387.109-.508.113-.113.25-.293.375-.438.125-.145.168-.25.25-.418.082-.164.043-.312-.02-.437-.062-.125-.562-1.352-.77-1.852-.203-.488-.406-.422-.562-.43-.145-.008-.313-.008-.477-.008s-.438.063-.668.313c-.23.25-.875.855-.875 2.086s.898 2.418 1.023 2.586c.125.164 1.766 2.695 4.277 3.781.598.258 1.063.41 1.426.527.602.192 1.148.164 1.578.102.48-.07 1.477-.605 1.688-1.188.207-.582.207-1.082.145-1.187-.063-.102-.23-.164-.48-.289z" />
+    </svg>
+  );
+}
+
 function SahyadriDivider() {
   return (
     <div className="sahyadri-divider w-full max-w-5xl mx-auto px-6 py-2 flex items-center justify-center gap-4">
@@ -456,7 +476,7 @@ export default function PublicHomeClient({
           : "bg-transparent border-b border-transparent"
           }`}
       >
-        <div className="h-16 max-w-6xl mx-auto px-6 lg:px-12 flex items-center justify-between">
+        <div className="h-16 max-w-6xl mx-auto px-4 sm:px-6 lg:px-12 flex items-center justify-between gap-2">
           <Link href="/" className="flex items-center gap-0">
             <img
               src="/saanj-agro-tourism-logo.webp"
@@ -541,20 +561,32 @@ export default function PublicHomeClient({
               </a>
             </nav>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={scrollToTariffs}
-                className="hidden sm:inline-flex px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.06em] bg-sunset-terracotta text-white rounded-lg hover:bg-primary transition-colors cursor-pointer"
+                className="hidden md:inline-flex px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.06em] bg-sunset-terracotta text-white rounded-lg hover:bg-primary transition-colors cursor-pointer"
               >
                 View Tariffs
               </button>
+              <a
+                href={`https://wa.me/919022090230?text=${encodeURIComponent(
+                  "Hi Saanj Agro Tourism! I'd like to book a stay / day picnic."
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Book Now on WhatsApp"
+                className="md:hidden inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-[#25D366] hover:bg-[#1EBE5B] active:scale-[0.98] text-white text-[12px] font-semibold tracking-tight whitespace-nowrap transition-all shrink-0"
+              >
+                <WhatsAppBrandIcon size={16} />
+                <span>Book Now</span>
+              </a>
               <button
                 type="button"
                 aria-label="Toggle navigation menu"
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className={`md:hidden w-9 h-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${scrolledPastHero || mobileMenuOpen
+                className={`md:hidden w-9 h-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${scrolledPastHero || mobileMenuOpen
                   ? "border-roasted-tamarind/15 text-roasted-tamarind hover:bg-sandstone-courtyard/60"
                   : "border-white/30 text-white hover:bg-white/10"
                   }`}
@@ -1045,7 +1077,7 @@ export default function PublicHomeClient({
                   href={SAANJ_DIRECTIONS_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-starlit-banyan-night text-warm-khadi-ivory hover:bg-roasted-tamarind text-[12px] font-semibold uppercase tracking-[0.06em] transition-colors shadow-xs"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-starlit-banyan-night text-warm-khadi-ivory hover:bg-roasted-tamarind text-[12px] font-semibold uppercase tracking-[0.06em] transition-colors shadow-xs"
                 >
                   <span className="material-symbols-outlined text-[17px] text-marigold-dusk">
                     directions
@@ -1058,12 +1090,12 @@ export default function PublicHomeClient({
         </section>
       </main>
 
-      {/* Professional Hospitality Footer */}
-      <footer className="w-full bg-starlit-banyan-night text-warm-khadi-ivory pt-14 pb-10">
-        <div className="max-w-6xl mx-auto px-6 lg:px-12">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-warm-khadi-ivory/15">
-            {/* Brand & Address */}
-            <div className="footer-stagger md:col-span-5 space-y-4">
+      {/* Architectural Hospitality Footer */}
+      <footer className="w-full bg-starlit-banyan-night text-warm-khadi-ivory pt-14 pb-8 border-t border-warm-khadi-ivory/10">
+        <div className="max-w-6xl mx-auto px-6 lg:px-10">
+          <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1.45fr_1.15fr_0.85fr_1.1fr] gap-y-10 gap-x-6 xl:gap-x-8 pb-12 border-b border-warm-khadi-ivory/12">
+            {/* 1. Brand Logo & Tagline */}
+            <div className="footer-stagger flex flex-col items-center lg:items-start text-center lg:text-left space-y-3.5">
               <Link href="/" className="inline-flex items-center gap-1">
                 <img
                   src="/saanj-agro-tourism-logo.webp"
@@ -1071,56 +1103,208 @@ export default function PublicHomeClient({
                   width={512}
                   height={512}
                   decoding="async"
-                  className="w-14 h-14 object-contain shrink-0"
+                  className="w-13 h-13 object-contain shrink-0"
                 />
                 <SaanjWordMark className="w-16 h-8 bg-warm-khadi-ivory" />
               </Link>
-              <p className="text-[14px] text-warm-khadi-ivory/75 leading-relaxed max-w-sm">
-                A family-run agro homestead in Nandgaon, Palghar, with quiet
-                coconut groves, chulha meals, and coastal dusk.
+              <p className="text-[14px] text-warm-khadi-ivory/65 leading-relaxed max-w-[230px]">
+                Quiet coconut groves, wood-stove meals, and coastal dusk.
               </p>
-              <p className="font-mono-label text-[11px] text-warm-khadi-ivory/60 flex items-start gap-2">
-                <span className="material-symbols-outlined text-[15px] text-marigold-dusk shrink-0 mt-0.5">
-                  location_on
-                </span>
-                <span>
-                  Laxmi Laxman Wadi, Nandgaon-Tarapur Road, Palghar, Maharashtra
-                  401501
-                </span>
-              </p>
-              <div className="flex flex-wrap items-center gap-2.5 pt-2">
+            </div>
+
+            {/* 2. Contact */}
+            <div className="footer-stagger space-y-4">
+              <div className="text-center lg:text-left">
+                <h3 className="font-editorial text-[20px] leading-tight font-normal tracking-[-0.015em] text-warm-khadi-ivory">
+                  Contact
+                </h3>
+                <span
+                  aria-hidden="true"
+                  className="block w-6 h-[1.5px] bg-sunset-terracotta/80 mt-1.5 mx-auto lg:mx-0"
+                />
+              </div>
+
+              <div className="w-fit max-w-xs mx-auto lg:mx-0 space-y-3.5 text-[14px] text-warm-khadi-ivory/85">
                 <a
-                  href={`https://wa.me/919022090230?text=${encodeURIComponent(
-                    "Hi Saanj Agro Tourism! I'd like to enquire about a stay / day picnic."
-                  )}`}
+                  href="tel:+919022090230"
+                  className="flex items-center gap-3.5 hover:text-white transition-colors group"
+                >
+                  <span className="w-9 h-9 rounded-full border border-sunset-terracotta/35 bg-sunset-terracotta/10 flex items-center justify-center shrink-0 text-sunset-terracotta group-hover:border-sunset-terracotta transition-colors">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                    </svg>
+                  </span>
+                  <span className="tabular-nums font-medium">+91 90220 90230</span>
+                </a>
+
+                <a
+                  href={SAANJ_DIRECTIONS_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Chat with Saanj Resort on WhatsApp"
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#25D366]/18 hover:bg-[#25D366]/28 border border-[#25D366]/30 text-warm-khadi-ivory text-[12px] font-medium transition-colors"
+                  className="flex items-start gap-3.5 hover:text-white transition-colors group"
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="16"
-                    height="16"
-                    fill="currentColor"
-                    aria-hidden="true"
-                    className="text-[#4ADE80]"
-                  >
-                    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.07c-.24.68-1.41 1.3-1.95 1.38-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.02-1.31-4.99-4.35-5.14-4.55-.15-.2-1.23-1.63-1.23-3.11 0-1.48.78-2.2 1.05-2.5.27-.3.6-.38.8-.38h.58c.18 0 .43-.07.67.51.25.6.85 2.08.92 2.23.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.3.31-.13.61.18.3.78 1.29 1.68 2.09 1.16 1.03 2.13 1.35 2.43 1.5.3.15.48.13.66-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.22.57.35.08.13.08.73-.16 1.41z" />
-                  </svg>
-                  <span>WhatsApp</span>
+                  <span className="w-9 h-9 rounded-full border border-sunset-terracotta/35 bg-sunset-terracotta/10 flex items-center justify-center shrink-0 text-sunset-terracotta mt-0.5 group-hover:border-sunset-terracotta transition-colors">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                      <circle cx="12" cy="10" r="3" />
+                    </svg>
+                  </span>
+                  <span className="leading-snug text-warm-khadi-ivory/75 group-hover:text-warm-khadi-ivory transition-colors">
+                    Saanj Agro Tourism Resort, Nandgaon–Tarapur Rd, Palghar,
+                    Maharashtra 401501
+                  </span>
                 </a>
+              </div>
+            </div>
+
+            {/* 3 & 4. Quick Links + Policies (Side-by-side split on mobile, flat columns on desktop) */}
+            <div className="grid grid-cols-2 gap-6 lg:contents">
+              {/* Quick Links */}
+              <div className="footer-stagger space-y-4">
+                <div>
+                  <h3 className="font-editorial text-[20px] leading-tight font-normal tracking-[-0.015em] text-warm-khadi-ivory">
+                    Quick Links
+                  </h3>
+                  <span
+                    aria-hidden="true"
+                    className="block w-6 h-[1.5px] bg-sunset-terracotta/80 mt-1.5"
+                  />
+                </div>
+
+                <ul className="grid grid-cols-1 min-[360px]:grid-cols-[auto_auto] justify-start gap-x-4 gap-y-2.5 text-[14px] text-warm-khadi-ivory/78">
+                  <li>
+                    <a href="#tariffs" className="hover:text-white transition-colors">
+                      Tariffs
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#story" className="hover:text-white transition-colors">
+                      Our Story
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="#experiences"
+                      className="hover:text-white transition-colors"
+                    >
+                      Experiences
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#events" className="hover:text-white transition-colors">
+                      Events
+                    </a>
+                  </li>
+                  <li>
+                    <Link
+                      href="/gallery"
+                      className="hover:text-white transition-colors"
+                    >
+                      Gallery
+                    </Link>
+                  </li>
+                  <li>
+                    <a href="#reviews" className="hover:text-white transition-colors">
+                      Reviews
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#location" className="hover:text-white transition-colors">
+                      Visit Us
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#faq" className="hover:text-white transition-colors">
+                      FAQ
+                    </a>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Policies */}
+              <div className="footer-stagger space-y-4 border-l border-warm-khadi-ivory/10 pl-5 sm:pl-8 lg:border-l-0 lg:pl-0">
+                <div>
+                  <h3 className="font-editorial text-[20px] leading-tight font-normal tracking-[-0.015em] text-warm-khadi-ivory">
+                    Policies
+                  </h3>
+                  <span
+                    aria-hidden="true"
+                    className="block w-6 h-[1.5px] bg-sunset-terracotta/80 mt-1.5"
+                  />
+                </div>
+
+                <ul className="space-y-2.5 text-[14px] text-warm-khadi-ivory/78">
+                  <li>
+                    <button
+                      type="button"
+                      onClick={openCookiePreferences}
+                      className="text-left hover:text-white transition-colors cursor-pointer"
+                    >
+                      Privacy &amp; Cookies
+                    </button>
+                  </li>
+                  <li>
+                    <a href="#faq" className="hover:text-white transition-colors">
+                      Check-In &amp; Rules
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="/sitemap.xml"
+                      className="hover:text-white transition-colors"
+                    >
+                      Sitemap
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* 5. Connect With Us */}
+            <div className="footer-stagger space-y-4">
+              <div className="text-center lg:text-left">
+                <h3 className="font-editorial text-[20px] leading-tight font-normal tracking-[-0.015em] text-warm-khadi-ivory">
+                  Connect With Us
+                </h3>
+                <span
+                  aria-hidden="true"
+                  className="block w-6 h-[1.5px] bg-sunset-terracotta/80 mt-1.5 mx-auto lg:mx-0"
+                />
+              </div>
+
+              <div className="flex items-center justify-center lg:justify-start gap-2.5">
                 <a
                   href="https://www.instagram.com/saanj_resort?igsh=MWN4Mm82bnYwajB4cw=="
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Saanj Resort on Instagram"
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-warm-khadi-ivory/10 hover:bg-warm-khadi-ivory/20 text-warm-khadi-ivory text-[12px] font-medium transition-colors"
+                  title="Instagram"
+                  className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] text-white flex items-center justify-center hover:scale-105 transition-transform shadow-xs"
                 >
                   <svg
                     viewBox="0 0 24 24"
-                    width="16"
-                    height="16"
+                    width="18"
+                    height="18"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="2"
@@ -1132,156 +1316,81 @@ export default function PublicHomeClient({
                     <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
                     <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
                   </svg>
-                  <span>Instagram</span>
                 </a>
+
+                <a
+                  href={`https://wa.me/919022090230?text=${encodeURIComponent(
+                    "Hi Saanj Agro Tourism! I'd like to enquire about a stay / day picnic."
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Chat on WhatsApp"
+                  title="WhatsApp"
+                  className="w-10 h-10 rounded-full bg-[#25D366] text-white flex items-center justify-center hover:scale-105 transition-transform shadow-xs"
+                >
+                  <WhatsAppBrandIcon size={20} />
+                </a>
+
                 <a
                   href="https://youtube.com/@saanjresort?feature=shared"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Saanj Resort on YouTube"
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-warm-khadi-ivory/10 hover:bg-warm-khadi-ivory/20 text-warm-khadi-ivory text-[12px] font-medium transition-colors"
+                  title="YouTube"
+                  className="w-10 h-10 rounded-full bg-[#FF0000] text-white flex items-center justify-center hover:scale-105 transition-transform shadow-xs"
                 >
                   <svg
                     viewBox="0 0 24 24"
-                    width="17"
-                    height="17"
+                    width="18"
+                    height="18"
                     fill="currentColor"
                     aria-hidden="true"
                   >
                     <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
                   </svg>
-                  <span>YouTube</span>
                 </a>
-              </div>
-            </div>
 
-            {/* Explore Links */}
-            <div className="footer-stagger md:col-span-3 space-y-3">
-              <h3 className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-marigold-dusk font-semibold">
-                Explore
-              </h3>
-              <ul className="grid grid-cols-2 md:grid-cols-1 gap-2 text-[13px] text-warm-khadi-ivory/80">
-                <li>
-                  <a
-                    href="#experiences"
-                    className="hover:text-white transition-colors"
+                <a
+                  href="tel:+919022090230"
+                  aria-label="Call +91 90220 90230"
+                  title="Call Host Desk"
+                  className="w-10 h-10 rounded-full border border-sunset-terracotta/40 bg-sunset-terracotta/12 text-sunset-terracotta flex items-center justify-center hover:bg-sunset-terracotta hover:text-white hover:scale-105 transition-all"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
                   >
-                    Experiences
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#amenities"
-                    className="hover:text-white transition-colors"
-                  >
-                    Amenities
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#gallery"
-                    className="hover:text-white transition-colors"
-                  >
-                    Gallery
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#tariffs"
-                    className="hover:text-white transition-colors"
-                  >
-                    Stays &amp; Tariffs
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#events"
-                    className="hover:text-white transition-colors"
-                  >
-                    Events &amp; Retreats
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#reviews"
-                    className="hover:text-white transition-colors"
-                  >
-                    Guest Reviews
-                  </a>
-                </li>
-                <li>
-                  <a href="#faq" className="hover:text-white transition-colors">
-                    FAQ
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            {/* Visit & Direct Desk */}
-            <div className="footer-stagger md:col-span-4 space-y-3">
-              <h3 className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-marigold-dusk font-semibold">
-                Visit &amp; Host Desk
-              </h3>
-              <div className="space-y-2.5 text-[13px] text-warm-khadi-ivory/80">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[16px] text-sunset-terracotta">
-                    schedule
-                  </span>
-                  <span>Check-in 1:00 PM · Check-out 11:00 AM</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[16px] text-sunset-terracotta">
-                    wb_sunny
-                  </span>
-                  <span>Day Picnic: 9:00 AM – 6:00 PM</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[16px] text-sunset-terracotta">
-                    train
-                  </span>
-                  <span>Palghar Station (12 min) · Nandgaon Beach (2 min)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[16px] text-sunset-terracotta">
-                    call
-                  </span>
-                  <a
-                    href="tel:+919022090230"
-                    className="hover:text-white transition-colors"
-                  >
-                    +91 90220 90230
-                  </a>
-                </div>
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
+                </a>
               </div>
             </div>
           </div>
 
-          {/* Bottom Bar */}
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[12px] text-warm-khadi-ivory/60">
+          {/* Bottom Legal Strip */}
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-[12px] text-warm-khadi-ivory/55 text-center sm:text-left">
             <span>
-              © 2026 Saanj Agro Tourism Resort, Palghar. All rights reserved.
+              © 2026 Saanj Agro Tourism Resort. All rights reserved.
             </span>
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-              <button
-                type="button"
-                onClick={openCookiePreferences}
-                className="text-warm-khadi-ivory/65 hover:text-warm-khadi-ivory transition-colors cursor-pointer"
+            <span>
+              Developed with care by{" "}
+              <a
+                href="https://gitesh.is-a.dev/"
+                target="_blank"
+                rel="noopener"
+                className="text-marigold-dusk hover:text-warm-khadi-ivory underline decoration-marigold-dusk/35 underline-offset-4 transition-colors font-medium"
               >
-                Privacy &amp; Cookies
-              </button>
-              <span aria-hidden className="text-warm-khadi-ivory/25">·</span>
-              <span>
-                Designed &amp; built by{" "}
-                <a
-                  href="https://gitesh.is-a.dev/"
-                  target="_blank"
-                  rel="noopener"
-                  className="text-warm-khadi-ivory/80 underline decoration-warm-khadi-ivory/25 underline-offset-4 hover:text-warm-khadi-ivory hover:decoration-warm-khadi-ivory/70 transition-colors"
-                >
-                  Gitesh
-                </a>
-              </span>
-            </div>
+                Gitesh
+              </a>{" "}
+              <span aria-hidden="true">👨‍💻</span>
+            </span>
           </div>
         </div>
       </footer>

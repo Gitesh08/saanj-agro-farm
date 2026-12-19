@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 /**
  * The live address. Link previews and search engines need full https:// links, so this comes
- * from NEXT_PUBLIC_SITE_URL (set in .env.production.local). The build checks it is set.
+ * from NEXT_PUBLIC_SITE_URL (set in .env.production.local, and in the build variables on Cloudflare). The build checks it is set.
  */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 

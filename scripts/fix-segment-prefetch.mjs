@@ -1,8 +1,8 @@
-// Next 16's static export writes per-segment prefetch files into folders
-// (gallery/__next.gallery/__PAGE__.txt) but the client router requests them
-// with the folders joined by dots (gallery/__next.gallery.__PAGE__.txt), so
-// every prefetch 404s and in-app navigation falls back to a full fetch.
-// Copy each nested file to the flat name the router asks for.
+// Only matters for builds made on Windows (on Linux this copies 0 files, which is fine).
+// There, Next 16's static export writes per-segment prefetch files into folders
+// (gallery/__next.gallery/__PAGE__.txt) because it only turns "/" into ".", not "\".
+// The client router asks for the flat name (gallery/__next.gallery.__PAGE__.txt), so
+// every prefetch would 404. Copy each nested file to the flat name.
 import { readdirSync, copyFileSync } from "node:fs";
 import { join, sep } from "node:path";
 

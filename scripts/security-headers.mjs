@@ -33,7 +33,7 @@ const ogImage = /<meta property="og:image" content="([^"]+)"/.exec(home)?.[1] ??
 if (!/^https:\/\//.test(ogImage) || /localhost|127\.0\.0\.1/.test(ogImage)) {
   fail(
     `link previews point at "${ogImage || "nothing"}". Set NEXT_PUBLIC_SITE_URL=https://<your live address> ` +
-      "in .env.production.local, then build again."
+      "in .env.production.local (or, for Cloudflare's Git builds, under the Worker's Settings > Build > Variables and secrets), then build again."
   );
 }
 

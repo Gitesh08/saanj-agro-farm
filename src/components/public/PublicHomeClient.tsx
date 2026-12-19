@@ -835,7 +835,7 @@ export default function PublicHomeClient({
               </div>
               <div className="p-6 flex flex-col gap-2">
                 <span className="font-mono-label text-[10px] uppercase tracking-wider text-paddy-olive">
-                  AC Rooms
+                  AC &amp; Non-AC · Private Sit-outs
                 </span>
                 <h3 className="font-editorial text-[26px] font-normal text-roasted-tamarind">
                   Rustic Cottages &amp; Rooms

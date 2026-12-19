@@ -691,7 +691,7 @@ function BookingDrawerContent({
               )}
             </div>
 
-            {/* Room Allotment Grid (Optional for Day Picnic) */}
+            {/* 4-Room Allotment Grid (Optional for Day Picnic) */}
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <label className="text-[12px] font-medium text-earthy-teak">
@@ -786,7 +786,7 @@ function BookingDrawerContent({
 
               {packageId !== "day" && selectedCottageIds.length === 0 && (
                 <p className="text-[12px] text-error font-medium mt-2">
-                  All {cottages.length} rooms are occupied on these dates. Choose another date.
+                  All 4 rooms are occupied on these dates. Choose another date.
                 </p>
               )}
             </div>

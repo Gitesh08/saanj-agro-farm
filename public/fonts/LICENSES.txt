@@ -1,0 +1,3 @@
+DM Sans, IBM Plex Mono, Inter and Newsreader: SIL Open Font License 1.1, https://openfontlicense.org
+Material Symbols: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+All downloaded from Google Fonts (https://fonts.google.com) by scripts/fonts.mjs.

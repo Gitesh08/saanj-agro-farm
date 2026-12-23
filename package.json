@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/fix-segment-prefetch.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/security-headers.mjs",
+    "build": "node scripts/fonts.mjs --check && next build && node scripts/fix-segment-prefetch.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/security-headers.mjs",
     "start": "next start",
     "lint": "eslint",
     "preview": "npm run build && wrangler dev",

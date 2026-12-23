@@ -51,6 +51,10 @@ const lines = [
   "/_next/static/*",
   "  ! Cache-Control",
   "  Cache-Control: public, max-age=31536000, immutable",
+  // Font file names carry a hash of their contents, so a changed font gets a new name.
+  "/fonts/*",
+  "  ! Cache-Control",
+  "  Cache-Control: public, max-age=31536000, immutable",
   "",
 ];
 // Cloudflare refuses lines over 2,000 characters.

@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import "./fonts.css";
 import "./globals.css";
 import { SHARE_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { preload } from "react-dom";
+import { FONT_PRELOADS } from "./fontPreloads";
 
 // Defaults for every page. Each public page adds its own canonical address and preview
 // (see pageMetadata in src/lib/site.ts).
@@ -69,24 +72,12 @@ export const viewport: Viewport = {
 const SPLASH_SCRIPT = `(function(){try{var d=document.documentElement;if(location.pathname.indexOf("/admin")===0||sessionStorage.getItem("saanj-splash"))d.classList.add("no-splash");else sessionStorage.setItem("saanj-splash","1")}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // Our own copies of the fonts (scripts/fonts.mjs), so visitors never connect to Google.
+  for (const href of FONT_PRELOADS) preload(href, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   return (
     <html lang="en" className="h-full antialiased" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SPLASH_SCRIPT }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap"
-          rel="stylesheet"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
-          rel="stylesheet"
-        />
       </head>
       <body className="min-h-full flex flex-col font-jakarta bg-warm-khadi-ivory text-roasted-tamarind">
         {/* Splash: CSS only, hides itself after 0.8s and never blocks taps or loading. */}

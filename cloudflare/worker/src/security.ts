@@ -25,7 +25,6 @@ export const BASE_HEADERS: Record<string, string> = {
 
 /** The only outside places a page may load from. Everything else is blocked. */
 const SOURCES = {
-  fonts: { css: "https://fonts.googleapis.com", files: "https://fonts.gstatic.com" },
   images: ["https://res.cloudinary.com", "https://lh3.googleusercontent.com"],
   video: ["https://res.cloudinary.com"],
   /** The map and the Instagram reels on the home page. */
@@ -47,12 +46,13 @@ export function pagePolicy(kind: PageKind, scriptHashes: string[]): string {
     ["default-src", ["'self'"]],
     ["script-src", ["'self'", ...scriptHashes.map((h) => `'sha256-${h}'`), ...(admin ? [SOURCES.turnstile] : [])]],
     // Inline style attributes are needed by React and the animations; inline <style> blocks
-    // and outside stylesheets other than Google Fonts are not allowed. Browsers that know
-    // style-src-elem/-attr use those; plain style-src is only the fallback for older ones.
-    ["style-src", ["'self'", "'unsafe-inline'", SOURCES.fonts.css]],
-    ["style-src-elem", ["'self'", SOURCES.fonts.css]],
+    // and outside stylesheets are not allowed. Browsers that know style-src-elem/-attr use
+    // those; plain style-src is only the fallback for older ones.
+    ["style-src", ["'self'", "'unsafe-inline'"]],
+    ["style-src-elem", ["'self'"]],
     ["style-src-attr", ["'unsafe-inline'"]],
-    ["font-src", ["'self'", SOURCES.fonts.files]],
+    // Fonts are this site's own files (scripts/fonts.mjs).
+    ["font-src", ["'self'"]],
     ["img-src", ["'self'", "data:", "blob:", ...SOURCES.images]],
     ["media-src", ["'self'", "blob:", ...SOURCES.video]],
     ["connect-src", ["'self'", ...(admin ? [SOURCES.turnstile] : [])]],

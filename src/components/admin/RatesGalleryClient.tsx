@@ -111,7 +111,7 @@ export default function RatesGalleryClient({
             onClick={() => handlePublish()}
             className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-70 ${
               dirty
-                ? "bg-sunset-terracotta text-white hover:bg-primary"
+                ? "bg-terracotta-ink text-white hover:bg-terracotta-deep"
                 : "bg-starlit-banyan-night text-warm-khadi-ivory hover:bg-roasted-tamarind"
             }`}
           >

@@ -18,7 +18,7 @@ export default function AuthCard({
         className={`w-full min-w-0 ${wide ? "max-w-lg" : "max-w-md"} bg-sandstone-courtyard/90 border border-earthy-teak/20 rounded-xl px-4 py-6 min-[360px]:px-5 sm:p-8 shadow-sm`}
       >
         <div className="border-b border-earthy-teak/15 pb-5 mb-6">
-          <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-sunset-terracotta mb-1">
+          <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-terracotta-ink mb-1">
             Saanj Agro Tourism Resort
           </p>
           <h1 className="font-editorial text-[30px] sm:text-[34px] text-roasted-tamarind leading-tight font-normal">

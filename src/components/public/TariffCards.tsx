@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { PackageRate } from "@/lib/types";
+import Icon from "./Icon";
+import { NewTab } from "./A11y";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -105,17 +107,15 @@ export default function TariffCards({ packages }: TariffCardsProps) {
       {/* Editorial Section Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-8 border-b border-earthy-teak/15 mb-8 lg:mb-12">
         <div>
-          <p className="font-mono-label text-[11px] uppercase tracking-[0.14em] text-sunset-terracotta mb-2 flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-[15px]">
-              payments
-            </span>
+          <p className="font-mono-label text-[0.75rem] uppercase tracking-[0.14em] text-terracotta-ink mb-2 flex items-center gap-1.5">
+            <Icon name="payments" className="text-[0.9375rem]" />
             <span>Tariff Folio</span>
           </p>
-          <h2 className="font-editorial text-[32px] sm:text-[42px] leading-[1.1] tracking-[-0.015em] text-roasted-tamarind font-normal">
+          <h2 className="font-editorial text-[2rem] sm:text-[2.625rem] leading-[1.1] tracking-[-0.015em] text-roasted-tamarind font-normal">
             Stays &amp; Seasonal Tariffs
           </h2>
         </div>
-        <p className="text-[14px] text-earthy-teak max-w-sm leading-relaxed">
+        <p className="text-[0.875rem] text-earthy-teak max-w-sm leading-relaxed">
           Home-cooked meals on the wood stove, pool access, and rain dance
           included across both packages.
         </p>
@@ -135,7 +135,7 @@ export default function TariffCards({ packages }: TariffCardsProps) {
               key={pkg.id}
               className={`tariff-card rounded-2xl p-6 sm:p-8 lg:p-9 flex flex-col justify-between gap-7 transition-transform duration-300 hover:-translate-y-0.5 ${
                 isFeatured
-                  ? "bg-starlit-banyan-night text-warm-khadi-ivory border border-starlit-banyan-night shadow-[0_14px_38px_rgba(35,27,21,0.14)]"
+                  ? "on-dark bg-starlit-banyan-night text-warm-khadi-ivory border border-starlit-banyan-night shadow-[0_14px_38px_rgba(35,27,21,0.14)]"
                   : "bg-white/95 text-roasted-tamarind border border-earthy-teak/15 shadow-[0_4px_24px_rgba(35,27,21,0.04)]"
               }`}
             >
@@ -143,14 +143,14 @@ export default function TariffCards({ packages }: TariffCardsProps) {
                 {/* Top Metadata Row */}
                 <div className="flex items-center justify-between gap-3 pb-4 border-b border-current/12">
                   <span
-                    className={`font-mono-label text-[11px] uppercase tracking-[0.12em] font-semibold ${
+                    className={`font-mono-label text-[0.75rem] uppercase tracking-[0.12em] font-semibold ${
                       isFeatured ? "text-marigold-dusk" : "text-paddy-olive"
                     }`}
                   >
                     0{idx + 1} · {pkg.id === "day" ? "Day Visit" : "Overnight"}
                   </span>
                   <span
-                    className={`font-mono-label text-[11px] px-3 py-1 rounded-full border ${
+                    className={`font-mono-label text-[0.75rem] px-3 py-1 rounded-full border ${
                       isFeatured
                         ? "border-warm-khadi-ivory/20 text-warm-khadi-ivory/90 bg-white/5"
                         : "border-earthy-teak/20 text-earthy-teak bg-warm-khadi-ivory/70"
@@ -162,16 +162,16 @@ export default function TariffCards({ packages }: TariffCardsProps) {
 
                 {/* Title + Price */}
                 <div className="pt-6 pb-6 border-b border-current/12 flex flex-col gap-3">
-                  <h3 className="font-editorial text-[30px] sm:text-[36px] leading-[1.08] font-normal">
+                  <h3 className="font-editorial text-[1.875rem] sm:text-[2.25rem] leading-[1.08] font-normal">
                     {pkg.name}
                   </h3>
 
                   <div className="flex items-baseline gap-1.5">
-                    <span className="font-editorial text-[42px] sm:text-[46px] leading-none tabular-nums">
+                    <span className="font-editorial text-[2.625rem] sm:text-[2.875rem] leading-none tabular-nums">
                       ₹{pkg.weekdayTariff.toLocaleString("en-IN")}
                     </span>
                     <span
-                      className={`text-[13px] ${
+                      className={`text-[0.8125rem] ${
                         isFeatured
                           ? "text-warm-khadi-ivory/70"
                           : "text-earthy-teak"
@@ -182,7 +182,7 @@ export default function TariffCards({ packages }: TariffCardsProps) {
                   </div>
 
                   <p
-                    className={`text-[13px] leading-relaxed ${
+                    className={`text-[0.8125rem] leading-relaxed ${
                       isFeatured
                         ? "text-warm-khadi-ivory/75"
                         : "text-earthy-teak"
@@ -197,7 +197,7 @@ export default function TariffCards({ packages }: TariffCardsProps) {
                 {/* Clean Inclusions List */}
                 <div className="pt-6">
                   <span
-                    className={`font-mono-label text-[10px] uppercase tracking-[0.12em] block mb-3.5 ${
+                    className={`font-mono-label text-[0.75rem] uppercase tracking-[0.12em] block mb-3.5 ${
                       isFeatured
                         ? "text-warm-khadi-ivory/60"
                         : "text-earthy-teak"
@@ -205,18 +205,10 @@ export default function TariffCards({ packages }: TariffCardsProps) {
                   >
                     What&apos;s Included
                   </span>
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-4 text-[13.5px]">
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-4 text-[0.8438rem]">
                     {pkg.inclusions.map((item) => (
                       <li key={item} className="tariff-inclusion-item flex items-center gap-2.5">
-                        <span
-                          className={`material-symbols-outlined text-[18px] shrink-0 ${
-                            isFeatured
-                              ? "text-marigold-dusk"
-                              : "text-paddy-olive"
-                          }`}
-                        >
-                          {getInclusionIcon(item)}
-                        </span>
+                        <Icon name={getInclusionIcon(item)} className={`text-[1.125rem] shrink-0 ${ isFeatured ? "text-marigold-dusk" : "text-paddy-olive" }`} />
                         <span className="leading-snug">{item}</span>
                       </li>
                     ))}
@@ -230,16 +222,14 @@ export default function TariffCards({ packages }: TariffCardsProps) {
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`group w-full py-3.5 px-6 rounded-lg text-[13px] font-semibold uppercase tracking-[0.06em] transition-colors flex items-center justify-center gap-2 ${
+                  className={`group w-full py-3.5 px-6 rounded-lg text-[0.8125rem] font-semibold uppercase tracking-[0.06em] transition-colors flex items-center justify-center gap-2 ${
                     isFeatured
-                      ? "bg-sunset-terracotta text-white hover:bg-primary"
+                      ? "bg-terracotta-ink text-white hover:bg-terracotta-deep"
                       : "bg-starlit-banyan-night text-warm-khadi-ivory hover:bg-roasted-tamarind"
                   }`}
                 >
-                  <span>Reserve {pkg.name}</span>
-                  <span className="material-symbols-outlined text-[17px] transition-transform duration-200 group-hover:translate-x-1">
-                    arrow_forward
-                  </span>
+                  <span>Reserve {pkg.name}<NewTab /></span>
+                  <Icon name="arrow_forward" className="text-[1.0625rem] transition-transform duration-200 group-hover:translate-x-1" />
                 </a>
               </div>
             </article>

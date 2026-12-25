@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { GallerySlot } from "@/lib/types";
+import { describePhoto } from "@/lib/photoAlt";
+import Icon from "./Icon";
+import { Announce } from "./A11y";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -97,7 +100,7 @@ const SUN_DIAL_DATA = [
       horizonStroke: "#556B45",
       tickStroke: "#556B45",
       trackStroke: "#DCE5D2",
-      inactiveLabelClass: "fill-[#556B45]/65",
+      inactiveLabelClass: "fill-[#556B45]",
       activeLabelClass: "fill-[#1E281A] font-semibold",
       dialTimeClass: "fill-[#1E281A]",
     } satisfies TimeTheme,
@@ -124,15 +127,15 @@ const SUN_DIAL_DATA = [
       cardBorder: "border-[#D99B38]/20",
       titleColor: "text-[#2A2013]",
       bodyColor: "text-[#6B573D]",
-      eyebrowColor: "text-[#B87B1B]",
+      eyebrowColor: "text-[#8A5A10]",
       tabBarBg: "bg-[#F0E2C6]/85 border-[#D99B38]/25",
-      tabActiveBg: "bg-[#B87B1B]",
+      tabActiveBg: "bg-[#8A5A10]",
       tabActiveText: "text-[#FFFDF8]",
       tabInactiveText: "text-[#6B573D] hover:text-[#2A2013]",
       horizonStroke: "#9E783A",
       tickStroke: "#9E783A",
       trackStroke: "#EFE2C8",
-      inactiveLabelClass: "fill-[#7D633A]/70",
+      inactiveLabelClass: "fill-[#7D633A]",
       activeLabelClass: "fill-[#2A2013] font-semibold",
       dialTimeClass: "fill-[#2A2013]",
     } satisfies TimeTheme,
@@ -159,15 +162,15 @@ const SUN_DIAL_DATA = [
       cardBorder: "border-[#C85A32]/18",
       titleColor: "text-[#291913]",
       bodyColor: "text-[#6B4E42]",
-      eyebrowColor: "text-[#C85A32]",
+      eyebrowColor: "text-[#A84420]",
       tabBarBg: "bg-[#ECD5C5]/85 border-[#C85A32]/20",
-      tabActiveBg: "bg-[#C85A32]",
+      tabActiveBg: "bg-[#A84420]",
       tabActiveText: "text-white",
       tabInactiveText: "text-[#6B4E42] hover:text-[#291913]",
       horizonStroke: "#A85D43",
       tickStroke: "#A85D43",
       trackStroke: "#EDD6C6",
-      inactiveLabelClass: "fill-[#7A5142]/70",
+      inactiveLabelClass: "fill-[#7A5142]",
       activeLabelClass: "fill-[#291913] font-semibold",
       dialTimeClass: "fill-[#291913]",
     } satisfies TimeTheme,
@@ -202,7 +205,7 @@ const SUN_DIAL_DATA = [
       horizonStroke: "#EDE4D5",
       tickStroke: "#EDE4D5",
       trackStroke: "#3A312C",
-      inactiveLabelClass: "fill-[#DDD2C2]/55",
+      inactiveLabelClass: "fill-[#DDD2C2]/80",
       activeLabelClass: "fill-[#F7F2EA] font-semibold",
       dialTimeClass: "fill-[#F7F2EA]",
     } satisfies TimeTheme,
@@ -468,17 +471,15 @@ export default function SaanjSunDial({ gallerySlots = [] }: SaanjSunDialProps) {
       {/* Editorial Section Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-7 border-b border-earthy-teak/15 mb-7 lg:mb-10">
         <div>
-          <p className="sundial-head-item font-mono-label text-[11px] uppercase tracking-[0.14em] text-sunset-terracotta mb-2 flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-[15px]">
-              wb_twilight
-            </span>
+          <p className="sundial-head-item font-mono-label text-[0.75rem] uppercase tracking-[0.14em] text-terracotta-ink mb-2 flex items-center gap-1.5">
+            <Icon name="wb_twilight" className="text-[0.9375rem]" />
             <span>Rhythm of a Day</span>
           </p>
-          <h2 className="sundial-head-item font-editorial text-[30px] sm:text-[40px] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
+          <h2 className="sundial-head-item font-editorial text-[1.875rem] sm:text-[2.5rem] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
             The Saanj Sun-Dial
           </h2>
         </div>
-        <p className="sundial-head-item text-[14px] text-earthy-teak max-w-sm leading-relaxed">
+        <p className="sundial-head-item text-[0.875rem] text-earthy-teak max-w-sm leading-relaxed">
           Select an hour on the dial to see how the farm shifts from morning
           dew to starlit night.
         </p>
@@ -494,10 +495,10 @@ export default function SaanjSunDial({ gallerySlots = [] }: SaanjSunDialProps) {
             className={`lg:col-span-5 rounded-2xl border p-4 sm:p-6 flex flex-col items-center gap-4 shadow-[0_2px_12px_rgba(35,27,21,0.05)] transition-colors duration-500 ${t.dialBg} ${t.dialBorder}`}
           >
             <div className="w-full max-w-[360px]">
+              {/* The picture, for pointers only. The four buttons below do the same for everyone. */}
               <svg
-                aria-label="Saanj Sun-Dial"
+                aria-hidden="true"
                 className="w-full h-auto overflow-visible select-none"
-                role="group"
                 viewBox="0 0 380 182"
               >
                 <defs>
@@ -581,18 +582,8 @@ export default function SaanjSunDial({ gallerySlots = [] }: SaanjSunDialProps) {
                   return (
                     <g
                       key={seg.id}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`${seg.time} ${seg.tag}`}
-                      aria-pressed={isActive}
                       onClick={() => setActiveIndex(idx)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          setActiveIndex(idx);
-                        }
-                      }}
-                      className="cursor-pointer group focus:outline-none"
+                      className="cursor-pointer"
                     >
                       <circle cx={pt.x} cy={pt.y} r="20" fill="transparent" />
                       <circle
@@ -609,10 +600,10 @@ export default function SaanjSunDial({ gallerySlots = [] }: SaanjSunDialProps) {
                         y={labelPt.y}
                         textAnchor={seg.labelAnchor}
                         dominantBaseline="middle"
-                        className={`font-mono-label text-[9.5px] transition-colors ${
+                        className={`font-mono-label text-[16px] transition-colors ${
                           isActive
                             ? t.activeLabelClass
-                            : `${t.inactiveLabelClass} group-hover:opacity-100`
+                            : t.inactiveLabelClass
                         }`}
                       >
                         {seg.arcLabel}
@@ -638,10 +629,10 @@ export default function SaanjSunDial({ gallerySlots = [] }: SaanjSunDialProps) {
                 {/* Center Readout */}
                 <text
                   x={CX}
-                  y={CY - 34}
+                  y={CY - 38}
                   textAnchor="middle"
-                  className="font-mono-label text-[9.5px] uppercase tracking-[0.16em]"
-                  fill={current.accentColor}
+                  className={`font-mono-label text-[13px] uppercase ${t.eyebrowColor}`}
+                  fill="currentColor"
                   style={{ fontWeight: 600 }}
                 >
                   {current.tag}
@@ -659,6 +650,8 @@ export default function SaanjSunDial({ gallerySlots = [] }: SaanjSunDialProps) {
 
             {/* Clean Single-Line 4-Time Tab Switcher */}
             <div
+              role="group"
+              aria-label="Time of day"
               className={`w-full grid grid-cols-4 gap-1 p-1 rounded-xl border transition-colors duration-500 ${t.tabBarBg}`}
             >
               {SUN_DIAL_DATA.map((seg, idx) => {
@@ -667,8 +660,9 @@ export default function SaanjSunDial({ gallerySlots = [] }: SaanjSunDialProps) {
                   <button
                     key={seg.id}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => setActiveIndex(idx)}
-                    className={`py-2 px-1 rounded-lg font-mono-label text-[11px] font-semibold tracking-tight text-center transition-all cursor-pointer whitespace-nowrap ${
+                    className={`py-3 px-1 rounded-lg font-mono-label text-[0.75rem] font-semibold tracking-tight text-center transition-all cursor-pointer whitespace-nowrap ${
                       isActive
                         ? `${t.tabActiveBg} ${t.tabActiveText} shadow-2xs`
                         : t.tabInactiveText
@@ -690,24 +684,27 @@ export default function SaanjSunDial({ gallerySlots = [] }: SaanjSunDialProps) {
               <img
                 key={current.id}
                 src={resolvePhoto(current.slotId)}
-                alt={`${current.time} - ${current.title}`}
+                alt={describePhoto(resolvePhoto(current.slotId), current.title)}
                 className="w-full h-full object-cover"
               />
             </div>
 
+            <Announce>
+              {current.time}, {current.tag}: {current.title}. {current.desc}
+            </Announce>
             <div className="p-5 sm:p-6 lg:p-7 flex flex-col gap-2">
               <span
-                className={`font-mono-label text-[10.5px] uppercase tracking-[0.12em] font-semibold transition-colors duration-500 ${t.eyebrowColor}`}
+                className={`font-mono-label text-[0.75rem] uppercase tracking-[0.12em] font-semibold transition-colors duration-500 ${t.eyebrowColor}`}
               >
                 {current.time} · {current.tag}
               </span>
               <h3
-                className={`font-editorial text-[24px] sm:text-[29px] leading-[1.18] font-normal transition-colors duration-500 ${t.titleColor}`}
+                className={`font-editorial text-[1.5rem] sm:text-[1.8125rem] leading-[1.18] font-normal transition-colors duration-500 ${t.titleColor}`}
               >
                 {current.title}
               </h3>
               <p
-                className={`text-[14px] sm:text-[15px] leading-[1.65] transition-colors duration-500 ${t.bodyColor}`}
+                className={`text-[0.875rem] sm:text-[0.9375rem] leading-[1.65] transition-colors duration-500 ${t.bodyColor}`}
               >
                 {current.desc}
               </p>

@@ -120,7 +120,7 @@ export default function UploadSheet({ files, categories, onClose, onUploaded }: 
               type="button"
               onClick={handleUpload}
               disabled={busy || !count || missingCategory}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg bg-sunset-terracotta text-white text-[13px] font-semibold hover:bg-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg bg-terracotta-ink text-white text-[13px] font-semibold hover:bg-terracotta-deep transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span
                 className={`material-symbols-outlined text-[18px] leading-none ${
@@ -225,7 +225,7 @@ export default function UploadSheet({ files, categories, onClose, onUploaded }: 
                   </p>
                   <div className="h-1.5 rounded-full bg-sandstone-courtyard overflow-hidden" role="progressbar" aria-label={r.stage === "optimizing" ? "Optimising" : "Uploading"} aria-valuenow={Math.round(r.progress)} aria-valuemin={0} aria-valuemax={100}>
                     <div
-                      className={`h-full transition-[width] duration-200 ${r.stage === "optimizing" ? "bg-marigold-dusk" : "bg-sunset-terracotta"}`}
+                      className={`h-full transition-[width] duration-200 ${r.stage === "optimizing" ? "bg-marigold-dusk" : "bg-terracotta-ink"}`}
                       style={{ width: `${r.progress}%` }}
                     />
                   </div>

@@ -56,7 +56,7 @@ export default function AdminSettingsPanel({
       >
         <div className="flex items-start justify-between gap-3 px-6 pt-6 pb-4 border-b border-earthy-teak/15">
           <div>
-            <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-sunset-terracotta mb-1">
+            <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-terracotta-ink mb-1">
               Owner Account
             </p>
             <h2 id="admin-settings-title" className="font-editorial text-[28px] leading-tight font-normal">

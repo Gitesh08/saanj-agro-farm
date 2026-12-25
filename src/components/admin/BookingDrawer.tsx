@@ -505,7 +505,7 @@ function BookingDrawerContent({
               <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-earthy-teak">
                 1. Package &amp; Dates
               </span>
-              <span className="font-mono-label text-[11px] font-semibold text-sunset-terracotta tabular-nums">
+              <span className="font-mono-label text-[11px] font-semibold text-terracotta-ink tabular-nums">
                 ₹{selectedPkg.weekdayTariff.toLocaleString("en-IN")}/person
               </span>
             </div>
@@ -531,7 +531,7 @@ function BookingDrawerContent({
                       </div>
                       <div
                         className={`font-mono-label text-[10px] mt-0.5 truncate ${
-                          active ? "text-marigold-dusk" : "text-earthy-teak/75"
+                          active ? "text-marigold-dusk" : "text-earthy-teak"
                         }`}
                       >
                         {pkg.subtitle}
@@ -705,7 +705,7 @@ function BookingDrawerContent({
                   </button>
                 ) : (
                   totalGuests > selectedCottages.length * 4 && (
-                    <span className="font-mono-label text-[10px] text-sunset-terracotta font-medium">
+                    <span className="font-mono-label text-[10px] text-terracotta-ink font-medium">
                       Suggest {recommendedRooms} rooms ({totalGuests} guests)
                     </span>
                   )
@@ -944,7 +944,7 @@ function BookingDrawerContent({
                       }}
                       className={`px-2.5 py-1 rounded-md font-mono-label text-[10.5px] font-semibold border transition-colors cursor-pointer ${
                         nonVegCount === totalGuests && vegCount === 0
-                          ? "bg-sunset-terracotta text-white border-sunset-terracotta"
+                          ? "bg-terracotta-ink text-white border-sunset-terracotta"
                           : "bg-warm-khadi-ivory text-earthy-teak border-earthy-teak/20 hover:text-roasted-tamarind"
                       }`}
                     >
@@ -986,7 +986,7 @@ function BookingDrawerContent({
 
                   <div className="rounded-xl border border-earthy-teak/15 bg-warm-khadi-ivory/45 px-3 py-2 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-sunset-terracotta" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-terracotta-ink" />
                       <span className="text-[13px] font-medium text-roasted-tamarind">
                         Non-Veg
                       </span>
@@ -1024,7 +1024,7 @@ function BookingDrawerContent({
                   <button
                     type="button"
                     onClick={() => setShowNoteInput(true)}
-                    className="inline-flex items-center gap-1 text-[12px] font-medium text-sunset-terracotta hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[12px] font-medium text-terracotta-ink hover:underline cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[15px]">
                       add
@@ -1059,7 +1059,7 @@ function BookingDrawerContent({
                 <button
                   type="button"
                   onClick={() => setCustomTotalAmount(null)}
-                  className="font-mono-label text-[11px] font-semibold text-sunset-terracotta hover:underline cursor-pointer"
+                  className="font-mono-label text-[11px] font-semibold text-terracotta-ink hover:underline cursor-pointer"
                 >
                   Rate ₹{calculatedTotal.toLocaleString("en-IN")} · Reset
                 </button>
@@ -1199,7 +1199,7 @@ function BookingDrawerContent({
                 className={`font-mono-label text-[15px] font-bold tabular-nums ${
                   balanceAmount === 0
                     ? "text-paddy-olive"
-                    : "text-sunset-terracotta"
+                    : "text-terracotta-ink"
                 }`}
               >
                 {balanceAmount === 0
@@ -1365,7 +1365,7 @@ function BookingDrawerContent({
             disabled={
               saving || (packageId !== "day" && selectedCottageIds.length === 0)
             }
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-sunset-terracotta hover:bg-primary text-white text-[13px] font-semibold transition-colors shadow-xs cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-terracotta-ink hover:bg-terracotta-deep text-white text-[13px] font-semibold transition-colors shadow-xs cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
           >
             <span
               className={`material-symbols-outlined text-[18px] leading-none ${

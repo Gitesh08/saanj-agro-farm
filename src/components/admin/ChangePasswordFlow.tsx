@@ -23,7 +23,7 @@ const inputClass =
 const labelClass =
   "block font-mono-label text-[11px] uppercase tracking-[0.08em] text-earthy-teak mb-1";
 const primaryBtn =
-  "flex-1 py-2.5 rounded-lg bg-sunset-terracotta text-white hover:bg-primary text-[12px] font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
+  "flex-1 py-2.5 rounded-lg bg-terracotta-ink text-white hover:bg-terracotta-deep text-[12px] font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
 const secondaryBtn =
   "flex-1 py-2.5 rounded-lg border border-earthy-teak/25 text-[12px] font-semibold text-roasted-tamarind hover:bg-sandstone-courtyard cursor-pointer";
 
@@ -155,7 +155,7 @@ export default function ChangePasswordFlow({ email, onCancel, onDone }: ChangePa
                 i < stepIndex
                   ? "bg-paddy-olive text-white"
                   : i === stepIndex
-                  ? "bg-sunset-terracotta text-white"
+                  ? "bg-terracotta-ink text-white"
                   : "bg-earthy-teak/15 text-earthy-teak"
               }`}
             >
@@ -275,7 +275,7 @@ export default function ChangePasswordFlow({ email, onCancel, onDone }: ChangePa
               <button
                 type="button"
                 onClick={handleResend}
-                className="font-semibold text-sunset-terracotta hover:text-primary cursor-pointer"
+                className="font-semibold text-terracotta-ink hover:text-primary cursor-pointer"
               >
                 Resend OTP
               </button>

@@ -5,6 +5,9 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import reelsData from "@/data/reels.json";
 import type { GallerySlot } from "@/lib/types";
+import Icon from "./Icon";
+import MediaDialog from "./MediaDialog";
+import { NewTab } from "./A11y";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -34,6 +37,12 @@ function InstagramIcon({ size = 16 }: { size?: number }) {
       <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
     </svg>
   );
+}
+
+/** The first words of a caption. Whole captions, hashtags and all, take a minute to read out. */
+function shortCaption(caption: string) {
+  const text = caption.split("#")[0].trim();
+  return text.length > 90 ? `${text.slice(0, 90).replace(/\s+\S*$/, "")}…` : text;
 }
 
 export default function InstagramReelsSection(
@@ -80,13 +89,13 @@ export default function InstagramReelsSection(
 
   const scrollTrack = (dir: -1 | 1) => {
     if (!trackRef.current) return;
-    trackRef.current.scrollBy({ left: dir * 305, behavior: "smooth" });
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    trackRef.current.scrollBy({ left: dir * 305, behavior: reduced ? "auto" : "smooth" });
   };
 
   useEffect(() => {
     if (activeIdx === null) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActiveIdx(null);
       if (e.key === "ArrowRight")
         setActiveIdx((i) => (i === null ? null : (i + 1) % reelsData.length));
       if (e.key === "ArrowLeft")
@@ -120,7 +129,7 @@ export default function InstagramReelsSection(
             <div className="w-full h-full rounded-full bg-warm-khadi-ivory p-[2px] overflow-hidden">
               <img
                 src={headerAvatarUrl}
-                alt="Saanj Agro-Tourism Resort"
+                alt=""
                 onError={(e) => {
                   e.currentTarget.src = "/saanj-agro-tourism-logo.webp";
                 }}
@@ -129,10 +138,10 @@ export default function InstagramReelsSection(
             </div>
           </div>
           <div className="min-w-0">
-            <h2 className="font-editorial text-[19px] sm:text-[26px] leading-tight text-roasted-tamarind font-normal truncate">
+            <h2 className="font-editorial text-[1.1875rem] sm:text-[1.625rem] leading-tight text-roasted-tamarind font-normal truncate">
               Saanj Agro-Tourism Resort
             </h2>
-            <p className="text-[12px] text-earthy-teak truncate">
+            <p className="text-[0.75rem] text-earthy-teak truncate">
               @saanj_resort · Reels
             </p>
           </div>
@@ -142,10 +151,10 @@ export default function InstagramReelsSection(
           href={INSTAGRAM_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-lg bg-gradient-to-r from-[#E1306C] to-[#C13584] hover:opacity-95 text-white text-[12px] font-semibold tracking-[0.03em] transition-opacity shadow-xs shrink-0"
+          className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-lg bg-gradient-to-r from-[#CF2A63] to-[#C13584] hover:opacity-95 text-white text-[0.75rem] font-semibold tracking-[0.03em] transition-opacity shadow-xs shrink-0"
         >
           <InstagramIcon size={15} />
-          <span>Follow</span>
+          <span>Follow<span className="sr-only"> Saanj on Instagram</span><NewTab /></span>
         </a>
       </div>
 
@@ -155,22 +164,18 @@ export default function InstagramReelsSection(
           type="button"
           onClick={() => scrollTrack(-1)}
           aria-label="Scroll reels left"
-          className="hidden sm:flex absolute -left-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white border border-earthy-teak/20 shadow-md text-roasted-tamarind hover:bg-sandstone-courtyard items-center justify-center transition-colors cursor-pointer"
+          className="hidden sm:flex absolute -left-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-earthy-teak/20 shadow-md text-roasted-tamarind hover:bg-sandstone-courtyard items-center justify-center transition-colors cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[19px]">
-            chevron_left
-          </span>
+          <Icon name="chevron_left" className="text-[1.1875rem]" />
         </button>
 
         <button
           type="button"
           onClick={() => scrollTrack(1)}
           aria-label="Scroll reels right"
-          className="hidden sm:flex absolute -right-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white border border-earthy-teak/20 shadow-md text-roasted-tamarind hover:bg-sandstone-courtyard items-center justify-center transition-colors cursor-pointer"
+          className="hidden sm:flex absolute -right-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-earthy-teak/20 shadow-md text-roasted-tamarind hover:bg-sandstone-courtyard items-center justify-center transition-colors cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[19px]">
-            chevron_right
-          </span>
+          <Icon name="chevron_right" className="text-[1.1875rem]" />
         </button>
 
         <div
@@ -182,16 +187,17 @@ export default function InstagramReelsSection(
               key={reel.id}
               type="button"
               onClick={() => setActiveIdx(idx)}
-              className="reel-card-item group text-left shrink-0 w-[272px] sm:w-[285px] snap-center sm:snap-start rounded-xl bg-white border border-earthy-teak/15 shadow-2xs hover:shadow-md transition-shadow overflow-hidden flex flex-col cursor-pointer"
+              className="reel-card-item relative group text-left shrink-0 w-[272px] sm:w-[285px] snap-center sm:snap-start rounded-xl bg-white border border-earthy-teak/15 shadow-2xs hover:shadow-md transition-shadow overflow-hidden flex flex-col cursor-pointer"
             >
+              <span className="sr-only">Play reel: </span>
               {/* Card Top Bar */}
-              <div className="px-3 py-2.5 flex items-center justify-between gap-2 w-full">
+              <div aria-hidden="true" className="px-3 py-2.5 flex items-center justify-between gap-2 w-full">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="w-7 h-7 rounded-full p-[1.5px] bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] shrink-0">
                     <div className="w-full h-full rounded-full bg-white p-[1px] overflow-hidden">
                       <img
                         src={reel.avatarUrl || "/saanj-agro-tourism-logo.webp"}
-                        alt={reel.handle}
+                        alt=""
                         onError={(e) => {
                           e.currentTarget.src = "/saanj-agro-tourism-logo.webp";
                         }}
@@ -199,7 +205,7 @@ export default function InstagramReelsSection(
                       />
                     </div>
                   </div>
-                  <span className="text-[12px] font-semibold text-roasted-tamarind truncate">
+                  <span className="text-[0.75rem] font-semibold text-roasted-tamarind truncate">
                     {reel.handle}
                   </span>
                 </div>
@@ -213,19 +219,14 @@ export default function InstagramReelsSection(
                 {reel.coverUrl && (
                   <img
                     src={reel.coverUrl}
-                    alt={reel.caption}
+                    alt=""
                     loading="lazy"
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />
                 )}
                 <div className="absolute inset-0 flex items-center justify-center bg-black/10 group-hover:bg-black/20 transition-colors">
                   <span className="w-11 h-11 rounded-full bg-white/95 text-roasted-tamarind shadow-md flex items-center justify-center transition-transform duration-200 group-hover:scale-110">
-                    <span
-                      className="material-symbols-outlined text-[24px] ml-0.5"
-                      style={{ fontVariationSettings: "'FILL' 1" }}
-                    >
-                      play_arrow
-                    </span>
+                    <Icon name="play_arrow" className="text-[1.5rem] ml-0.5" style={{ fontVariationSettings: "'FILL' 1" }} />
                   </span>
                 </div>
               </div>
@@ -234,26 +235,18 @@ export default function InstagramReelsSection(
               <div className="p-3 space-y-2 w-full">
                 <div className="flex items-center justify-between text-roasted-tamarind/80">
                   <div className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-[19px]">
-                      favorite_border
-                    </span>
-                    <span className="material-symbols-outlined text-[19px]">
-                      chat_bubble_outline
-                    </span>
-                    <span className="material-symbols-outlined text-[19px]">
-                      send
-                    </span>
+                    <Icon name="favorite_border" className="text-[1.1875rem]" />
+                    <Icon name="chat_bubble_outline" className="text-[1.1875rem]" />
+                    <Icon name="send" className="text-[1.1875rem]" />
                   </div>
-                  <span className="material-symbols-outlined text-[19px]">
-                    bookmark_border
-                  </span>
+                  <Icon name="bookmark_border" className="text-[1.1875rem]" />
                 </div>
 
-                <p className="text-[12px] text-earthy-teak leading-snug line-clamp-2">
+                <p className="text-[0.75rem] text-earthy-teak leading-snug line-clamp-2">
                   <strong className="text-roasted-tamarind font-semibold mr-1">
                     {reel.handle}
                   </strong>
-                  {reel.caption}
+                  {shortCaption(reel.caption)}
                 </p>
               </div>
             </button>
@@ -263,18 +256,16 @@ export default function InstagramReelsSection(
 
       {/* In-Page Reel Embed Modal */}
       {activeReel && activeIdx !== null && (
-        <div
-          className="fixed inset-0 z-50 bg-starlit-banyan-night/85 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setActiveIdx(null)}
+        <MediaDialog
+          label={`Instagram reel by ${activeReel.handle}`}
+          onClose={() => setActiveIdx(null)}
+          className="bg-starlit-banyan-night/85 p-4"
         >
-          <div
-            className="relative w-full max-w-[390px] bg-white rounded-2xl overflow-hidden shadow-2xl border border-earthy-teak/20 flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="on-light relative w-full max-w-[390px] max-h-full bg-white rounded-2xl overflow-hidden shadow-2xl border border-earthy-teak/20 flex flex-col">
             <div className="px-4 py-3 bg-sandstone-courtyard/70 border-b border-earthy-teak/15 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <InstagramIcon size={15} />
-                <span className="text-[13px] font-semibold text-roasted-tamarind truncate">
+                <span className="text-[0.8125rem] font-semibold text-roasted-tamarind truncate">
                   @{activeReel.handle}
                 </span>
               </div>
@@ -287,11 +278,9 @@ export default function InstagramReelsSection(
                       (activeIdx - 1 + reelsData.length) % reelsData.length
                     )
                   }
-                  className="w-8 h-8 rounded-full hover:bg-earthy-teak/10 flex items-center justify-center text-roasted-tamarind cursor-pointer"
+                  className="w-11 h-11 rounded-full hover:bg-earthy-teak/10 flex items-center justify-center text-roasted-tamarind cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[18px]">
-                    chevron_left
-                  </span>
+                  <Icon name="chevron_left" className="text-[1.125rem]" />
                 </button>
                 <button
                   type="button"
@@ -299,21 +288,17 @@ export default function InstagramReelsSection(
                   onClick={() =>
                     setActiveIdx((activeIdx + 1) % reelsData.length)
                   }
-                  className="w-8 h-8 rounded-full hover:bg-earthy-teak/10 flex items-center justify-center text-roasted-tamarind cursor-pointer"
+                  className="w-11 h-11 rounded-full hover:bg-earthy-teak/10 flex items-center justify-center text-roasted-tamarind cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[18px]">
-                    chevron_right
-                  </span>
+                  <Icon name="chevron_right" className="text-[1.125rem]" />
                 </button>
                 <button
                   type="button"
                   aria-label="Close reel"
                   onClick={() => setActiveIdx(null)}
-                  className="w-8 h-8 rounded-full hover:bg-earthy-teak/10 flex items-center justify-center text-roasted-tamarind cursor-pointer"
+                  className="w-11 h-11 rounded-full hover:bg-earthy-teak/10 flex items-center justify-center text-roasted-tamarind cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[19px]">
-                    close
-                  </span>
+                  <Icon name="close" className="text-[1.1875rem]" />
                 </button>
               </div>
             </div>
@@ -329,7 +314,7 @@ export default function InstagramReelsSection(
               />
             </div>
           </div>
-        </div>
+        </MediaDialog>
       )}
     </section>
   );

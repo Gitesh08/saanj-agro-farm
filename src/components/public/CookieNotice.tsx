@@ -12,7 +12,9 @@ import {
 export default function CookieNotice() {
   const [visible, setVisible] = useState(false);
   const [savedChoice, setSavedChoice] = useState<ConsentChoice | null>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
+  /** The footer link that reopened the notice, so focus can go back to it. */
+  const openerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const existing = readConsent();
@@ -25,7 +27,11 @@ export default function CookieNotice() {
       setVisible(true);
     };
 
-    const onOpenRequest = () => showNotice();
+    const onOpenRequest = () => {
+      openerRef.current = document.activeElement as HTMLElement | null;
+      cardRef.current?.focus(); // already on screen
+      showNotice();
+    };
     window.addEventListener(OPEN_COOKIE_NOTICE_EVENT, onOpenRequest);
 
     if (!existing) {
@@ -58,6 +64,24 @@ export default function CookieNotice() {
       window.removeEventListener(OPEN_COOKIE_NOTICE_EVENT, onOpenRequest);
     };
   }, []);
+
+  // While the bar is up, leave room for it so it never sits on top of the focused link.
+  useEffect(() => {
+    const bar = cardRef.current;
+    if (!visible || !bar) return;
+    if (openerRef.current) bar.focus();
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() =>
+      root.style.setProperty("--cookie-bar", `${bar.offsetHeight}px`)
+    );
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--cookie-bar");
+      openerRef.current?.focus();
+      openerRef.current = null;
+    };
+  }, [visible]);
 
   useEffect(() => {
     if (!visible || !cardRef.current) return;
@@ -99,75 +123,39 @@ export default function CookieNotice() {
   if (!visible) return null;
 
   return (
-    <aside
+    <section
       ref={cardRef}
-      role="dialog"
-      aria-label="Cookie and Privacy Preferences"
-      className="fixed bottom-4 left-4 right-4 sm:right-auto sm:left-6 sm:bottom-6 sm:w-[385px] z-40 rounded-2xl bg-warm-khadi-ivory/95 backdrop-blur-md border border-earthy-teak/20 shadow-[0_14px_36px_rgba(35,27,21,0.16)] p-4 sm:p-5 text-roasted-tamarind"
+      tabIndex={-1}
+      aria-label="Cookie preferences"
+      onKeyDown={(e) => e.key === "Escape" && handleDecision(savedChoice ?? "essential")}
+      className="fixed inset-x-0 bottom-0 z-40 bg-warm-khadi-ivory border-t border-earthy-teak/20 shadow-[0_-6px_24px_rgba(35,27,21,0.12)] text-roasted-tamarind"
     >
-      {/* Top Row: Minimal Sun Emblem + Label + Close */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="w-7 h-7 rounded-full bg-sandstone-courtyard border border-earthy-teak/15 flex items-center justify-center shrink-0"
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-12 py-2.5 flex flex-col md:flex-row md:items-center gap-2 md:gap-6">
+        <p className="flex-1 text-[0.8125rem] leading-snug text-earthy-teak">
+          Essential cookies keep bookings working. May we also use analytics to
+          improve the site?
+        </p>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => handleDecision("essential")}
+            className={`flex-1 md:flex-none h-11 px-5 rounded-lg border text-[0.8125rem] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+              savedChoice === "essential"
+                ? "border-roasted-tamarind bg-sandstone-courtyard text-roasted-tamarind"
+                : "border-earthy-teak/60 bg-white text-roasted-tamarind hover:bg-sandstone-courtyard/50"
+            }`}
           >
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none">
-              <circle cx="12" cy="13" r="4.5" fill="#C85A32" />
-              <path
-                d="M4 17.5 Q12 14 20 17.5"
-                stroke="#556B45"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
-          </span>
-          <div>
-            <span className="font-mono-label text-[10px] uppercase tracking-[0.14em] text-sunset-terracotta font-semibold block leading-none">
-              Privacy &amp; Cookies
-            </span>
-            <h2 className="font-editorial text-[19px] leading-snug text-roasted-tamarind font-normal mt-0.5">
-              Your privacy at Saanj
-            </h2>
-          </div>
+            Essential Only
+          </button>
+          <button
+            type="button"
+            onClick={() => handleDecision("accepted")}
+            className="flex-1 md:flex-none h-11 px-5 rounded-lg bg-starlit-banyan-night hover:bg-roasted-tamarind text-warm-khadi-ivory text-[0.8125rem] font-semibold whitespace-nowrap transition-colors cursor-pointer"
+          >
+            Accept All
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={() => handleDecision(savedChoice ?? "essential")}
-          aria-label="Dismiss privacy notice"
-          className="w-7 h-7 rounded-lg text-earthy-teak hover:text-roasted-tamarind hover:bg-sandstone-courtyard/60 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-        >
-          <span className="material-symbols-outlined text-[17px]">close</span>
-        </button>
       </div>
-
-      <p className="text-[12.5px] leading-[1.6] text-earthy-teak mt-2.5">
-        Essential cookies keep booking flows, stay confirmations, and invoices
-        working smoothly. With your permission, we also use site analytics to
-        understand guest interests and improve how you plan your stay.
-      </p>
-
-      <div className="mt-3.5 pt-3 border-t border-earthy-teak/12 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => handleDecision("essential")}
-          className={`flex-1 h-9 px-3 rounded-lg border text-[12px] font-medium transition-colors cursor-pointer ${
-            savedChoice === "essential"
-              ? "border-roasted-tamarind bg-sandstone-courtyard text-roasted-tamarind"
-              : "border-earthy-teak/25 bg-white/75 text-earthy-teak hover:text-roasted-tamarind hover:bg-sandstone-courtyard/50"
-          }`}
-        >
-          Essential Only
-        </button>
-        <button
-          type="button"
-          onClick={() => handleDecision("accepted")}
-          className="flex-1 h-9 px-3 rounded-lg bg-starlit-banyan-night hover:bg-roasted-tamarind text-warm-khadi-ivory text-[12px] font-semibold transition-colors cursor-pointer"
-        >
-          Accept All
-        </button>
-      </div>
-    </aside>
+    </section>
   );
 }

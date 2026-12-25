@@ -164,7 +164,7 @@ export default function MediaLibrary({ items, categories, onCommit, onToast }: M
           type="button"
           onClick={openPicker}
           disabled={full}
-          className="inline-flex items-center justify-center gap-1.5 px-5 py-3 sm:py-2.5 rounded-lg bg-sunset-terracotta text-white text-[13px] font-semibold hover:bg-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 px-5 py-3 sm:py-2.5 rounded-lg bg-terracotta-ink text-white text-[13px] font-semibold hover:bg-terracotta-deep transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
         >
           <span className="material-symbols-outlined text-[19px] leading-none">add_photo_alternate</span>
           Add photos or videos
@@ -288,7 +288,7 @@ export default function MediaLibrary({ items, categories, onCommit, onToast }: M
               onClick={openPicker}
               className="w-full aspect-square rounded-xl border-2 border-dashed border-earthy-teak/30 bg-white/50 hover:bg-white hover:border-sunset-terracotta/60 text-earthy-teak hover:text-roasted-tamarind flex flex-col items-center justify-center gap-2 px-3 text-center transition-colors cursor-pointer"
             >
-              <span className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-sunset-terracotta text-white">
+              <span className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-terracotta-ink text-white">
                 <span className="material-symbols-outlined text-[24px] leading-none">add</span>
               </span>
               <span className="text-[13px] font-semibold text-roasted-tamarind">Add new</span>
@@ -376,7 +376,7 @@ export default function MediaLibrary({ items, categories, onCommit, onToast }: M
 
       {dragging && !full && (
         <div className="pointer-events-none absolute inset-0 z-10 rounded-2xl border-2 border-dashed border-sunset-terracotta bg-warm-khadi-ivory/90 flex flex-col items-center justify-center gap-2">
-          <span className="material-symbols-outlined text-[36px] leading-none text-sunset-terracotta">upload</span>
+          <span className="material-symbols-outlined text-[36px] leading-none text-terracotta-ink">upload</span>
           <p className="text-[15px] font-semibold">Drop to add</p>
           <p className="text-[13px] text-earthy-teak">{left} spaces left</p>
         </div>

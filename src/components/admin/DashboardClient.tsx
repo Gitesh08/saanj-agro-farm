@@ -206,7 +206,7 @@ export default function DashboardClient({
       <div className="flex flex-col gap-4 mb-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-sunset-terracotta">
+            <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-terracotta-ink">
               Daily Host View
             </p>
             <h1 className="font-editorial text-[26px] sm:text-[32px] text-roasted-tamarind leading-tight font-normal">
@@ -349,7 +349,7 @@ export default function DashboardClient({
           </span>
           <span
             className={`font-editorial text-[26px] sm:text-[30px] leading-tight block mt-0.5 tabular-nums ${
-              dateBalanceDue > 0 ? "text-sunset-terracotta" : "text-paddy-olive"
+              dateBalanceDue > 0 ? "text-terracotta-ink" : "text-paddy-olive"
             }`}
           >
             ₹{dateBalanceDue.toLocaleString("en-IN")}
@@ -408,7 +408,7 @@ export default function DashboardClient({
               setDefaultCottageId(undefined);
               setDrawerOpen(true);
             }}
-            className="text-[12px] font-semibold text-sunset-terracotta hover:underline cursor-pointer flex items-center gap-1"
+            className="text-[12px] font-semibold text-terracotta-ink hover:underline cursor-pointer flex items-center gap-1"
           >
             <span className="material-symbols-outlined text-[16px]">add</span>
             <span>Add for {formatShortDate(selectedDate)}</span>
@@ -433,7 +433,7 @@ export default function DashboardClient({
                 setDefaultCottageId(undefined);
                 setDrawerOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-sunset-terracotta text-white text-[13px] font-semibold cursor-pointer hover:bg-primary transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-terracotta-ink text-white text-[13px] font-semibold cursor-pointer hover:bg-terracotta-deep transition-colors"
             >
               <span className="material-symbols-outlined text-[17px]">add</span>
               <span>New Booking for {formatShortDate(selectedDate)}</span>
@@ -474,7 +474,7 @@ export default function DashboardClient({
                   {/* Top Row: ID + Role + Status */}
                   <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-earthy-teak/10">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono-label text-[12px] font-semibold text-sunset-terracotta">
+                      <span className="font-mono-label text-[12px] font-semibold text-terracotta-ink">
                         {b.ref}
                       </span>
                       <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
@@ -545,7 +545,7 @@ export default function DashboardClient({
                         ₹{b.totalAmount.toLocaleString("en-IN")}
                       </span>
                       {b.balanceAmount > 0 && !isVoid ? (
-                        <span className="ml-2 text-[12px] font-semibold text-sunset-terracotta tabular-nums">
+                        <span className="ml-2 text-[12px] font-semibold text-terracotta-ink tabular-nums">
                           Due: ₹{b.balanceAmount.toLocaleString("en-IN")}
                         </span>
                       ) : (
@@ -594,7 +594,7 @@ export default function DashboardClient({
                             e.stopPropagation();
                             stay.collect(b);
                           }}
-                          className="w-8 h-8 rounded-lg hover:bg-amber-50 flex items-center justify-center text-sunset-terracotta cursor-pointer disabled:opacity-50"
+                          className="w-8 h-8 rounded-lg hover:bg-amber-50 flex items-center justify-center text-terracotta-ink cursor-pointer disabled:opacity-50"
                         >
                           <span
                             className={`material-symbols-outlined text-[18px] ${

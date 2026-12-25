@@ -9,7 +9,7 @@ export default function SaanjWordMark({
     <span
       role="img"
       aria-label="सांज (Saanj)"
-      className={`inline-block shrink-0 ${className}`}
+      className={`wordmark inline-block shrink-0 ${className}`}
       style={{
         WebkitMaskImage: "url('/saanj-word.png')",
         maskImage: "url('/saanj-word.png')",

@@ -42,7 +42,7 @@ export default function DemoLogin() {
     <div className="min-h-screen bg-warm-khadi-ivory flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-md bg-sandstone-courtyard/90 border border-earthy-teak/20 rounded-xl p-8 shadow-sm">
         <div className="border-b border-earthy-teak/15 pb-5 mb-6">
-          <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-sunset-terracotta mb-1">
+          <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-terracotta-ink mb-1">
             Saanj Agro Tourism Resort
           </p>
           <h1 className="font-editorial text-[34px] text-roasted-tamarind leading-tight font-normal">

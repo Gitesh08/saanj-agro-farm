@@ -21,6 +21,9 @@ import SaanjWordMark from "./SaanjWordMark";
 import TariffCards from "./TariffCards";
 import { fetchGallery, isHomepageSpot, useResolvedMedia } from "@/lib/media";
 import { optimizedUrl } from "@/lib/mediaUrl";
+import { describePhoto } from "@/lib/photoAlt";
+import Icon from "./Icon";
+import { NewTab, SkipLink } from "./A11y";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -111,6 +114,7 @@ export default function PublicHomeClient({
   const [mapView, setMapView] = useState<"map" | "satellite">("map");
   const rootRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const syncFromStore = () => {
@@ -453,17 +457,13 @@ export default function PublicHomeClient({
     return () => ctx.revert();
   }, []);
 
-  const scrollToTariffs = () => {
-    setMobileMenuOpen(false);
-    const el = document.getElementById("tariffs");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
   return (
     <div
       ref={rootRef}
-      className="min-h-screen bg-warm-khadi-ivory text-roasted-tamarind flex flex-col"
+      className="site min-h-screen bg-warm-khadi-ivory text-roasted-tamarind flex flex-col"
     >
+      <CookieNotice />
+      <SkipLink />
       {/* Top Scroll Progress Hairline */}
       <div
         aria-hidden="true"
@@ -471,16 +471,21 @@ export default function PublicHomeClient({
       />
       {/* Header: transparent over hero, warm khadi ivory once scrolled past hero */}
       <header
+        onKeyDown={(e) => {
+          if (e.key !== "Escape" || !mobileMenuOpen) return;
+          setMobileMenuOpen(false);
+          menuButtonRef.current?.focus();
+        }}
         className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolledPastHero || mobileMenuOpen
           ? "bg-warm-khadi-ivory/95 backdrop-blur-md border-b border-roasted-tamarind/10 shadow-xs"
-          : "bg-transparent border-b border-transparent"
+          : "on-dark bg-transparent border-b border-transparent"
           }`}
       >
         <div className="h-16 max-w-6xl mx-auto px-4 sm:px-6 lg:px-12 flex items-center justify-between gap-2">
           <Link href="/" className="flex items-center gap-0">
             <img
               src="/saanj-agro-tourism-logo.webp"
-              alt="Saanj Agro Tourism Logo"
+              alt="Saanj Agro Tourism Resort home"
               width={512}
               height={512}
               decoding="async"
@@ -496,7 +501,8 @@ export default function PublicHomeClient({
 
           <div className="flex items-center gap-6">
             <nav
-              className={`hidden md:flex items-center gap-5 text-[13px] font-medium transition-colors duration-300 ${scrolledPastHero ? "text-earthy-teak" : "text-white/90"
+              aria-label="Main"
+              className={`hidden md:flex items-center gap-5 text-[0.8125rem] font-medium transition-colors duration-300 ${scrolledPastHero ? "text-earthy-teak" : "text-white"
                 }`}
             >
               <a
@@ -562,38 +568,35 @@ export default function PublicHomeClient({
             </nav>
 
             <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={scrollToTariffs}
-                className="hidden md:inline-flex px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.06em] bg-sunset-terracotta text-white rounded-lg hover:bg-primary transition-colors cursor-pointer"
+              <a
+                href="#tariffs"
+                className="hidden md:inline-flex px-4 py-2.5 text-[0.75rem] font-semibold uppercase tracking-[0.06em] bg-terracotta-ink text-white rounded-lg hover:bg-terracotta-deep transition-colors"
               >
                 View Tariffs
-              </button>
+              </a>
               <a
                 href={`https://wa.me/919022090230?text=${encodeURIComponent(
                   "Hi Saanj Agro Tourism! I'd like to book a stay / day picnic."
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Book Now on WhatsApp"
-                className="md:hidden inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-[#25D366] hover:bg-[#1EBE5B] active:scale-[0.98] text-white text-[12px] font-semibold tracking-tight whitespace-nowrap transition-all shrink-0"
+                className="md:hidden inline-flex items-center gap-1.5 h-11 px-3 rounded-lg bg-[#25D366] hover:bg-[#1EBE5B] active:scale-[0.98] text-roasted-tamarind text-[0.75rem] font-semibold tracking-tight whitespace-nowrap transition-all shrink-0"
               >
                 <WhatsAppBrandIcon size={16} />
-                <span>Book Now</span>
+                <span>Book Now<span className="sr-only"> on WhatsApp</span><NewTab /></span>
               </a>
               <button
+                ref={menuButtonRef}
                 type="button"
-                aria-label="Toggle navigation menu"
+                aria-label="Menu"
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className={`md:hidden w-9 h-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${scrolledPastHero || mobileMenuOpen
+                className={`md:hidden w-11 h-11 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${scrolledPastHero || mobileMenuOpen
                   ? "border-roasted-tamarind/15 text-roasted-tamarind hover:bg-sandstone-courtyard/60"
-                  : "border-white/30 text-white hover:bg-white/10"
+                  : "border-white/60 text-white hover:bg-white/10"
                   }`}
               >
-                <span className="material-symbols-outlined text-[20px]">
-                  {mobileMenuOpen ? "close" : "menu"}
-                </span>
+                <Icon name={mobileMenuOpen ? "close" : "menu"} className="text-[1.25rem]" />
               </button>
             </div>
           </div>
@@ -601,7 +604,10 @@ export default function PublicHomeClient({
 
         {/* Mobile Hamburger Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-warm-khadi-ivory border-t border-roasted-tamarind/10 px-6 py-4 flex flex-col gap-2 shadow-md">
+          <nav
+            aria-label="Main"
+            className="md:hidden bg-warm-khadi-ivory border-t border-roasted-tamarind/10 px-6 py-4 flex flex-col gap-2 shadow-md"
+          >
             {[
               ["#experiences", "Experiences", "explore"],
               ["#amenities", "Amenities", "eco"],
@@ -616,26 +622,24 @@ export default function PublicHomeClient({
                 key={href}
                 href={href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="py-2 text-[14px] font-medium text-roasted-tamarind border-b border-earthy-teak/10 flex items-center gap-2.5"
+                className="py-2.5 text-[0.875rem] font-medium text-roasted-tamarind border-b border-earthy-teak/10 flex items-center gap-2.5"
               >
-                <span className="material-symbols-outlined text-[18px] text-sunset-terracotta">
-                  {icon}
-                </span>
+                <Icon name={icon} className="text-[1.125rem] text-terracotta-ink" />
                 <span>{label}</span>
               </a>
             ))}
-            <button
-              type="button"
-              onClick={scrollToTariffs}
-              className="mt-2 w-full py-2.5 rounded-lg bg-sunset-terracotta text-white text-[13px] font-semibold uppercase tracking-[0.06em] cursor-pointer"
+            <a
+              href="#tariffs"
+              onClick={() => setMobileMenuOpen(false)}
+              className="mt-2 w-full py-3 rounded-lg bg-terracotta-ink text-white text-center text-[0.8125rem] font-semibold uppercase tracking-[0.06em]"
             >
               View Tariffs
-            </button>
-          </div>
+            </a>
+          </nav>
         )}
       </header>
 
-      <main className="w-full">
+      <main id="main" tabIndex={-1} className="w-full">
         {/* 1. Architectural Golden-Hour Hero */}
         <section
           ref={heroRef}
@@ -643,19 +647,21 @@ export default function PublicHomeClient({
         >
           <img
             src={heroImage}
-            alt="Saanj Agro Tourism Resort at Golden Hour"
+            alt={describePhoto(heroImage, "Saanj Agro Tourism Resort")}
             fetchPriority="high"
             decoding="sync"
             className="gsap-hero-bg absolute inset-0 w-full h-full object-cover object-[14%_75%] md:object-[center_75%]"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-starlit-banyan-night/70 via-starlit-banyan-night/15 via-35% to-transparent" />
+          {/* Darkens the photo behind the menu and the headline so both stay readable on any photo. */}
+          <div className="absolute inset-0 bg-gradient-to-t from-starlit-banyan-night/70 via-starlit-banyan-night/50 via-40% to-transparent to-75%" />
+          <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-starlit-banyan-night/50 to-transparent" />
 
-          <div className="relative z-10 w-full max-w-6xl mx-auto px-6 lg:px-12 pb-7 pt-24 md:pb-12 flex flex-col gap-4 md:gap-5">
+          <div className="on-dark relative z-10 w-full max-w-6xl mx-auto px-6 lg:px-12 pb-10 pt-24 md:pb-20 flex flex-col gap-4 md:gap-5">
             <div className="max-w-lg">
-              <p className="gsap-hero-item font-mono-label text-[11px] uppercase tracking-[0.16em] text-warm-khadi-ivory/80 mb-2">
+              <p className="gsap-hero-item font-mono-label text-[0.75rem] uppercase tracking-[0.16em] text-warm-khadi-ivory mb-2">
                 Nandgaon · Palghar
               </p>
-              <h1 className="hero-split-title font-editorial text-[32px] sm:text-[46px] lg:text-[56px] leading-[1.06] tracking-[-0.02em] text-warm-khadi-ivory font-normal">
+              <h1 className="hero-split-title font-editorial text-[2rem] sm:text-[2.875rem] lg:text-[3.5rem] leading-[1.06] tracking-[-0.02em] text-warm-khadi-ivory font-normal">
                 Coastal farmstead,
                 <br className="sm:hidden" /> quiet dusk.
               </h1>
@@ -663,16 +669,13 @@ export default function PublicHomeClient({
 
             {/* Single Primary Hero CTA */}
             <div className="gsap-hero-item flex items-center">
-              <button
-                type="button"
-                onClick={scrollToTariffs}
-                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-lg bg-warm-khadi-ivory text-roasted-tamarind text-[12px] font-semibold uppercase tracking-[0.08em] hover:bg-sandstone-courtyard transition-colors cursor-pointer shadow-sm"
+              <a
+                href="#tariffs"
+                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-lg bg-warm-khadi-ivory text-roasted-tamarind text-[0.75rem] font-semibold uppercase tracking-[0.08em] hover:bg-sandstone-courtyard transition-colors shadow-sm"
               >
                 <span>Book Your Stay</span>
-                <span className="material-symbols-outlined text-[17px]">
-                  arrow_forward
-                </span>
-              </button>
+                <Icon name="arrow_forward" className="text-[1.0625rem]" />
+              </a>
             </div>
           </div>
         </section>
@@ -687,11 +690,11 @@ export default function PublicHomeClient({
             <div className="story-stagger order-1 lg:col-span-6 lg:col-start-7">
               <div className="flex items-center gap-2 mb-2">
                 <SaanjWordMark className="w-12 h-6 bg-paddy-olive" />
-                <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-paddy-olive">
+                <p className="font-mono-label text-[0.75rem] uppercase tracking-[0.12em] text-paddy-olive">
                   · Palghar Agro Homestead
                 </p>
               </div>
-              <h2 className="font-editorial text-[32px] sm:text-[40px] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
+              <h2 className="font-editorial text-[2rem] sm:text-[2.5rem] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
                 An Unhurried Dusk in Palghar&apos;s Green Belt
               </h2>
             </div>
@@ -701,14 +704,14 @@ export default function PublicHomeClient({
               <div className="w-full aspect-[4/3] rounded-xl overflow-hidden border border-earthy-teak/15 bg-sandstone-courtyard">
                 <img
                   src={heroImage}
-                  alt="Saanj Agro Tourism Resort cottages and lawn at dusk"
+                  alt={describePhoto(heroImage, "Saanj Agro Tourism Resort")}
                   className="story-main-img w-full h-full object-cover"
                 />
               </div>
               <div className="story-inset-frame absolute bottom-0 right-0 w-36 h-36 sm:w-44 sm:h-44 rounded-xl overflow-hidden shadow-lg bg-warm-khadi-ivory p-1.5 border border-earthy-teak/15">
                 <img
                   src={chaiImage}
-                  alt="Saanj Agro Tourism Resort courtyard detail"
+                  alt={describePhoto(chaiImage, "The grounds at Saanj Agro Tourism Resort")}
                   decoding="sync"
                   className="w-full h-full object-cover rounded-lg"
                 />
@@ -717,7 +720,7 @@ export default function PublicHomeClient({
 
             {/* Narrative + Ledger (Third on mobile, bottom-right on desktop) */}
             <div className="story-stagger order-3 lg:col-span-6 lg:col-start-7 flex flex-col gap-6">
-              <p className="text-[16px] leading-[1.7] text-earthy-teak">
+              <p className="text-[1rem] leading-[1.7] text-earthy-teak">
                 Tucked away in a lush coconut valley among paddy fields, Saanj
                 is our family&apos;s quiet farmstead. Afternoons drift by in the
                 freshwater pool and evenings gather around crackling chulha
@@ -728,13 +731,8 @@ export default function PublicHomeClient({
               <div className="story-ledger grid grid-cols-3 border-y border-earthy-teak/15 divide-x divide-earthy-teak/15 py-4 sm:py-5">
                 <div className="px-2 sm:px-3 flex flex-col items-center justify-center text-center gap-1.5 min-w-0">
                   <div className="inline-flex items-center justify-center gap-1.5 text-earthy-teak">
-                    <span
-                      style={{ fontSize: 15, lineHeight: 1 }}
-                      className="material-symbols-outlined text-sunset-terracotta shrink-0"
-                    >
-                      history
-                    </span>
-                    <span className="font-mono-label text-[9.5px] sm:text-[10px] uppercase tracking-[0.06em] leading-none whitespace-nowrap">
+                    <Icon name="history" style={{ fontSize: 15, lineHeight: 1 }} className="text-terracotta-ink shrink-0" />
+                    <span className="font-mono-label text-[0.75rem] sm:text-[0.75rem] uppercase tracking-[0.06em] leading-none whitespace-nowrap">
                       Est. 2016
                     </span>
                   </div>
@@ -742,11 +740,11 @@ export default function PublicHomeClient({
                     <span
                       data-count-target="10"
                       data-count-suffix="+"
-                      className="font-editorial text-[22px] sm:text-[25px] leading-none text-roasted-tamarind tabular-nums"
+                      className="font-editorial text-[1.375rem] sm:text-[1.5625rem] leading-none text-roasted-tamarind tabular-nums"
                     >
                       10+
                     </span>
-                    <span className="text-[12px] sm:text-[13px] text-earthy-teak font-medium">
+                    <span className="text-[0.75rem] sm:text-[0.8125rem] text-earthy-teak font-medium">
                       Years
                     </span>
                   </div>
@@ -754,13 +752,8 @@ export default function PublicHomeClient({
 
                 <div className="px-2 sm:px-3 flex flex-col items-center justify-center text-center gap-1.5 min-w-0">
                   <div className="inline-flex items-center justify-center gap-1.5 text-earthy-teak">
-                    <span
-                      style={{ fontSize: 15, lineHeight: 1 }}
-                      className="material-symbols-outlined text-sunset-terracotta shrink-0"
-                    >
-                      groups
-                    </span>
-                    <span className="font-mono-label text-[9.5px] sm:text-[10px] uppercase tracking-[0.06em] leading-none whitespace-nowrap">
+                    <Icon name="groups" style={{ fontSize: 15, lineHeight: 1 }} className="text-terracotta-ink shrink-0" />
+                    <span className="font-mono-label text-[0.75rem] sm:text-[0.75rem] uppercase tracking-[0.06em] leading-none whitespace-nowrap">
                       Families<span className="hidden sm:inline"> Hosted</span>
                     </span>
                   </div>
@@ -769,11 +762,11 @@ export default function PublicHomeClient({
                       data-count-target="12000"
                       data-count-suffix="+"
                       data-count-comma="true"
-                      className="font-editorial text-[22px] sm:text-[25px] leading-none text-roasted-tamarind tabular-nums"
+                      className="font-editorial text-[1.375rem] sm:text-[1.5625rem] leading-none text-roasted-tamarind tabular-nums"
                     >
                       12,000+
                     </span>
-                    <span className="hidden sm:inline text-[13px] text-earthy-teak font-medium">
+                    <span className="hidden sm:inline text-[0.8125rem] text-earthy-teak font-medium">
                       Guests
                     </span>
                   </div>
@@ -781,13 +774,8 @@ export default function PublicHomeClient({
 
                 <div className="px-2 sm:px-3 flex flex-col items-center justify-center text-center gap-1.5 min-w-0">
                   <div className="inline-flex items-center justify-center gap-1.5 text-earthy-teak">
-                    <span
-                      style={{ fontSize: 15, lineHeight: 1 }}
-                      className="material-symbols-outlined text-sunset-terracotta shrink-0"
-                    >
-                      beach_access
-                    </span>
-                    <span className="font-mono-label text-[9.5px] sm:text-[10px] uppercase tracking-[0.06em] leading-none whitespace-nowrap">
+                    <Icon name="beach_access" style={{ fontSize: 15, lineHeight: 1 }} className="text-terracotta-ink shrink-0" />
+                    <span className="font-mono-label text-[0.75rem] sm:text-[0.75rem] uppercase tracking-[0.06em] leading-none whitespace-nowrap">
                       Nandgaon<span className="hidden sm:inline"> Beach</span>
                     </span>
                   </div>
@@ -795,11 +783,11 @@ export default function PublicHomeClient({
                     <span
                       data-count-target="2"
                       data-count-suffix=" min"
-                      className="font-editorial text-[22px] sm:text-[25px] leading-none text-roasted-tamarind tabular-nums"
+                      className="font-editorial text-[1.375rem] sm:text-[1.5625rem] leading-none text-roasted-tamarind tabular-nums"
                     >
                       2 min
                     </span>
-                    <span className="text-[12px] sm:text-[13px] text-earthy-teak font-medium">
+                    <span className="text-[0.75rem] sm:text-[0.8125rem] text-earthy-teak font-medium">
                       Walk
                     </span>
                   </div>
@@ -818,14 +806,14 @@ export default function PublicHomeClient({
         >
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-sunset-terracotta mb-2">
+              <p className="font-mono-label text-[0.75rem] uppercase tracking-[0.12em] text-terracotta-ink mb-2">
                 Life at the Farm
               </p>
-              <h2 className="exp-split-heading font-editorial text-[32px] sm:text-[40px] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
+              <h2 className="exp-split-heading font-editorial text-[2rem] sm:text-[2.5rem] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
                 Curated Rural Experiences
               </h2>
             </div>
-            <p className="text-[14px] text-earthy-teak max-w-sm">
+            <p className="text-[0.875rem] text-earthy-teak max-w-sm">
               Open lawns, fresh well-fed pool water, wood-fired meals, and
               starlit evenings.
             </p>
@@ -838,18 +826,18 @@ export default function PublicHomeClient({
               <div className="w-full h-64 sm:h-72 overflow-hidden">
                 <img
                   src={poolImage}
-                  alt="Pool, Rain Dance and Open Lawns"
+                  alt={describePhoto(poolImage, "Pool and lawns at Saanj")}
                   className="gsap-exp-img w-full h-full object-cover scale-110 group-hover:scale-[1.13] transition-transform duration-500"
                 />
               </div>
               <div className="p-6 flex flex-col gap-2">
-                <span className="font-mono-label text-[10px] uppercase tracking-wider text-paddy-olive">
+                <span className="font-mono-label text-[0.75rem] uppercase tracking-wider text-paddy-olive">
                   Fresh Pool · Music Rain Dance
                 </span>
-                <h3 className="font-editorial text-[26px] font-normal text-roasted-tamarind">
+                <h3 className="font-editorial text-[1.625rem] font-normal text-roasted-tamarind">
                   Pool, Rain Dance &amp; Open Lawns
                 </h3>
-                <p className="text-[14px] text-earthy-teak">
+                <p className="text-[0.875rem] text-earthy-teak">
                   Splash under open skies or unwind poolside surrounded by
                   swaying coconut palms.
                 </p>
@@ -861,18 +849,18 @@ export default function PublicHomeClient({
               <div className="w-full h-64 sm:h-72 overflow-hidden">
                 <img
                   src={cottageImage}
-                  alt="Rustic AC Cottages and Family Rooms"
+                  alt={describePhoto(cottageImage, "A guest room at Saanj")}
                   className="gsap-exp-img w-full h-full object-cover scale-110 group-hover:scale-[1.13] transition-transform duration-500"
                 />
               </div>
               <div className="p-6 flex flex-col gap-2">
-                <span className="font-mono-label text-[10px] uppercase tracking-wider text-paddy-olive">
+                <span className="font-mono-label text-[0.75rem] uppercase tracking-wider text-paddy-olive">
                   AC Rooms
                 </span>
-                <h3 className="font-editorial text-[26px] font-normal text-roasted-tamarind">
+                <h3 className="font-editorial text-[1.625rem] font-normal text-roasted-tamarind">
                   Rustic Cottages &amp; Rooms
                 </h3>
-                <p className="text-[14px] text-earthy-teak">
+                <p className="text-[0.875rem] text-earthy-teak">
                   Terracotta-roofed rooms with crisp linen and garden views.
                 </p>
               </div>
@@ -883,18 +871,18 @@ export default function PublicHomeClient({
               <div className="w-full h-64 sm:h-72 overflow-hidden">
                 <img
                   src={chulhaImage}
-                  alt="Chulha and Farm-to-Table Kitchen"
+                  alt={describePhoto(chulhaImage, "Food being cooked at Saanj")}
                   className="gsap-exp-img w-full h-full object-cover scale-110 group-hover:scale-[1.13] transition-transform duration-500"
                 />
               </div>
               <div className="p-6 flex flex-col gap-2">
-                <span className="font-mono-label text-[10px] uppercase tracking-wider text-paddy-olive">
+                <span className="font-mono-label text-[0.75rem] uppercase tracking-wider text-paddy-olive">
                   Hot Jowar Bhakri · Veg &amp; Non-Veg
                 </span>
-                <h3 className="font-editorial text-[26px] font-normal text-roasted-tamarind">
+                <h3 className="font-editorial text-[1.625rem] font-normal text-roasted-tamarind">
                   Chulha &amp; Farm Kitchen
                 </h3>
-                <p className="text-[14px] text-earthy-teak">
+                <p className="text-[0.875rem] text-earthy-teak">
                   Slow-cooked Maharashtrian thalis and home-grown vegetables.
                 </p>
               </div>
@@ -905,18 +893,18 @@ export default function PublicHomeClient({
               <div className="w-full h-64 sm:h-72 overflow-hidden">
                 <img
                   src={bonfireImage}
-                  alt="Twilight Bonfire and Starlit Walks"
+                  alt={describePhoto(bonfireImage, "An evening at Saanj")}
                   className="gsap-exp-img w-full h-full object-cover scale-110 group-hover:scale-[1.13] transition-transform duration-500"
                 />
               </div>
               <div className="p-6 flex flex-col gap-2">
-                <span className="font-mono-label text-[10px] uppercase tracking-wider text-paddy-olive">
+                <span className="font-mono-label text-[0.75rem] uppercase tracking-wider text-paddy-olive">
                   Evening Bonfire · Orchard Trails
                 </span>
-                <h3 className="font-editorial text-[26px] font-normal text-roasted-tamarind">
+                <h3 className="font-editorial text-[1.625rem] font-normal text-roasted-tamarind">
                   Twilight Bonfire &amp; Starlit Walks
                 </h3>
-                <p className="text-[14px] text-earthy-teak">
+                <p className="text-[0.875rem] text-earthy-teak">
                   Warm string lanterns, acoustic evenings around the fire, and
                   quiet orchard trails.
                 </p>
@@ -965,16 +953,14 @@ export default function PublicHomeClient({
           <div className="location-card bg-sandstone-courtyard/80 border border-earthy-teak/15 rounded-2xl p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-x-10 lg:gap-y-6 items-center">
             {/* Heading & Intro (1st on mobile, top-left on desktop) */}
             <div className="location-left order-1 lg:col-span-5 lg:col-start-1 lg:row-start-1 flex flex-col gap-3">
-              <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-paddy-olive flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[15px]">
-                  location_on
-                </span>
+              <p className="font-mono-label text-[0.75rem] uppercase tracking-[0.12em] text-paddy-olive flex items-center gap-1.5">
+                <Icon name="location_on" className="text-[0.9375rem]" />
                 <span>Getting Here</span>
               </p>
-              <h2 className="font-editorial text-[30px] sm:text-[38px] leading-[1.12] text-roasted-tamarind font-normal">
+              <h2 className="font-editorial text-[1.875rem] sm:text-[2.375rem] leading-[1.12] text-roasted-tamarind font-normal">
                 Palghar&apos;s Quiet Green Belt
               </h2>
-              <p className="text-[14.5px] sm:text-[15px] leading-relaxed text-earthy-teak">
+              <p className="text-[0.9063rem] sm:text-[0.9375rem] leading-relaxed text-earthy-teak">
                 An easy, scenic 2-hour drive from Mumbai along NH-48, or a
                 12-minute cab from Palghar Railway Station.
               </p>
@@ -983,14 +969,15 @@ export default function PublicHomeClient({
             {/* Interactive Map Stage (2nd on mobile right under heading, spans right column on desktop) */}
             <div className="location-right order-2 lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono-label text-[10.5px] uppercase tracking-wider text-earthy-teak truncate">
+                <span className="font-mono-label text-[0.75rem] uppercase tracking-wider text-earthy-teak truncate">
                   Nandgaon · Palghar
                 </span>
-                <div className="inline-flex rounded-lg border border-earthy-teak/20 bg-white p-0.5 shrink-0">
+                <div role="group" aria-label="Map style" className="inline-flex rounded-lg border border-earthy-teak/20 bg-white p-0.5 shrink-0">
                   <button
                     type="button"
+                    aria-pressed={mapView === "map"}
                     onClick={() => setMapView("map")}
-                    className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                    className={`px-3 py-2 rounded-md text-[0.75rem] font-semibold transition-colors cursor-pointer ${
                       mapView === "map"
                         ? "bg-starlit-banyan-night text-warm-khadi-ivory"
                         : "text-earthy-teak hover:text-roasted-tamarind"
@@ -1000,8 +987,9 @@ export default function PublicHomeClient({
                   </button>
                   <button
                     type="button"
+                    aria-pressed={mapView === "satellite"}
                     onClick={() => setMapView("satellite")}
-                    className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                    className={`px-3 py-2 rounded-md text-[0.75rem] font-semibold transition-colors cursor-pointer ${
                       mapView === "satellite"
                         ? "bg-starlit-banyan-night text-warm-khadi-ivory"
                         : "text-earthy-teak hover:text-roasted-tamarind"
@@ -1030,13 +1018,11 @@ export default function PublicHomeClient({
 
             {/* Distance Ledger & Directions CTA (3rd at bottom on mobile, bottom-left on desktop) */}
             <div className="location-left order-3 lg:col-span-5 lg:col-start-1 lg:row-start-2 lg:self-start flex flex-col gap-5">
-              <div className="grid grid-cols-3 border-t border-earthy-teak/15 pt-4 gap-3 text-[12px]">
+              <div className="grid grid-cols-3 border-t border-earthy-teak/15 pt-4 gap-3 text-[0.75rem]">
                 <div className="flex items-start gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-sunset-terracotta mt-0.5 shrink-0">
-                    train
-                  </span>
+                  <Icon name="train" className="text-[1rem] text-terracotta-ink mt-0.5 shrink-0" />
                   <div>
-                    <span className="font-mono-label text-[10px] text-earthy-teak block uppercase">
+                    <span className="font-mono-label text-[0.75rem] text-earthy-teak block uppercase">
                       Station
                     </span>
                     <span className="font-semibold text-roasted-tamarind">
@@ -1045,11 +1031,9 @@ export default function PublicHomeClient({
                   </div>
                 </div>
                 <div className="flex items-start gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-sunset-terracotta mt-0.5 shrink-0">
-                    beach_access
-                  </span>
+                  <Icon name="beach_access" className="text-[1rem] text-terracotta-ink mt-0.5 shrink-0" />
                   <div>
-                    <span className="font-mono-label text-[10px] text-earthy-teak block uppercase">
+                    <span className="font-mono-label text-[0.75rem] text-earthy-teak block uppercase">
                       Nandgaon
                     </span>
                     <span className="font-semibold text-roasted-tamarind">
@@ -1058,11 +1042,9 @@ export default function PublicHomeClient({
                   </div>
                 </div>
                 <div className="flex items-start gap-1.5">
-                  <span className="material-symbols-outlined text-[16px] text-sunset-terracotta mt-0.5 shrink-0">
-                    directions_car
-                  </span>
+                  <Icon name="directions_car" className="text-[1rem] text-terracotta-ink mt-0.5 shrink-0" />
                   <div>
-                    <span className="font-mono-label text-[10px] text-earthy-teak block uppercase">
+                    <span className="font-mono-label text-[0.75rem] text-earthy-teak block uppercase">
                       Mumbai
                     </span>
                     <span className="font-semibold text-roasted-tamarind">
@@ -1077,12 +1059,10 @@ export default function PublicHomeClient({
                   href={SAANJ_DIRECTIONS_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-starlit-banyan-night text-warm-khadi-ivory hover:bg-roasted-tamarind text-[12px] font-semibold uppercase tracking-[0.06em] transition-colors shadow-xs"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-starlit-banyan-night text-warm-khadi-ivory hover:bg-roasted-tamarind text-[0.75rem] font-semibold uppercase tracking-[0.06em] transition-colors shadow-xs"
                 >
-                  <span className="material-symbols-outlined text-[17px] text-marigold-dusk">
-                    directions
-                  </span>
-                  <span>Get Directions</span>
+                  <Icon name="directions" className="text-[1.0625rem] text-marigold-dusk" />
+                  <span>Get Directions<NewTab /></span>
                 </a>
               </div>
             </div>
@@ -1091,7 +1071,7 @@ export default function PublicHomeClient({
       </main>
 
       {/* Architectural Hospitality Footer */}
-      <footer className="w-full bg-starlit-banyan-night text-warm-khadi-ivory pt-14 pb-8 border-t border-warm-khadi-ivory/10">
+      <footer className="on-dark w-full bg-starlit-banyan-night text-warm-khadi-ivory pt-14 pb-8 border-t border-warm-khadi-ivory/10">
         <div className="max-w-6xl mx-auto px-6 lg:px-10">
           <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1.45fr_1.15fr_0.85fr_1.1fr] gap-y-10 gap-x-6 xl:gap-x-8 pb-12 border-b border-warm-khadi-ivory/12">
             {/* 1. Brand Logo & Tagline */}
@@ -1099,7 +1079,7 @@ export default function PublicHomeClient({
               <Link href="/" className="inline-flex items-center gap-1">
                 <img
                   src="/saanj-agro-tourism-logo.webp"
-                  alt="Saanj Agro Tourism Logo"
+                  alt="Saanj Agro Tourism Resort home"
                   width={512}
                   height={512}
                   decoding="async"
@@ -1107,7 +1087,7 @@ export default function PublicHomeClient({
                 />
                 <SaanjWordMark className="w-16 h-8 bg-warm-khadi-ivory" />
               </Link>
-              <p className="text-[14px] text-warm-khadi-ivory/65 leading-relaxed max-w-[230px]">
+              <p className="text-[0.875rem] text-warm-khadi-ivory/65 leading-relaxed max-w-[230px]">
                 Quiet coconut groves, wood-stove meals, and coastal dusk.
               </p>
             </div>
@@ -1115,7 +1095,7 @@ export default function PublicHomeClient({
             {/* 2. Contact */}
             <div className="footer-stagger space-y-4">
               <div className="text-center lg:text-left">
-                <h3 className="font-editorial text-[20px] leading-tight font-normal tracking-[-0.015em] text-warm-khadi-ivory">
+                <h3 className="font-editorial text-[1.25rem] leading-tight font-normal tracking-[-0.015em] text-warm-khadi-ivory">
                   Contact
                 </h3>
                 <span
@@ -1124,7 +1104,7 @@ export default function PublicHomeClient({
                 />
               </div>
 
-              <div className="w-fit max-w-xs mx-auto lg:mx-0 space-y-3.5 text-[14px] text-warm-khadi-ivory/85">
+              <div className="w-fit max-w-xs mx-auto lg:mx-0 space-y-3.5 text-[0.875rem] text-warm-khadi-ivory/85">
                 <a
                   href="tel:+919022090230"
                   className="flex items-center gap-3.5 hover:text-white transition-colors group"
@@ -1171,7 +1151,8 @@ export default function PublicHomeClient({
                   </span>
                   <span className="leading-snug text-warm-khadi-ivory/75 group-hover:text-warm-khadi-ivory transition-colors">
                     Saanj Agro Tourism Resort, Nandgaon–Tarapur Rd, Palghar,
-                    Maharashtra 401501
+                    Maharashtra 401501<span className="sr-only">, get directions</span>
+                    <NewTab />
                   </span>
                 </a>
               </div>
@@ -1182,7 +1163,7 @@ export default function PublicHomeClient({
               {/* Quick Links */}
               <div className="footer-stagger space-y-4">
                 <div>
-                  <h3 className="font-editorial text-[20px] leading-tight font-normal tracking-[-0.015em] text-warm-khadi-ivory">
+                  <h3 className="font-editorial text-[1.25rem] leading-tight font-normal tracking-[-0.015em] text-warm-khadi-ivory">
                     Quick Links
                   </h3>
                   <span
@@ -1191,7 +1172,7 @@ export default function PublicHomeClient({
                   />
                 </div>
 
-                <ul className="grid grid-cols-1 min-[360px]:grid-cols-[auto_auto] justify-start gap-x-4 gap-y-2.5 text-[14px] text-warm-khadi-ivory/78">
+                <ul className="grid grid-cols-1 min-[360px]:grid-cols-[auto_auto] justify-start gap-x-4 gap-y-2.5 text-[0.875rem] text-warm-khadi-ivory/78">
                   <li>
                     <a href="#tariffs" className="hover:text-white transition-colors">
                       Tariffs
@@ -1244,7 +1225,7 @@ export default function PublicHomeClient({
               {/* Policies */}
               <div className="footer-stagger space-y-4 border-l border-warm-khadi-ivory/10 pl-5 sm:pl-8 lg:border-l-0 lg:pl-0">
                 <div>
-                  <h3 className="font-editorial text-[20px] leading-tight font-normal tracking-[-0.015em] text-warm-khadi-ivory">
+                  <h3 className="font-editorial text-[1.25rem] leading-tight font-normal tracking-[-0.015em] text-warm-khadi-ivory">
                     Policies
                   </h3>
                   <span
@@ -1253,7 +1234,7 @@ export default function PublicHomeClient({
                   />
                 </div>
 
-                <ul className="space-y-2.5 text-[14px] text-warm-khadi-ivory/78">
+                <ul className="space-y-2.5 text-[0.875rem] text-warm-khadi-ivory/78">
                   <li>
                     <button
                       type="button"
@@ -1283,7 +1264,7 @@ export default function PublicHomeClient({
             {/* 5. Connect With Us */}
             <div className="footer-stagger space-y-4">
               <div className="text-center lg:text-left">
-                <h3 className="font-editorial text-[20px] leading-tight font-normal tracking-[-0.015em] text-warm-khadi-ivory">
+                <h3 className="font-editorial text-[1.25rem] leading-tight font-normal tracking-[-0.015em] text-warm-khadi-ivory">
                   Connect With Us
                 </h3>
                 <span
@@ -1297,8 +1278,7 @@ export default function PublicHomeClient({
                   href="https://www.instagram.com/saanj_resort?igsh=MWN4Mm82bnYwajB4cw=="
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Saanj Resort on Instagram"
-                  title="Instagram"
+                  aria-label="Saanj Resort on Instagram (opens in a new tab)"
                   className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] text-white flex items-center justify-center hover:scale-105 transition-transform shadow-xs"
                 >
                   <svg
@@ -1324,9 +1304,8 @@ export default function PublicHomeClient({
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Chat on WhatsApp"
-                  title="WhatsApp"
-                  className="w-10 h-10 rounded-full bg-[#25D366] text-white flex items-center justify-center hover:scale-105 transition-transform shadow-xs"
+                  aria-label="Chat on WhatsApp (opens in a new tab)"
+                  className="w-10 h-10 rounded-full bg-[#25D366] text-roasted-tamarind flex items-center justify-center hover:scale-105 transition-transform shadow-xs"
                 >
                   <WhatsAppBrandIcon size={20} />
                 </a>
@@ -1335,8 +1314,7 @@ export default function PublicHomeClient({
                   href="https://youtube.com/@saanjresort?feature=shared"
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Saanj Resort on YouTube"
-                  title="YouTube"
+                  aria-label="Saanj Resort on YouTube (opens in a new tab)"
                   className="w-10 h-10 rounded-full bg-[#FF0000] text-white flex items-center justify-center hover:scale-105 transition-transform shadow-xs"
                 >
                   <svg
@@ -1353,7 +1331,6 @@ export default function PublicHomeClient({
                 <a
                   href="tel:+919022090230"
                   aria-label="Call +91 90220 90230"
-                  title="Call Host Desk"
                   className="w-10 h-10 rounded-full border border-sunset-terracotta/40 bg-sunset-terracotta/12 text-sunset-terracotta flex items-center justify-center hover:bg-sunset-terracotta hover:text-white hover:scale-105 transition-all"
                 >
                   <svg
@@ -1375,7 +1352,7 @@ export default function PublicHomeClient({
           </div>
 
           {/* Bottom Legal Strip */}
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-[12px] text-warm-khadi-ivory/55 text-center sm:text-left">
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-[0.75rem] text-warm-khadi-ivory/55 text-center sm:text-left">
             <span>
               © 2026 Saanj Agro Tourism Resort. All rights reserved.
             </span>
@@ -1388,6 +1365,7 @@ export default function PublicHomeClient({
                 className="text-marigold-dusk hover:text-warm-khadi-ivory underline decoration-marigold-dusk/35 underline-offset-4 transition-colors font-medium"
               >
                 Gitesh
+                <NewTab />
               </a>{" "}
               <span aria-hidden="true">👨‍💻</span>
             </span>
@@ -1395,7 +1373,6 @@ export default function PublicHomeClient({
         </div>
       </footer>
 
-      <CookieNotice />
     </div>
   );
 }

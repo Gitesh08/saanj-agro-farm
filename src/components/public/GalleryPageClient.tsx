@@ -9,6 +9,10 @@ import type { GalleryCategory, GallerySlot } from "@/lib/types";
 import SaanjWordMark from "./SaanjWordMark";
 import SmartImage from "@/components/media/SmartImage";
 import CookieNotice from "./CookieNotice";
+import { photoAlt } from "@/lib/photoAlt";
+import Icon from "./Icon";
+import MediaDialog from "./MediaDialog";
+import { Announce, SkipLink } from "./A11y";
 
 interface GalleryPageClientProps {
   initialSlots: GallerySlot[];
@@ -81,7 +85,6 @@ export default function GalleryPageClient({
   useEffect(() => {
     if (lightboxIdx === null) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightboxIdx(null);
       if (e.key === "ArrowRight")
         setLightboxIdx((i) => (i === null ? null : (i + 1) % visible.length));
       if (e.key === "ArrowLeft")
@@ -96,14 +99,16 @@ export default function GalleryPageClient({
   const activePhoto = lightboxIdx !== null ? visible[lightboxIdx] : null;
 
   return (
-    <div className="min-h-screen bg-warm-khadi-ivory text-roasted-tamarind font-jakarta">
+    <div className="site min-h-screen bg-warm-khadi-ivory text-roasted-tamarind font-jakarta">
+      <CookieNotice />
+      <SkipLink />
       {/* Top Bar */}
       <header className="sticky top-0 z-30 bg-warm-khadi-ivory/95 backdrop-blur-md border-b border-roasted-tamarind/10">
         <div className="h-16 max-w-6xl mx-auto px-5 sm:px-6 lg:px-12 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-1">
             <img
               src="/saanj-agro-tourism-logo.webp"
-              alt="Saanj Agro Tourism Logo"
+              alt="Saanj Agro Tourism Resort home"
               width={512}
               height={512}
               decoding="async"
@@ -115,16 +120,14 @@ export default function GalleryPageClient({
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-earthy-teak/25 text-[12px] font-semibold text-roasted-tamarind hover:bg-sandstone-courtyard transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-earthy-teak/25 text-[0.75rem] font-semibold text-roasted-tamarind hover:bg-sandstone-courtyard transition-colors"
             >
-              <span className="material-symbols-outlined text-[16px]">
-                arrow_back
-              </span>
+              <Icon name="arrow_back" className="text-[1rem]" />
               <span>Back to Home</span>
             </Link>
             <Link
               href="/#tariffs"
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sunset-terracotta text-white text-[12px] font-semibold uppercase tracking-[0.06em] hover:bg-primary transition-colors"
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-terracotta-ink text-white text-[0.75rem] font-semibold uppercase tracking-[0.06em] hover:bg-terracotta-deep transition-colors"
             >
               <span>View Tariffs</span>
             </Link>
@@ -132,20 +135,18 @@ export default function GalleryPageClient({
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-12 py-10 lg:py-14">
+      <main id="main" tabIndex={-1} className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-12 py-10 lg:py-14">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-6 border-b border-earthy-teak/15 mb-7 sm:mb-9">
           <div>
-            <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-sunset-terracotta mb-1.5 flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[15px]">
-                photo_library
-              </span>
+            <p className="font-mono-label text-[0.75rem] uppercase tracking-[0.12em] text-terracotta-ink mb-1.5 flex items-center gap-1.5">
+              <Icon name="photo_library" className="text-[0.9375rem]" />
               <span>Photo Gallery</span>
             </p>
-            <h1 className="font-editorial text-[32px] sm:text-[42px] leading-[1.1] tracking-[-0.015em] text-roasted-tamarind font-normal">
+            <h1 className="font-editorial text-[2rem] sm:text-[2.625rem] leading-[1.1] tracking-[-0.015em] text-roasted-tamarind font-normal">
               Life at Saanj Agro Resort
             </h1>
           </div>
-          <span className="font-mono-label text-[11px] uppercase tracking-wider text-earthy-teak">
+          <span className="font-mono-label text-[0.75rem] uppercase tracking-wider text-earthy-teak">
             {visible.length}{" "}
             {visible.some((s) => kindOf(s) === "video") ? "Photos & Videos" : "Photos"}
           </span>
@@ -168,7 +169,7 @@ export default function GalleryPageClient({
                     setFilter(c);
                     setLightboxIdx(null);
                   }}
-                  className={`shrink-0 px-4 py-2 rounded-full border text-[12px] font-semibold transition-colors cursor-pointer ${
+                  className={`shrink-0 px-4 py-2 rounded-full border text-[0.75rem] font-semibold transition-colors cursor-pointer ${
                     active
                       ? "bg-roasted-tamarind border-roasted-tamarind text-warm-khadi-ivory"
                       : "border-earthy-teak/25 text-roasted-tamarind hover:bg-sandstone-courtyard"
@@ -191,7 +192,7 @@ export default function GalleryPageClient({
               key={slot.id}
               type="button"
               onClick={() => setLightboxIdx(idx)}
-              aria-label={`Open ${kindOf(slot) === "video" ? "video" : "photo"} ${idx + 1}`}
+              aria-label={`Open ${kindOf(slot) === "video" ? "video" : "photo"} ${idx + 1}: ${photoAlt(slot)}`}
               className={`gallery-pin group block w-full break-inside-avoid rounded-2xl overflow-hidden bg-sandstone-courtyard border border-earthy-teak/12 shadow-2xs hover:shadow-md transition-shadow cursor-pointer ${
                 PIN_ASPECTS[idx % PIN_ASPECTS.length]
               }`}
@@ -216,7 +217,7 @@ export default function GalleryPageClient({
                   )}
                   <span className="absolute inset-0 flex items-center justify-center">
                     <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-starlit-banyan-night/70 text-white">
-                      <span className="material-symbols-outlined text-[28px] leading-none">play_arrow</span>
+                      <Icon name="play_arrow" className="text-[1.75rem] leading-none" />
                     </span>
                   </span>
                 </span>
@@ -228,7 +229,7 @@ export default function GalleryPageClient({
                   height={slot.height}
                   // Two columns up to the 5xl container (~1024 px wide).
                   sizes="(min-width: 1024px) 480px, 50vw"
-                  alt={slot.label ?? `${getSlotCategory(slot)} at Saanj`}
+                  alt=""
                   priority={idx < 4}
                   className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                 />
@@ -240,27 +241,26 @@ export default function GalleryPageClient({
 
       {/* Clean Photo Lightbox */}
       {activePhoto && lightboxIdx !== null && (
-        <div
-          className="fixed inset-0 z-50 bg-starlit-banyan-night/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
-          onClick={() => setLightboxIdx(null)}
+        <MediaDialog
+          label="Photo viewer"
+          onClose={() => setLightboxIdx(null)}
+          className="bg-starlit-banyan-night/90 p-4 sm:p-8"
         >
-          <div
-            className="relative max-w-5xl w-full flex flex-col gap-3"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="relative max-w-5xl w-full flex flex-col gap-3">
+            <Announce>
+              {kindOf(activePhoto) === "video" ? "Video" : "Photo"} {lightboxIdx + 1} of {visible.length}: {photoAlt(activePhoto)}
+            </Announce>
             <div className="flex items-center justify-between text-warm-khadi-ivory">
-              <span className="font-mono-label text-[11px] uppercase tracking-wider text-marigold-dusk tabular-nums">
+              <span aria-hidden="true" className="font-mono-label text-[0.75rem] uppercase tracking-wider text-marigold-dusk tabular-nums">
                 {String(lightboxIdx + 1).padStart(2, "0")} / {String(visible.length).padStart(2, "0")}
               </span>
               <button
                 type="button"
                 aria-label="Close photo"
                 onClick={() => setLightboxIdx(null)}
-                className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
+                className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[22px]">
-                  close
-                </span>
+                <Icon name="close" className="text-[1.375rem]" />
               </button>
             </div>
 
@@ -283,7 +283,7 @@ export default function GalleryPageClient({
                   width={activePhoto.width}
                   height={activePhoto.height}
                   sizes="(min-width: 1024px) 1024px, 100vw"
-                  alt={activePhoto.label ?? `${getSlotCategory(activePhoto)} at Saanj`}
+                  alt={photoAlt(activePhoto)}
                   priority
                   className="max-h-[78vh] w-auto max-w-full object-contain"
                 />
@@ -294,27 +294,22 @@ export default function GalleryPageClient({
                 onClick={() =>
                   setLightboxIdx((lightboxIdx - 1 + visible.length) % visible.length)
                 }
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-starlit-banyan-night/80 text-warm-khadi-ivory hover:bg-starlit-banyan-night flex items-center justify-center cursor-pointer"
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-starlit-banyan-night/80 text-warm-khadi-ivory hover:bg-starlit-banyan-night flex items-center justify-center cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[20px]">
-                  arrow_back
-                </span>
+                <Icon name="arrow_back" className="text-[1.25rem]" />
               </button>
               <button
                 type="button"
                 aria-label="Next photo"
                 onClick={() => setLightboxIdx((lightboxIdx + 1) % visible.length)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-starlit-banyan-night/80 text-warm-khadi-ivory hover:bg-starlit-banyan-night flex items-center justify-center cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-starlit-banyan-night/80 text-warm-khadi-ivory hover:bg-starlit-banyan-night flex items-center justify-center cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[20px]">
-                  arrow_forward
-                </span>
+                <Icon name="arrow_forward" className="text-[1.25rem]" />
               </button>
             </div>
           </div>
-        </div>
+        </MediaDialog>
       )}
-      <CookieNotice />
     </div>
   );
 }

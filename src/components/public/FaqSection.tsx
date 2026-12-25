@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Icon from "./Icon";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -69,16 +70,14 @@ export default function FaqSection() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         {/* Left Header */}
         <div className="lg:col-span-4 flex flex-col gap-3">
-          <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-sunset-terracotta flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-[15px]">
-              help_outline
-            </span>
+          <p className="font-mono-label text-[0.75rem] uppercase tracking-[0.12em] text-terracotta-ink flex items-center gap-1.5">
+            <Icon name="help_outline" className="text-[0.9375rem]" />
             <span>Before You Travel</span>
           </p>
-          <h2 className="font-editorial text-[32px] sm:text-[40px] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
+          <h2 className="font-editorial text-[2rem] sm:text-[2.5rem] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
             Frequently Asked Questions
           </h2>
-          <p className="text-[14px] text-earthy-teak leading-relaxed">
+          <p className="text-[0.875rem] text-earthy-teak leading-relaxed">
             Honest answers about our rustic agro-tourism stay, chulha kitchen,
             and getting to Palghar.
           </p>
@@ -90,25 +89,21 @@ export default function FaqSection() {
             const isOpen = openIndex === idx;
             return (
               <div key={item.q} className="faq-row py-4">
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  onClick={() => setOpenIndex(isOpen ? null : idx)}
-                  className="w-full flex items-center justify-between gap-4 text-left cursor-pointer py-1"
-                >
-                  <span className="font-editorial text-[21px] sm:text-[23px] text-roasted-tamarind leading-snug">
-                    {item.q}
-                  </span>
-                  <span
-                    className={`material-symbols-outlined text-[20px] text-sunset-terracotta shrink-0 transition-transform duration-200 ${
-                      isOpen ? "rotate-180" : ""
-                    }`}
+                <h3>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenIndex(isOpen ? null : idx)}
+                    className="w-full flex items-center justify-between gap-4 text-left cursor-pointer py-1"
                   >
-                    expand_more
-                  </span>
-                </button>
+                    <span className="font-editorial text-[1.3125rem] sm:text-[1.4375rem] text-roasted-tamarind leading-snug">
+                      {item.q}
+                    </span>
+                    <Icon name="expand_more" className={`text-[1.25rem] text-terracotta-ink shrink-0 transition-transform duration-200 ${ isOpen ? "rotate-180" : "" }`} />
+                  </button>
+                </h3>
                 {isOpen && (
-                  <p className="mt-2.5 pr-8 text-[14px] leading-[1.7] text-earthy-teak">
+                  <p className="mt-2.5 pr-8 text-[0.875rem] leading-[1.7] text-earthy-teak">
                     {item.a}
                   </p>
                 )}

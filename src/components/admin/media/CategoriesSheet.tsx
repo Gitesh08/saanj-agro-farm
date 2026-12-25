@@ -119,7 +119,7 @@ export default function CategoriesSheet({ categories, items, onClose, onSave }: 
             type="button"
             onClick={save}
             disabled={!changed}
-            className="inline-flex items-center justify-center gap-1.5 px-5 py-3 sm:py-2.5 rounded-lg bg-sunset-terracotta text-white text-[13px] font-semibold hover:bg-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center gap-1.5 px-5 py-3 sm:py-2.5 rounded-lg bg-terracotta-ink text-white text-[13px] font-semibold hover:bg-terracotta-deep transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <span className="material-symbols-outlined text-[18px] leading-none">check</span>
             Save categories

@@ -31,7 +31,7 @@ export function AdminAuthSplash({
             <button
               type="button"
               onClick={onRetry}
-              className="inline-flex items-center justify-center gap-1.5 w-full h-10 px-4 rounded-xl bg-sunset-terracotta text-white text-[13px] font-semibold hover:bg-primary transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 w-full h-10 px-4 rounded-xl bg-terracotta-ink text-white text-[13px] font-semibold hover:bg-terracotta-deep transition-colors cursor-pointer"
             >
               <span className="material-symbols-outlined text-[17px] leading-none">
                 refresh
@@ -50,7 +50,7 @@ export function AdminAuthSplash({
               </p>
             </div>
             <div className="w-full h-1.5 rounded-full bg-sandstone-courtyard overflow-hidden">
-              <div className="h-full w-1/2 rounded-full bg-sunset-terracotta animate-pulse" />
+              <div className="h-full w-1/2 rounded-full bg-terracotta-ink animate-pulse" />
             </div>
           </>
         )}
@@ -68,7 +68,7 @@ export function AdminContentSkeleton() {
       className="space-y-5"
     >
       <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-earthy-teak/15 text-[12px] text-earthy-teak shadow-2xs">
-        <span className="material-symbols-outlined text-[15px] text-sunset-terracotta animate-spin leading-none">
+        <span className="material-symbols-outlined text-[15px] text-terracotta-ink animate-spin leading-none">
           progress_activity
         </span>
         <span>Syncing latest bookings &amp; tariffs…</span>

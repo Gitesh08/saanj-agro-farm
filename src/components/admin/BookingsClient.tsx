@@ -748,7 +748,7 @@ export default function BookingsClient({
                     setSegment("all");
                     setSearch("");
                   }}
-                  className="font-mono-label text-[11px] font-semibold text-sunset-terracotta hover:underline cursor-pointer shrink-0"
+                  className="font-mono-label text-[11px] font-semibold text-terracotta-ink hover:underline cursor-pointer shrink-0"
                 >
                   Reset Filters
                 </button>
@@ -764,7 +764,7 @@ export default function BookingsClient({
           <div className="space-y-4">
             <div className="bg-white rounded-xl border border-earthy-teak/15 p-3.5 flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex items-center gap-2 text-[13px] text-roasted-tamarind">
-                <span className="material-symbols-outlined text-[18px] text-sunset-terracotta">
+                <span className="material-symbols-outlined text-[18px] text-terracotta-ink">
                   king_bed
                 </span>
                 <span>
@@ -892,7 +892,7 @@ export default function BookingsClient({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono-label text-[11px] font-semibold text-sunset-terracotta">
+                        <span className="font-mono-label text-[11px] font-semibold text-terracotta-ink">
                           {b.ref}
                         </span>
                         {b.idVerified && (
@@ -959,7 +959,7 @@ export default function BookingsClient({
                         ₹{b.totalAmount.toLocaleString("en-IN")}
                       </span>
                       {b.balanceAmount > 0 && !isVoid ? (
-                        <span className="ml-2 font-mono-label text-sunset-terracotta font-semibold">
+                        <span className="ml-2 font-mono-label text-terracotta-ink font-semibold">
                           Due ₹{b.balanceAmount.toLocaleString("en-IN")}
                         </span>
                       ) : (
@@ -1005,7 +1005,7 @@ export default function BookingsClient({
                             e.stopPropagation();
                             stay.collect(b);
                           }}
-                          className="inline-flex items-center justify-center p-2 rounded-lg bg-sunset-terracotta text-white cursor-pointer disabled:opacity-55"
+                          className="inline-flex items-center justify-center p-2 rounded-lg bg-terracotta-ink text-white cursor-pointer disabled:opacity-55"
                         >
                           <span
                             className={`material-symbols-outlined text-[16px] leading-none ${
@@ -1104,7 +1104,7 @@ export default function BookingsClient({
                             )}
                           </div>
                           <div className="font-mono-label text-[11px] text-earthy-teak whitespace-nowrap">
-                            <span className="font-semibold text-sunset-terracotta">{b.ref}</span> · {b.phone}
+                            <span className="font-semibold text-terracotta-ink">{b.ref}</span> · {b.phone}
                           </div>
                         </td>
                         <td className="py-3 px-3 whitespace-nowrap">
@@ -1144,7 +1144,7 @@ export default function BookingsClient({
                           <div
                             className={`text-[11px] ${
                               b.balanceAmount > 0 && !isVoid
-                                ? "text-sunset-terracotta font-semibold"
+                                ? "text-terracotta-ink font-semibold"
                                 : "text-earthy-teak"
                             }`}
                           >
@@ -1193,7 +1193,7 @@ export default function BookingsClient({
                                   e.stopPropagation();
                                   stay.collect(b);
                                 }}
-                                className="inline-flex items-center justify-center p-1 rounded-lg text-sunset-terracotta hover:bg-sunset-terracotta/15 cursor-pointer transition-colors disabled:opacity-55"
+                                className="inline-flex items-center justify-center p-1 rounded-lg text-terracotta-ink hover:bg-sunset-terracotta/15 cursor-pointer transition-colors disabled:opacity-55"
                               >
                                 <span
                                   className={`material-symbols-outlined text-[17px] leading-none ${

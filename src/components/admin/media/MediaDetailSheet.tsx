@@ -158,7 +158,7 @@ export default function MediaDetailSheet({
         <div className="flex flex-col gap-5">
           {spot && (
             <div className="flex gap-2.5 rounded-xl bg-sandstone-courtyard/80 p-3.5">
-              <span className="material-symbols-outlined text-[20px] leading-none text-sunset-terracotta mt-px">home</span>
+              <span className="material-symbols-outlined text-[20px] leading-none text-terracotta-ink mt-px">home</span>
               <p className="text-[13px] leading-snug">
                 <strong className="font-semibold">On the homepage: {item.placement}.</strong>{" "}
                 <span className="text-earthy-teak">You can replace this photo, but not delete it.</span>

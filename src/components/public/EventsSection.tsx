@@ -4,6 +4,9 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { GallerySlot } from "@/lib/types";
+import Icon from "./Icon";
+import { NewTab } from "./A11y";
+import { describePhoto } from "@/lib/photoAlt";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -166,14 +169,14 @@ export default function EventsSection({ gallerySlots }: EventsSectionProps) {
       id="events"
       className="w-full max-w-6xl mx-auto px-5 sm:px-6 lg:px-12 py-14 lg:py-20"
     >
-      <div className="events-banner-card relative rounded-3xl bg-[#1A211C] text-warm-khadi-ivory shadow-[0_18px_48px_rgba(26,33,28,0.18)] border border-white/10 overflow-visible">
+      <div className="on-dark events-banner-card relative rounded-3xl bg-[#1A211C] text-warm-khadi-ivory shadow-[0_18px_48px_rgba(26,33,28,0.18)] border border-white/10 overflow-visible">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch rounded-3xl overflow-hidden">
           {/* Left Photo with Seamless Dark Blend */}
           <div className="relative h-64 sm:h-72 lg:h-auto lg:min-h-[340px] lg:col-span-5 bg-[#1A211C]">
             {heroPhoto && (
               <img
                 src={heroPhoto}
-                alt="Gatherings & Celebrations at Saanj Agro Tourism Resort"
+                alt={describePhoto(heroPhoto, "A gathering at Saanj Agro Tourism Resort")}
                 loading="lazy"
                 className="w-full h-full object-cover object-center"
               />
@@ -187,18 +190,16 @@ export default function EventsSection({ gallerySlots }: EventsSectionProps) {
           {/* Right Content Column */}
           <div className="lg:col-span-7 p-6 pt-5 sm:p-10 lg:py-12 lg:pr-16 lg:pl-6 flex flex-col justify-center gap-5 relative z-10">
             <div className="space-y-3">
-              <p className="events-stagger font-mono-label text-[11px] uppercase tracking-[0.14em] text-marigold-dusk flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[15px]">
-                  auto_awesome
-                </span>
+              <p className="events-stagger font-mono-label text-[0.75rem] uppercase tracking-[0.14em] text-marigold-dusk flex items-center gap-1.5">
+                <Icon name="auto_awesome" className="text-[0.9375rem]" />
                 <span>Private Celebrations</span>
               </p>
 
-              <h2 className="events-stagger font-editorial text-[30px] sm:text-[38px] leading-[1.12] text-warm-khadi-ivory font-normal">
+              <h2 className="events-stagger font-editorial text-[1.875rem] sm:text-[2.375rem] leading-[1.12] text-warm-khadi-ivory font-normal">
                 Host Birthdays, Retreats &amp; Family Functions
               </h2>
 
-              <p className="events-stagger text-[14px] sm:text-[15px] text-warm-khadi-ivory/75 leading-relaxed max-w-xl">
+              <p className="events-stagger text-[0.875rem] sm:text-[0.9375rem] text-warm-khadi-ivory/75 leading-relaxed max-w-xl">
                 Reserve our coconut valley lawns for milestone birthdays,
                 corporate offsites, and intimate family gatherings with custom
                 wood-stove dining.
@@ -211,12 +212,10 @@ export default function EventsSection({ gallerySlots }: EventsSectionProps) {
                 href={EVENT_WA_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 rounded-lg bg-sunset-terracotta hover:bg-primary text-white text-[12px] sm:text-[13px] font-semibold uppercase tracking-[0.06em] transition-colors whitespace-nowrap"
+                className="group inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 rounded-lg bg-terracotta-ink hover:bg-terracotta-deep text-white text-[0.75rem] sm:text-[0.8125rem] font-semibold uppercase tracking-[0.06em] transition-colors whitespace-nowrap"
               >
-                <span>Event Enquiry</span>
-                <span className="material-symbols-outlined text-[17px] transition-transform duration-200 group-hover:translate-x-1">
-                  arrow_forward
-                </span>
+                <span>Event Enquiry<NewTab /></span>
+                <Icon name="arrow_forward" className="text-[1.0625rem] transition-transform duration-200 group-hover:translate-x-1" />
               </a>
             </div>
           </div>

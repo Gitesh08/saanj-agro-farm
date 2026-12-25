@@ -1,36 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import SaanjWordMark from "@/components/public/SaanjWordMark";
-
-const REDIRECT_SECONDS = 5;
-const RING_RADIUS = 18;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+import { SkipLink } from "./A11y";
+import Icon from "./Icon";
 
 export default function NotFoundExperience() {
-  const router = useRouter();
-  const [secondsLeft, setSecondsLeft] = useState(REDIRECT_SECONDS);
-  const [paused, setPaused] = useState(false);
-
   const stageRef = useRef<HTMLDivElement>(null);
   const palmLeftRef = useRef<SVGGElement>(null);
   const palmRightRef = useRef<SVGGElement>(null);
   const sunRef = useRef<SVGCircleElement>(null);
-
-  useEffect(() => {
-    if (paused) return;
-    if (secondsLeft <= 0) {
-      router.replace("/");
-      return;
-    }
-    const timer = setTimeout(() => {
-      setSecondsLeft((prev) => Math.max(0, prev - 1));
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [secondsLeft, paused, router]);
 
   useEffect(() => {
     if (!stageRef.current) return;
@@ -46,12 +27,13 @@ export default function NotFoundExperience() {
         clearProps: "transform,opacity",
       });
 
+      // One gentle sway, done within 5 seconds: endless movement needs a stop button (WCAG 2.2.2).
       if (palmLeftRef.current) {
         gsap.to(palmLeftRef.current, {
           rotation: 2.2,
           transformOrigin: "30% 95%",
-          duration: 3.4,
-          repeat: -1,
+          duration: 2.1,
+          repeat: 1,
           yoyo: true,
           ease: "sine.inOut",
         });
@@ -61,8 +43,8 @@ export default function NotFoundExperience() {
         gsap.to(palmRightRef.current, {
           rotation: -2,
           transformOrigin: "70% 95%",
-          duration: 3.8,
-          repeat: -1,
+          duration: 2.3,
+          repeat: 1,
           yoyo: true,
           ease: "sine.inOut",
         });
@@ -71,8 +53,8 @@ export default function NotFoundExperience() {
       if (sunRef.current) {
         gsap.to(sunRef.current, {
           y: 3,
-          duration: 4.2,
-          repeat: -1,
+          duration: 2.4,
+          repeat: 1,
           yoyo: true,
           ease: "sine.inOut",
         });
@@ -82,21 +64,19 @@ export default function NotFoundExperience() {
     return () => ctx.revert();
   }, []);
 
-  const progressRatio = secondsLeft / REDIRECT_SECONDS;
-  const strokeDashoffset = RING_CIRCUMFERENCE * (1 - progressRatio);
-
   return (
     <div
       ref={stageRef}
-      className="min-h-[100dvh] bg-warm-khadi-ivory text-roasted-tamarind font-jakarta flex flex-col justify-between overflow-x-hidden"
+      className="site min-h-[100dvh] bg-warm-khadi-ivory text-roasted-tamarind font-jakarta flex flex-col justify-between overflow-x-hidden"
     >
+      <SkipLink />
       {/* Top Bar */}
       <header className="w-full border-b border-roasted-tamarind/10 bg-warm-khadi-ivory/95 backdrop-blur-md">
         <div className="h-16 max-w-5xl mx-auto px-5 sm:px-8 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-0.5">
             <img
               src="/saanj-agro-tourism-logo.webp"
-              alt="Saanj Agro Tourism Logo"
+              alt="Saanj Agro Tourism Resort home"
               width={512}
               height={512}
               decoding="async"
@@ -105,14 +85,14 @@ export default function NotFoundExperience() {
             <SaanjWordMark className="-ml-0.5 w-15 h-7 sm:w-16 sm:h-8 bg-roasted-tamarind" />
           </Link>
 
-          <span className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-earthy-teak">
+          <span className="font-mono-label text-[0.75rem] uppercase tracking-[0.12em] text-earthy-teak">
             Nandgaon · Palghar
           </span>
         </div>
       </header>
 
       {/* Main Editorial Dusk 404 Card */}
-      <main className="flex-1 flex items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
+      <main id="main" tabIndex={-1} className="flex-1 flex items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
         <div className="w-full max-w-xl bg-white/90 border border-earthy-teak/15 rounded-2xl p-6 sm:p-10 shadow-xs text-center space-y-6">
           {/* Custom Dusk Coastal Homestead Vector */}
           <div className="nf-reveal mx-auto w-full max-w-[300px] rounded-xl overflow-hidden border border-earthy-teak/12 bg-warm-khadi-ivory">
@@ -241,84 +221,32 @@ export default function NotFoundExperience() {
 
           {/* Editorial Messaging */}
           <div className="nf-reveal space-y-2.5">
-            <p className="font-mono-label text-[11px] uppercase tracking-[0.14em] text-sunset-terracotta font-semibold">
+            <p className="font-mono-label text-[0.75rem] uppercase tracking-[0.14em] text-terracotta-ink font-semibold">
               Error 404 · Trail Off-Route
             </p>
-            <h1 className="font-editorial text-[32px] sm:text-[42px] text-roasted-tamarind leading-[1.1] font-normal">
+            <h1 className="font-editorial text-[2rem] sm:text-[2.625rem] text-roasted-tamarind leading-[1.1] font-normal">
               This path wanders past the grove.
             </h1>
-            <p className="text-[14px] sm:text-[15px] text-earthy-teak leading-relaxed max-w-md mx-auto">
-              The page you followed doesn&apos;t exist at the farmstead. We&apos;ll bring you straight back to the Saanj home courtyard.
+            <p className="text-[0.875rem] sm:text-[0.9375rem] text-earthy-teak leading-relaxed max-w-md mx-auto">
+              The page you followed doesn&apos;t exist at the farmstead. Head back home, or take a look at our photos.
             </p>
-          </div>
-
-          {/* 5-Second Live Countdown Ring */}
-          <div className="nf-reveal inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-warm-khadi-ivory/80 border border-earthy-teak/15">
-            <div className="relative w-11 h-11 flex items-center justify-center shrink-0">
-              <svg className="w-11 h-11 -rotate-90" viewBox="0 0 44 44" aria-hidden="true">
-                <circle
-                  cx="22"
-                  cy="22"
-                  r={RING_RADIUS}
-                  fill="none"
-                  stroke="#EDE4D5"
-                  strokeWidth="3"
-                />
-                <circle
-                  cx="22"
-                  cy="22"
-                  r={RING_RADIUS}
-                  fill="none"
-                  stroke="#C85A32"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeDasharray={RING_CIRCUMFERENCE}
-                  strokeDashoffset={strokeDashoffset}
-                  className="transition-[stroke-dashoffset] duration-700 ease-linear"
-                />
-              </svg>
-              <span className="absolute font-mono-label text-[13px] font-semibold text-roasted-tamarind tabular-nums">
-                {secondsLeft}
-              </span>
-            </div>
-
-            <div className="text-left">
-              <p className="text-[12.5px] font-semibold text-roasted-tamarind">
-                {paused
-                  ? "Auto-redirect paused"
-                  : `Redirecting home in ${secondsLeft} ${
-                      secondsLeft === 1 ? "second" : "seconds"
-                    }`}
-              </p>
-              <button
-                type="button"
-                onClick={() => setPaused((p) => !p)}
-                className="font-mono-label text-[11px] text-sunset-terracotta hover:underline cursor-pointer"
-              >
-                {paused ? "Resume timer" : "Stay on this page"}
-              </button>
-            </div>
           </div>
 
           {/* Primary & Secondary Actions */}
           <div className="nf-reveal flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 pt-1">
             <Link
               href="/"
-              className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-xl bg-sunset-terracotta hover:bg-primary text-white text-[13px] font-semibold tracking-[0.04em] transition-colors"
+              className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-xl bg-terracotta-ink hover:bg-terracotta-deep text-white text-[0.8125rem] font-semibold tracking-[0.04em] transition-colors"
             >
               <span>Return to Home</span>
-              <span className="material-symbols-outlined text-[18px] leading-none">
-                arrow_forward
-              </span>
+              <Icon name="arrow_forward" className="text-[1.125rem] leading-none" />
             </Link>
 
             <Link
               href="/gallery"
-              className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-warm-khadi-ivory hover:bg-sandstone-courtyard border border-earthy-teak/20 text-roasted-tamarind text-[13px] font-medium transition-colors"
+              className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-warm-khadi-ivory hover:bg-sandstone-courtyard border border-earthy-teak/20 text-roasted-tamarind text-[0.8125rem] font-medium transition-colors"
             >
-              <span className="material-symbols-outlined text-[17px] leading-none">
-                photo_library
-              </span>
+              <Icon name="photo_library" className="text-[1.0625rem] leading-none" />
               <span>Photo Gallery</span>
             </Link>
           </div>
@@ -327,9 +255,9 @@ export default function NotFoundExperience() {
 
       {/* Quiet Footer */}
       <footer className="py-5 px-5 text-center border-t border-roasted-tamarind/10">
-        <p className="text-[12px] text-earthy-teak">
+        <p className="text-[0.75rem] text-earthy-teak">
           Saanj Agro Tourism Resort ·{" "}
-          <Link href="/#tariffs" className="text-roasted-tamarind underline underline-offset-4 hover:text-sunset-terracotta">
+          <Link href="/#tariffs" className="text-roasted-tamarind underline underline-offset-4 hover:text-terracotta-ink">
             View Packages
           </Link>
         </p>

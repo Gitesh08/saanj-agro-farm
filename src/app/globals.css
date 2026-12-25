@@ -16,7 +16,9 @@
   --color-starlit-banyan-night: #1B1714;
   --color-roasted-tamarind: #231B15;
   --color-earthy-teak: #64564A;
-  --color-sunset-terracotta: #C85A32;
+  --color-sunset-terracotta: #C85A32; /* decoration, and icons on dark panels */
+  --color-terracotta-ink: #A84420; /* text and buttons: sunset-terracotta is too pale to read */
+  --color-terracotta-deep: #8A3415; /* button hover */
   --color-marigold-dusk: #D99B38;
   --color-paddy-olive: #556B45;
 
@@ -81,10 +83,19 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
+    /* Keeps the focused link clear of the fixed header. */
+    scroll-padding-top: 4rem;
+    /* Height of the cookie bar while it shows (set in CookieNotice), so it never covers a link. */
+    scroll-padding-bottom: calc(var(--cookie-bar, 0px) + 0.75rem);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
   body {
     overscroll-behavior: none;
+    padding-bottom: var(--cookie-bar, 0px);
     background-color: #F7F2EA;
     color: #231B15;
   }
@@ -206,6 +217,62 @@ html.no-splash .splash {
   }
   .splash {
     animation: splash-out 1ms linear 0.5s forwards;
+  }
+}
+
+/*
+ * Accessibility helpers for the public pages (their root element has the class "site").
+ */
+.site :focus-visible {
+  outline: 3px solid #1b1714;
+  outline-offset: 2px;
+}
+.site .on-dark :focus-visible {
+  outline-color: #f7f2ea;
+}
+.site .on-light :focus-visible {
+  outline-color: #1b1714;
+}
+/* Moved to by the skip link, not a control: no ring needed. */
+.site main:focus-visible {
+  outline: none;
+}
+/* These sit in a scrolling row that would cut off an outer ring. */
+.site .reel-card-item:focus-visible {
+  outline-offset: -3px;
+}
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 70;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.5rem;
+  background: #1b1714;
+  color: #f7f2ea;
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+/* Windows high-contrast mode replaces colours, which hid the wordmark, dial and selected states. */
+@media (forced-colors: active) {
+  .site .wordmark {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+  .site svg text {
+    fill: CanvasText;
+  }
+  .site [aria-pressed="true"],
+  .site [aria-current="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .site .review-dot {
+    forced-color-adjust: none;
+    background-color: CanvasText;
   }
 }
 

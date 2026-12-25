@@ -5,6 +5,9 @@ import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { GallerySlot } from "@/lib/types";
+import { photoAlt } from "@/lib/photoAlt";
+import Icon from "./Icon";
+import { Announce } from "./A11y";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -102,19 +105,17 @@ export default function GallerySection({ gallerySlots }: GallerySectionProps) {
     >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-earthy-teak/15 mb-8">
         <div>
-          <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-sunset-terracotta mb-2 flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-[15px]">
-              photo_library
-            </span>
+          <p className="font-mono-label text-[0.75rem] uppercase tracking-[0.12em] text-terracotta-ink mb-2 flex items-center gap-1.5">
+            <Icon name="photo_library" className="text-[0.9375rem]" />
             <span>Visual Journal</span>
           </p>
-          <h2 className="font-editorial text-[32px] sm:text-[40px] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
+          <h2 className="font-editorial text-[2rem] sm:text-[2.5rem] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
             Around the Farmstead
           </h2>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="font-mono-label text-[12px] text-earthy-teak tabular-nums">
+          <span aria-hidden="true" className="font-mono-label text-[0.75rem] text-earthy-teak tabular-nums">
             0{currentIndex + 1} / 0{total}
           </span>
           <div className="flex items-center gap-1.5">
@@ -122,21 +123,17 @@ export default function GallerySection({ gallerySlots }: GallerySectionProps) {
               type="button"
               onClick={prevSlide}
               aria-label="Previous photo"
-              className="w-9 h-9 rounded-lg border border-earthy-teak/25 bg-warm-khadi-ivory text-roasted-tamarind hover:bg-sandstone-courtyard flex items-center justify-center transition-colors cursor-pointer"
+              className="w-11 h-11 rounded-lg border border-earthy-teak/25 bg-warm-khadi-ivory text-roasted-tamarind hover:bg-sandstone-courtyard flex items-center justify-center transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[18px]">
-                arrow_back
-              </span>
+              <Icon name="arrow_back" className="text-[1.125rem]" />
             </button>
             <button
               type="button"
               onClick={nextSlide}
               aria-label="Next photo"
-              className="w-9 h-9 rounded-lg border border-earthy-teak/25 bg-warm-khadi-ivory text-roasted-tamarind hover:bg-sandstone-courtyard flex items-center justify-center transition-colors cursor-pointer"
+              className="w-11 h-11 rounded-lg border border-earthy-teak/25 bg-warm-khadi-ivory text-roasted-tamarind hover:bg-sandstone-courtyard flex items-center justify-center transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[18px]">
-                arrow_forward
-              </span>
+              <Icon name="arrow_forward" className="text-[1.125rem]" />
             </button>
           </div>
         </div>
@@ -151,11 +148,15 @@ export default function GallerySection({ gallerySlots }: GallerySectionProps) {
           <img
             ref={parallaxImgRef}
             src={activeSlot.url}
-            alt={activeSlot.label}
+            alt={photoAlt(activeSlot)}
             className="w-full h-full object-cover scale-[1.06]"
           />
         </div>
       </div>
+
+      <Announce>
+        Photo {gallerySlots.indexOf(activeSlot) + 1} of {total}: {photoAlt(activeSlot)}
+      </Announce>
 
       {/* Thumbnail Selector Strip */}
       <div className="gallery-thumbs-row grid grid-cols-3 sm:grid-cols-6 gap-2.5 mt-4">
@@ -165,6 +166,8 @@ export default function GallerySection({ gallerySlots }: GallerySectionProps) {
             <button
               key={slot.id}
               type="button"
+              aria-label={`Show photo ${idx + 1}: ${photoAlt(slot)}`}
+              aria-current={isActive}
               onClick={() => setCurrentIndex(idx)}
               className={`gallery-thumb relative aspect-[16/10] rounded-lg overflow-hidden border transition-all cursor-pointer ${
                 isActive
@@ -174,7 +177,7 @@ export default function GallerySection({ gallerySlots }: GallerySectionProps) {
             >
               <img
                 src={slot.url}
-                alt={slot.label}
+                alt=""
                 className="w-full h-full object-cover"
               />
             </button>
@@ -185,12 +188,10 @@ export default function GallerySection({ gallerySlots }: GallerySectionProps) {
       <div className="mt-8 flex justify-center">
         <Link
           href="/gallery"
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-earthy-teak/25 bg-warm-khadi-ivory hover:bg-sandstone-courtyard text-roasted-tamarind text-[13px] font-semibold uppercase tracking-[0.06em] transition-colors"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-earthy-teak/25 bg-warm-khadi-ivory hover:bg-sandstone-courtyard text-roasted-tamarind text-[0.8125rem] font-semibold uppercase tracking-[0.06em] transition-colors"
         >
           <span>Explore More Photos</span>
-          <span className="material-symbols-outlined text-[17px]">
-            arrow_forward
-          </span>
+          <Icon name="arrow_forward" className="text-[1.0625rem]" />
         </Link>
       </div>
     </section>

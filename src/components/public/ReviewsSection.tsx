@@ -5,6 +5,8 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import reviewsData from "@/data/reviews.json";
 import reviewsSummary from "@/data/reviews-summary.json";
+import Icon from "./Icon";
+import { Announce, NewTab } from "./A11y";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -168,13 +170,11 @@ export default function ReviewsSection() {
     >
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-earthy-teak/15 mb-8">
         <div>
-          <p className="font-mono-label text-[11px] uppercase tracking-[0.12em] text-paddy-olive mb-2 flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-[15px]">
-              verified
-            </span>
+          <p className="font-mono-label text-[0.75rem] uppercase tracking-[0.12em] text-paddy-olive mb-2 flex items-center gap-1.5">
+            <Icon name="verified" className="text-[0.9375rem]" />
             <span>Guest Impressions</span>
           </p>
-          <h2 className="font-editorial text-[32px] sm:text-[40px] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
+          <h2 className="font-editorial text-[2rem] sm:text-[2.5rem] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
             Words from Families Who Stayed
           </h2>
         </div>
@@ -187,15 +187,15 @@ export default function ReviewsSection() {
             className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-sandstone-courtyard border border-earthy-teak/15 hover:border-sunset-terracotta/40 transition-colors"
           >
             <GoogleGIcon size={22} />
-            <span className="font-editorial text-[26px] leading-none text-roasted-tamarind tabular-nums">
+            <span className="font-editorial text-[1.625rem] leading-none text-roasted-tamarind tabular-nums">
               <span ref={ratingRef}>
                 {Number(reviewsSummary.rating).toFixed(1)}
               </span>{" "}
-              <span className="text-[14px] text-earthy-teak">/ 5</span>
+              <span className="text-[0.875rem] text-earthy-teak">/ 5</span>
             </span>
             <div className="h-6 w-px bg-earthy-teak/20" />
-            <span className="font-mono-label text-[10px] uppercase tracking-wider text-earthy-teak tabular-nums">
-              <span ref={totalRef}>{reviewsSummary.userRatingsTotal}</span>+ Google Reviews
+            <span className="font-mono-label text-[0.75rem] uppercase tracking-wider text-earthy-teak tabular-nums">
+              <span ref={totalRef}>{reviewsSummary.userRatingsTotal}</span>+ Google Reviews<NewTab />
             </span>
           </a>
 
@@ -204,21 +204,17 @@ export default function ReviewsSection() {
               type="button"
               onClick={prevReview}
               aria-label="Previous review"
-              className="w-9 h-9 rounded-lg border border-earthy-teak/25 bg-warm-khadi-ivory text-roasted-tamarind hover:bg-sandstone-courtyard flex items-center justify-center transition-colors cursor-pointer"
+              className="w-11 h-11 rounded-lg border border-earthy-teak/25 bg-warm-khadi-ivory text-roasted-tamarind hover:bg-sandstone-courtyard flex items-center justify-center transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[18px]">
-                arrow_back
-              </span>
+              <Icon name="arrow_back" className="text-[1.125rem]" />
             </button>
             <button
               type="button"
               onClick={nextReview}
               aria-label="Next review"
-              className="w-9 h-9 rounded-lg border border-earthy-teak/25 bg-warm-khadi-ivory text-roasted-tamarind hover:bg-sandstone-courtyard flex items-center justify-center transition-colors cursor-pointer"
+              className="w-11 h-11 rounded-lg border border-earthy-teak/25 bg-warm-khadi-ivory text-roasted-tamarind hover:bg-sandstone-courtyard flex items-center justify-center transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[18px]">
-                arrow_forward
-              </span>
+              <Icon name="arrow_forward" className="text-[1.125rem]" />
             </button>
           </div>
         </div>
@@ -241,22 +237,19 @@ export default function ReviewsSection() {
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono-label text-[10px] uppercase tracking-wider text-paddy-olive font-semibold">
+                  <span className="inline-flex items-center gap-1.5 font-mono-label text-[0.75rem] uppercase tracking-wider text-paddy-olive font-semibold">
                     <GoogleGIcon size={14} />
                     <span>Verified Google Review</span>
                   </span>
-                  <span className="inline-flex items-center gap-1 font-mono-label text-[11px] font-semibold text-roasted-tamarind shrink-0">
-                    <span
-                      className="material-symbols-outlined text-[14px] text-marigold-dusk"
-                      style={{ fontVariationSettings: "'FILL' 1" }}
-                    >
-                      star
-                    </span>
+                  <span className="inline-flex items-center gap-1 font-mono-label text-[0.75rem] font-semibold text-roasted-tamarind shrink-0">
+                    <Icon name="star" className="text-[0.875rem] text-marigold-dusk" style={{ fontVariationSettings: "'FILL' 1" }} />
+                    <span className="sr-only">Rated </span>
                     {review.rating}
+                    <span className="sr-only"> out of 5</span>
                   </span>
                 </div>
                 <p
-                  className={`font-editorial text-[20px] sm:text-[22px] leading-[1.45] text-roasted-tamarind whitespace-pre-line ${
+                  className={`font-editorial text-[1.25rem] sm:text-[1.375rem] leading-[1.45] text-roasted-tamarind whitespace-pre-line ${
                     !isExpanded && isLong ? "line-clamp-4" : ""
                   }`}
                 >
@@ -265,24 +258,26 @@ export default function ReviewsSection() {
                 {isLong && (
                   <button
                     type="button"
+                    aria-expanded={isExpanded}
                     onClick={() => toggleExpand(review.name)}
-                    className="font-mono-label text-[11px] uppercase tracking-wider text-sunset-terracotta hover:underline cursor-pointer"
+                    className="py-1 font-mono-label text-[0.75rem] uppercase tracking-wider text-terracotta-ink hover:underline cursor-pointer"
                   >
                     {isExpanded ? "Show less" : "Read more"}
+                    <span className="sr-only"> of the review by {review.name}</span>
                   </button>
                 )}
               </div>
 
-              <div className="pt-4 border-t border-earthy-teak/15 flex items-center justify-between gap-3 text-[12px]">
+              <div className="pt-4 border-t border-earthy-teak/15 flex items-center justify-between gap-3 text-[0.75rem]">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="relative w-10 h-10 shrink-0">
-                    <div className="w-10 h-10 rounded-full bg-starlit-banyan-night text-warm-khadi-ivory flex items-center justify-center font-mono-label text-[12px] font-semibold">
+                    <div aria-hidden="true" className="w-10 h-10 rounded-full bg-starlit-banyan-night text-warm-khadi-ivory flex items-center justify-center font-mono-label text-[0.75rem] font-semibold">
                       {getInitials(review.name)}
                     </div>
                     {review.profileUrl && (
                       <img
                         src={review.profileUrl}
-                        alt={review.name}
+                        alt=""
                         referrerPolicy="no-referrer"
                         loading="lazy"
                         onError={(e) => {
@@ -296,12 +291,12 @@ export default function ReviewsSection() {
                     <div className="font-semibold text-roasted-tamarind truncate">
                       {review.name}
                     </div>
-                    <div className="text-earthy-teak text-[11px] truncate mt-0.5">
+                    <div className="text-earthy-teak text-[0.75rem] truncate mt-0.5">
                       {review.origin}
                     </div>
                   </div>
                 </div>
-                <span className="font-mono-label text-[10px] text-earthy-teak/80 shrink-0 hidden sm:inline">
+                <span className="font-mono-label text-[0.75rem] text-earthy-teak shrink-0 hidden sm:inline">
                   {review.stayType}
                 </span>
               </div>
@@ -310,20 +305,27 @@ export default function ReviewsSection() {
         })}
       </div>
 
-      {/* Carousel Dots */}
-      <div className="flex items-center justify-center gap-2 mt-6">
+      <Announce>
+        Review {activeIndex + 1} of {GUEST_REVIEWS.length}, by {visiblePair[0].name}
+      </Announce>
+
+      {/* Carousel Dots: small to look at, 24px to tap */}
+      <div className="flex items-center justify-center mt-4">
         {GUEST_REVIEWS.map((r, idx) => (
           <button
             key={r.name}
             type="button"
             aria-label={`Go to review ${idx + 1}`}
+            aria-current={idx === activeIndex}
             onClick={() => setActiveIndex(idx)}
-            className={`h-2 rounded-full transition-all cursor-pointer ${
-              idx === activeIndex
-                ? "w-6 bg-sunset-terracotta"
-                : "w-2 bg-earthy-teak/25 hover:bg-earthy-teak/45"
-            }`}
-          />
+            className="min-w-6 h-6 px-1 flex items-center justify-center rounded-full cursor-pointer"
+          >
+            <span
+              className={`review-dot h-2 rounded-full transition-all ${
+                idx === activeIndex ? "w-6 bg-terracotta-ink" : "w-2 bg-earthy-teak"
+              }`}
+            />
+          </button>
         ))}
       </div>
     </section>

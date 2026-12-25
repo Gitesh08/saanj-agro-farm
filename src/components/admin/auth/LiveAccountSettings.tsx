@@ -185,7 +185,7 @@ export default function LiveAccountSettings({
           </button>
         </div>
         {account.recoveryCodesLeft <= 3 && (
-          <p className="text-[12px] text-sunset-terracotta font-medium mt-2">
+          <p className="text-[12px] text-terracotta-ink font-medium mt-2">
             Running low. Make new codes; the old ones stop working.
           </p>
         )}

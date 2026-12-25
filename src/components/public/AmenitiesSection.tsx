@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Icon from "./Icon";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -51,7 +52,7 @@ const AMENITIES = [
   },
   {
     icon: "soup_kitchen",
-    color: "text-sunset-terracotta",
+    color: "text-terracotta-ink",
     title: "CHULHA DINING",
     desc: "Home-cooked farm meals",
   },
@@ -106,41 +107,37 @@ export default function AmenitiesSection() {
     >
       {/* Centered Editorial Header */}
       <div className="text-center max-w-xl mx-auto mb-10 lg:mb-12">
-        <p className="amenity-header-item font-mono-label text-[11px] uppercase tracking-[0.16em] text-paddy-olive font-semibold mb-2">
+        <p className="amenity-header-item font-mono-label text-[0.75rem] uppercase tracking-[0.16em] text-paddy-olive font-semibold mb-2">
           Farmstead Comforts
         </p>
-        <h2 className="amenity-header-item font-editorial text-[32px] sm:text-[42px] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
+        <h2 className="amenity-header-item font-editorial text-[2rem] sm:text-[2.625rem] leading-[1.12] tracking-[-0.015em] text-roasted-tamarind font-normal">
           Simple Pleasures &amp; Everyday Essentials
         </h2>
-        <p className="amenity-header-item text-[14px] sm:text-[15px] text-earthy-teak mt-2.5 leading-relaxed">
+        <p className="amenity-header-item text-[0.875rem] sm:text-[0.9375rem] text-earthy-teak mt-2.5 leading-relaxed">
           From freshwater dips and wood-fired meals to quiet coastal breezes
           near Nandgaon.
         </p>
       </div>
 
       {/* Mobile: 2-column individual cards | Desktop: 1 unified 8-column bar with light vertical separators */}
-      <div className="amenity-grid grid grid-cols-2 gap-3.5 lg:gap-0 lg:grid-cols-8 lg:bg-white/95 lg:rounded-2xl lg:border lg:border-earthy-teak/12 lg:shadow-[0_2px_12px_rgba(35,27,21,0.04)] lg:py-6">
+      <ul className="amenity-grid grid grid-cols-2 gap-3.5 lg:gap-0 lg:grid-cols-8 lg:bg-white/95 lg:rounded-2xl lg:border lg:border-earthy-teak/12 lg:shadow-[0_2px_12px_rgba(35,27,21,0.04)] lg:py-6">
         {AMENITIES.map((item) => (
-          <div
+          <li
             key={item.title}
             className="amenity-item group flex flex-col items-center text-center p-4 sm:p-5 lg:px-3 lg:py-2 rounded-2xl lg:rounded-none bg-white/90 lg:bg-transparent border border-earthy-teak/12 lg:border-y-0 lg:border-r-0 lg:border-l lg:border-dashed lg:border-earthy-teak/20 lg:first:border-l-0 shadow-[0_1px_4px_rgba(35,27,21,0.04)] lg:shadow-none"
           >
             <div className="w-10 h-10 rounded-full bg-warm-khadi-ivory flex items-center justify-center mb-3 transition-transform duration-300 group-hover:-translate-y-1">
-              <span
-                className={`material-symbols-outlined text-[24px] ${item.color}`}
-              >
-                {item.icon}
-              </span>
+              <Icon name={item.icon} className={`text-[1.5rem] ${item.color}`} />
             </div>
-            <h3 className="font-jakarta text-[11px] font-bold uppercase tracking-[0.04em] text-roasted-tamarind leading-tight">
+            <h3 className="font-jakarta text-[0.75rem] font-bold uppercase tracking-[0.04em] text-roasted-tamarind leading-tight">
               {item.title}
             </h3>
-            <p className="font-mono-label text-[10px] text-earthy-teak mt-1.5 leading-snug">
+            <p className="font-mono-label text-[0.75rem] text-earthy-teak mt-1.5 leading-snug">
               {item.desc}
             </p>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }

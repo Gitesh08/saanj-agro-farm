@@ -171,7 +171,7 @@ export default function AdminShell({
                   }}
                   className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors ${
                     active
-                      ? "bg-sunset-terracotta text-white font-medium"
+                      ? "bg-terracotta-ink text-white font-medium"
                       : "text-warm-khadi-ivory/75 hover:bg-white/10 hover:text-white"
                   }`}
                 >
@@ -248,7 +248,7 @@ export default function AdminShell({
               <button
                 type="button"
                 onClick={handleNewBookingClick}
-                className="flex items-center gap-1.5 bg-sunset-terracotta text-white hover:bg-primary px-3.5 py-2 rounded-lg text-[12px] font-semibold transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 bg-terracotta-ink text-white hover:bg-terracotta-deep px-3.5 py-2 rounded-lg text-[12px] font-semibold transition-colors cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[17px]">
                   add
@@ -314,7 +314,7 @@ export default function AdminShell({
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
           {live.error && (
             <div role="status" className="mb-4 flex items-center gap-2 rounded-xl bg-marigold-dusk/15 border border-marigold-dusk/40 px-3.5 py-2.5 text-[13px] text-roasted-tamarind">
-              <span className="material-symbols-outlined text-[18px] leading-none text-sunset-terracotta">cloud_off</span>
+              <span className="material-symbols-outlined text-[18px] leading-none text-terracotta-ink">cloud_off</span>
               <span>{live.error}</span>
             </div>
           )}

@@ -103,5 +103,25 @@
     "time": {
       "published": "a year ago"
     }
+  },
+  {
+    "author": {
+      "name": "Susmit More",
+      "profile_url": "https://lh3.googleusercontent.com/a/ACg8ocIdjqP1bUwcq2RhZWCwrTkOBHZ-PCPnf5J-cUGm5jn17_jP=s120-c",
+      "badge": "Local Guide · 9 reviews · 10 photos"
+    },
+    "review": {
+      "text": "It is surrounded by vegetation and is quite serene, in contrast to typical congested resorts.  The beach is only a two-minute walk away, and the cool breeze is always present.  The best homemade food, particularly seafood.  The host is incredibly kind and accommodating when it comes to setting up transportation from Boisar Station to the resort.  Great experience all around.",
+      "rating": 5,
+      "tag": "Google Review",
+      "highlight": "",
+      "subRatings": null,
+      "hotelHighlights": [],
+      "tripType": "",
+      "travelGroup": ""
+    },
+    "time": {
+      "published": "a year ago"
+    }
   }
 ]
